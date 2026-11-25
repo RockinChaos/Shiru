@@ -129,6 +129,7 @@ relations {
     relationType(version:2),
     node {
       id,
+      idMal,
       type,
       format,
       genres,
@@ -150,6 +151,7 @@ recommendations {
       rating,
       mediaRecommendation {
         id,
+        idMal,
         genres,
         isAdult,
       }
@@ -400,6 +402,7 @@ class AnilistClient {
         if ((settings.value.aniNotify !== 'limited' || type !== 'AIRING') && media.type === 'ANIME' && media.format !== 'MUSIC' && (!settings.value.preferDubs || (media?.status === 'FINISHED' && !['CURRENT', 'REPEATING']?.includes(media?.mediaListEntry?.status)) || !(await malDubs.isDubMedia(media)) || await isSubbedProgress(await cache.requestMedia(media?.id)))) {
           queueNotification({
             id: media?.id,
+            idMal: media?.idMal,
             title: media.title.userPreferred,
             message: type === 'AIRING' ? `${media.format !== 'MOVIE' ? `Episode ${episode}` : `The Movie`} (Sub) is out in Japan, ${media.format !== 'MOVIE' ? `it should be available soon.` : `, if this is a theatrical release it will likely a few months before it is available for streaming.`}` : 'Was recently announced!',
             icon: media.coverImage.medium,
@@ -458,6 +461,7 @@ class AnilistClient {
             createdAt,
             media {
               id,
+              idMal,
               type,
               format,
               title {

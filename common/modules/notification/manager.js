@@ -70,6 +70,7 @@ export const readNotification = (media) => localNotifications.update((n) => mark
  * @param {Object} notification Notification payload
  */
 export function queueNotification(notification) {
+  notification.idMal ??= cache.getMedia(notification.id)?.idMal
   incomingNotifications.push(notification)
   cache.setEntry(caches.NOTIFICATIONS, 'incomingNotifications', incomingNotifications)
   debounceNotify()

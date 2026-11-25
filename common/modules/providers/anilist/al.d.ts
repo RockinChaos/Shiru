@@ -97,6 +97,7 @@ export type Media = {
       relationType: string
       node: {
         id: number
+        idMal?: number
         type: string
         format?: string
         seasonYear?: number
@@ -109,6 +110,7 @@ export type Media = {
         rating: number
         mediaRecommendation: {
           id: number
+          idMal?: number
         }
       }
     }[]
@@ -167,6 +169,7 @@ export type MediaListMedia = {
       relationType: string
       node: {
         id: number
+        idMal?: number
         type: string
         format?: string
       }

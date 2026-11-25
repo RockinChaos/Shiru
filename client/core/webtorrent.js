@@ -731,9 +731,11 @@ export default class TorrentClient {
         const target = key ? media.files[key] : media.default
         if ((!overwrite && target) || (!key && Object.values(media.files).some(file => file.anilist_id || file.mal_id))) continue
         if (target?.locked && !fileMedia.locked) continue
-        if (!fileMedia.mal_id && target?.mal_id && fileMedia.anilist_id === target.anilist_id) fileMedia.mal_id = target.mal_id
-        if (key) media.files[key] = fileMedia
-        else media.default = fileMedia
+        const updated = { ...fileMedia }
+        if (!updated.mal_id && target?.mal_id && updated.anilist_id === target.anilist_id) updated.mal_id = target.mal_id
+        if (!updated.anilist_id && updated.mal_id && updated.mal_id === target?.mal_id && target.anilist_id) updated.anilist_id = target.anilist_id
+        if (key) media.files[key] = updated
+        else media.default = updated
         changed = true
       }
       if (media.default && Object.values(media.files).some(file => file.anilist_id || file.mal_id)) {

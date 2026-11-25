@@ -6,7 +6,7 @@ import { isValidNumber } from '@/modules/util.js'
 // const maxEntries = 10000
 
 // The cache is structured as an array of objects with the following properties:
-// mediaId, episode, currentTime, safeduration, createdAt, updatedAt
+// mediaId (AniList), idMal, episode, currentTime, safeduration, createdAt, updatedAt
 function read () {
   return cache.getEntry(caches.HISTORY, 'animeEpisodeProgress') || []
 }
@@ -43,7 +43,7 @@ export function liveAnimeEpisodeProgress (mediaId, episode, completed) {
   })
 }
 
-// Return an individual episode's record { name, mediaId, episode, currentTime, safeduration, createdAt, updatedAt }
+// Return an individual episode's record { name, mediaId, idMal, episode, currentTime, safeduration, createdAt, updatedAt }
 export function getAnimeProgress ({ name, mediaId, episode }) {
   const data = read()
   const dataName = name && data.find(item => item.name === name)
@@ -53,17 +53,24 @@ export function getAnimeProgress ({ name, mediaId, episode }) {
 }
 
 // Set an individual episode's progress
-export function setAnimeProgress ({ name, mediaId, episode, currentTime, safeduration }) {
-  if ((!name && !mediaId) || (!name && !isValidNumber(episode)) || (!currentTime && currentTime !== 0) || !safeduration) return
+export function setAnimeProgress ({ name, mediaId, idMal, episode, currentTime, safeduration }) {
+  idMal ??= cache.getMedia(mediaId)?.idMal
+  if ((!name && !mediaId && !idMal) || (!name && !isValidNumber(episode)) || (!currentTime && currentTime !== 0) || !safeduration) return
   const data = read()
   // Update the existing entry or create a new one
-  const existing = data.find(item => mediaId ? (item.mediaId === mediaId && item.episode === episode) : item.name === name)
+  const existing = data.find(item => {
+    if (!mediaId && !idMal) return item.name === name
+    if (item.episode !== episode) return false
+    return mediaId && item.mediaId ? item.mediaId === mediaId : idMal && item.idMal === idMal
+  })
   if (existing) {
+    existing.mediaId ??= mediaId
+    existing.idMal ??= idMal
     existing.currentTime = currentTime
     existing.safeduration = safeduration
     existing.updatedAt = Date.now()
   } else {
-    data.push({ name, mediaId, episode, currentTime, safeduration, createdAt: Date.now(), updatedAt: Date.now() })
+    data.push({ name, mediaId, idMal, episode, currentTime, safeduration, createdAt: Date.now(), updatedAt: Date.now() })
   }
   // Remove the oldest entries if we have too many
   // while (data.length > maxEntries) {
