@@ -1,14 +1,15 @@
-import { files, nowPlaying as media } from '@/components/MediaHandler.svelte'
-import { page } from '@/modules/navigation.js'
 import { capitalize, stripRootFolder, equalsIgnoreCase, getTorrentSettings } from '@/modules/util.js'
+import { files, nowPlaying as media } from '@/modules/player/mediahandler.js'
+import { anilistClient } from '@/modules/providers/anilist/anilist.js'
 import { settings, debugStore } from '@/modules/settings.js'
+import { TORRENT, ELECTRON } from '@/modules/bridge.js'
+import clipboard from '@/modules/lib/clipboard.js'
 import { cache, caches } from '@/modules/cache.js'
-import { SUPPORTS } from '@/modules/support.js'
 import { status } from '@/modules/networking.js'
+import { SUPPORTS } from '@/modules/support.js'
+import { page } from '@/modules/navigation.js'
 import { writable } from 'simple-store-svelte'
 import { toast } from '@/modules/lib/toast.js'
-import clipboard from '@/modules/lib/clipboard.js'
-import { TORRENT, ELECTRON } from '@/modules/bridge.js'
 import { get } from 'svelte/store'
 import Debug from 'debug'
 const debug = Debug('ui:torrent')
@@ -86,7 +87,6 @@ TORRENT.portRequest(_settings).then(async () => {
     }
   })
 
-  window.addEventListener('add', (event) => add(event.detail.resolvedHash, event.detail.search, event.detail.resolvedHash)) // TODO: Circular Dependency (MediaHandler.svelte)
   TORRENT.onCrash(() => {
     console.error('Ooops! WebTorrent Crashed! A crash has been detected... The process has automatically been restarted.')
     toast.error('Ooops! WebTorrent Crashed!', {
@@ -253,7 +253,7 @@ function requestTorrentMedia(torrents) {
     return (files.length ? files : [torrent?.media?.default]).map(file => file?.anilist_id).filter(Boolean)
   }))
   for (const id of ids) {
-    if (!cache.getMedia(id)?.id) cache.requestMedia(id).catch(error => console.warn('Could not load torrent media', error))
+    if (!cache.getMedia(id)?.id) anilistClient.requestMedia(id).catch(error => console.warn('Could not load torrent media', error))
   }
 }
 

@@ -3,12 +3,13 @@
   import { cache, caches, mediaCache } from '@/modules/cache.js'
   import { page, modal, playPage } from '@/modules/navigation.js'
   import { getAnimeProgress, setAnimeProgress } from '@/modules/anime/animeprogress.js'
-  import { playAnime } from '@/modals/torrent/TorrentModal.svelte'
+  import { playAnime } from '@/modules/player/playback.js'
+  import { updateMedia, handleRanged, registerPlayer, updateCurrent } from '@/modules/player/mediahandler.js'
   import { anilistClient } from '@/modules/providers/anilist/anilist.js'
-  import { episodesList } from '@/modules/episodes.js'
+  import { episodesList, getMediaMaxEp } from '@/modules/episodes.js'
   import AnimeResolver from '@/modules/anime/animeresolver.js'
-  import { durationMap, getMediaMaxEp } from '@/modules/anime/anime.js'
-  import { createEventDispatcher, onMount } from 'svelte'
+  import { durationMap } from '@/modules/anime/anime.js'
+  import { onMount } from 'svelte'
   import Subtitles from '@/modules/player/subtitles.js'
   import PiP from '@/modules/player/pip.js'
   import HoldSpeed from '@/modules/player/holdspeed.js'
@@ -32,12 +33,10 @@
   import { SUPPORTS } from '@/modules/support.js'
   import 'rvfc-polyfill'
   import { ELECTRON, ANDROID, TORRENT } from '@/modules/bridge.js'
-  import { unload, currentStats } from '@/modules/torrent.js'
+  import { unload, currentStats, setTorrentMedia } from '@/modules/torrent.js'
   import { Settings, Gauge, Timer, X, Minus, Captions, CaptionsOff, CircleHelp, Contrast, FastForward, Keyboard, EllipsisVertical, SquareArrowOutUpRight, List, Eye, FilePlus2, ListMusic, ListVideo, Maximize, Minimize, Pause, PictureInPicture, PictureInPicture2, Play, Proportions, RefreshCcw, Rewind, RotateCcw, RotateCw, ScreenShare, SkipBack, SkipForward, Volume1, Volume2, VolumeX, SlidersVertical, SquarePen, Milestone, ClockArrowDown, ClockArrowUp, Info } from 'lucide-svelte'
   import Debug from 'debug'
   const debug = Debug('ui:player')
-
-  const emit = createEventDispatcher()
 
   w2gEmitter.addEventListener('playerupdate', ({ detail }) => {
     currentTime = detail.time
@@ -47,7 +46,7 @@
     playFile(detail)
   })
 
-  export function playFile (file) {
+  function playFile (file) {
     if (isValidNumber(file)) handleCurrent(videos?.[file])
     else handleCurrent(file)
   }
@@ -63,7 +62,6 @@
 
   export let files = []
   export let playableFiles = []
-  export let updateCurrent
   export let paused = true
   export let miniplayerShelved = false
   $: updateFiles(files)
@@ -107,7 +105,7 @@
     if (current) {
       debug('Detected a user update to the parsed file(s), now updating the media...')
       const index = videos.indexOf(current)
-      updateCurrent({ detail: current })
+      updateCurrent(current)
       current = videos[index]
     }
   })
@@ -288,7 +286,7 @@
       } else video.load()
     } else externalPlaying = false
     if (current !== file) return
-    emit('current', current) // #handleCurrent in MediaHandler TODO: Change this...
+    updateMedia(current)
     paused = true
     if (!launchExternal) {
       currentTime = 0
@@ -431,7 +429,7 @@
     if (!pagePaused) pagePaused = 1
   }
   async function promptFiller () {
-    emit('duration', { current, duration })
+    handleRanged({ current, duration }, setTorrentMedia)
     const fillerEpisode = await episodesList.getSingleEpisode(media?.media?.idMal, media?.episode)
     filler = fillerEpisode?.filler && 'Filler'
     recap = fillerEpisode?.recap && 'Recap'
@@ -1012,6 +1010,7 @@
   }
 
   onMount(() => {
+    const unregisterPlayer = registerPlayer(playFile, setTorrentMedia)
     let destroyed = false
     let mediaActionListener
     let appStateListener
@@ -1036,6 +1035,7 @@
     })
     return () => {
       destroyed = true
+      unregisterPlayer()
       appStateListener?.remove()
       mediaActionListener?.remove()
       ANDROID.setMediaSession?.({ active: false })

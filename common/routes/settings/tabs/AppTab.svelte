@@ -55,10 +55,9 @@
   }
 </script>
 <script>
-  import { capitalize, defaults } from '@/modules/util.js'
+  import { capitalize, defaults, platformMap } from '@/modules/util.js'
   import { onDestroy } from 'svelte'
   import { updateState } from '@/modals/UpdateModal.svelte'
-  import { platformMap } from '@/routes/settings/SettingsPage.svelte'
   import SettingCard from '@/routes/settings/components/SettingCard.svelte'
   import { resetNotifications } from '@/modules/notification/manager.js'
   import ChangelogTab from '@/routes/settings/tabs/ChangelogTab.svelte'

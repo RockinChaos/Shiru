@@ -1,14 +1,14 @@
 <script>
-  import { formatMap, getMediaMaxEp, playMedia } from '@/modules/anime/anime.js'
+  import { formatMap } from '@/modules/anime/anime.js'
+  import { playMedia } from '@/modules/player/playback.js'
   import { anilistClient, currentYear } from '@/modules/providers/anilist/anilist.js'
   import { fadeIn, fadeOut, clampToViewport } from '@/modules/util.js'
-  import { episodesList } from '@/modules/episodes.js'
+  import { episodesList, getMediaMaxEp } from '@/modules/episodes.js'
   import { click } from '@/modules/lib/click.js'
   import SmartImage from '@/components/visual/SmartImage.svelte'
   import Scoring from '@/components/Scoring.svelte'
-  import Helper from '@/modules/providers/helper.js'
   import { Heart, Play, VolumeX, Volume2, ThumbsUp, ThumbsDown } from 'lucide-svelte'
-  import { settings } from '@/modules/settings.js'
+  import { settings, isAuthorized, alToken } from '@/modules/settings.js'
   import { ELECTRON } from '@/modules/bridge.js'
 
   /** @type {import('@/modules/providers/anilist/al.d.ts').Media} */
@@ -95,11 +95,11 @@
           <Play class='pr-10 z-10' fill='currentColor' size='2.2rem'/>
           {playButtonText}
         </button>
-        {#if Helper.isAuthorized()}
+        {#if isAuthorized()}
           <Scoring {media} previewAnime={true}/>
         {/if}
-        {#if Helper.isAniAuth()}
-          <button type='button' class='btn btn-square ml-10 d-flex align-items-center justify-content-center shadow-none border-0 z-1' data-toggle='tooltip' data-placement='top-right' data-target-breakpoint='md' data-title={media.isFavourite ? 'Unfavourite' : 'Favourite'} use:click={toggleFavourite} disabled={!Helper.isAniAuth()}>
+        {#if alToken}
+          <button type='button' class='btn btn-square ml-10 d-flex align-items-center justify-content-center shadow-none border-0 z-1' data-toggle='tooltip' data-placement='top-right' data-target-breakpoint='md' data-title={media.isFavourite ? 'Unfavourite' : 'Favourite'} use:click={toggleFavourite} disabled={!alToken}>
             <div class='favourite d-flex align-items-center justify-content-center'>
               <Heart color={media.isFavourite ? 'var(--tertiary-color)' : 'currentColor'} fill={media.isFavourite ? 'var(--tertiary-color)' : 'transparent'} size='1.7rem'/>
             </div>

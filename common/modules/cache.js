@@ -1,5 +1,6 @@
 import { generalDefaults, historyDefaults, extensionDefaults, notifyDefaults, isValidNumber, getRandomInt, generateRandomHexCode, getTorrentSettings } from '@/modules/util.js'
 import { writable } from 'simple-store-svelte'
+import { status } from '@/modules/networking.js'
 import { TORRENT } from '@/modules/bridge.js'
 import equal from 'fast-deep-equal/es6'
 import rfdc from 'rfdc'
@@ -28,15 +29,15 @@ const USER_MEDIA_FIELDS = new Set(['mediaListEntry', 'isFavourite'])
 /**
  * Returns a copy of a media object with user-specific fields removed.
  *
- * @param {import('./providers/anilist/al.d.ts').Media} media
- * @returns {import('./providers/anilist/al.d.ts').Media}
+ * @param {import('@/modules/providers/anilist/al.d.ts').Media} media
+ * @returns {import('@/modules/providers/anilist/al.d.ts').Media}
  */
-const stripUserFields = (media) => /** @type {import('./providers/anilist/al.d.ts').Media} */ Object.fromEntries(Object.entries(media).filter(([key]) => !USER_MEDIA_FIELDS.has(key)))
+const stripUserFields = (media) => /** @type {import('@/modules/providers/anilist/al.d.ts').Media} */ Object.fromEntries(Object.entries(media).filter(([key]) => !USER_MEDIA_FIELDS.has(key)))
 
 /**
  * Returns an object containing only the user-specific fields of a media object that have meaningful values.
  *
- * @param {import('./providers/anilist/al.d.ts').Media} media
+ * @param {import('@/modules/providers/anilist/al.d.ts').Media} media
  * @returns {{ mediaListEntry?: object, isFavourite?: boolean }}
  */
 const extractUserFields = (media) => ({ ...(media.mediaListEntry && { mediaListEntry: media.mediaListEntry }), ...(media.isFavourite && { isFavourite: media.isFavourite }) })
@@ -461,7 +462,7 @@ export function fromCache(cache, current, key = 'id') {
   return updated
 }
 
-/** @type {import('simple-store-svelte').Writable<Record<number, import('./providers/anilist/al.d.ts').Media>>} */
+/** @type {import('simple-store-svelte').Writable<Record<number, import('@/modules/providers/anilist/al.d.ts').Media>>} */
 export let mediaCache
 
 class Cache {
@@ -497,13 +498,6 @@ class Cache {
   query_search_ids
   /** @type {Map<string, any>} */
   #pending = new Map()
-  /** @type {import('simple-store-svelte').Writable<string>} */
-  status
-  /** @type {PageStore} */
-  page
-  /** @type {AnilistClient} */
-  anilistClient
-
   /** @type {Array<() => void>} */
   subscribers = []
   /** @type {Promise<void>} A promise that resolves when the cache has been fully initialized. */
@@ -526,10 +520,8 @@ class Cache {
   /**
    * Runs a full eviction pass across all configured caches, respecting the per-run deletion budget.
    * Handles nested query stores, flat IDB caches, and the media cache separately.
-   *
-   * @param {Map<string, Object>} cacheMap
    */
-  async #runEviction(cacheMap) {
+  #runEviction() {
     const now = Date.now()
     let totalPurged = 0
     const purgedByCacheKey = {}
@@ -598,12 +590,10 @@ class Cache {
       if (totalPurged >= EVICTION_MAX_PER_RUN) break
 
       const { key: cacheKey, expiryOffset, maxEntries } = cacheDefinition
-      const storeEntries = cacheKey === caches.MEDIA_CACHE.key ? (mediaCache?.value || {}) : cacheMap.get(cacheKey)
-      if (!storeEntries) continue
       const store = cacheKey === caches.MEDIA_CACHE.key ? mediaCache : this[cacheDefinition.key]
       if (!store) continue
 
-      const purged = purgeStore(cacheKey, store, storeEntries, expiryOffset, maxEntries)
+      const purged = purgeStore(cacheKey, store, store.value, expiryOffset, maxEntries)
       if (purged) {
         totalPurged += purged
         purgedByCacheKey[cacheKey] = (purgedByCacheKey[cacheKey] || 0) + purged
@@ -619,27 +609,17 @@ class Cache {
    * then repeating every {@link EVICTION_INTERVAL}. Skips runs while offline or while
    * the player is fullscreen, retrying after 30 seconds instead.
    *
-   * @param {Map<string, Object>} cacheMap
+   * @param {() => boolean} isPlayerFullscreen
    */
-  async #startEvictionScheduler(cacheMap) {
-    let running = false
+  startEvictionScheduler(isPlayerFullscreen) {
     let timeout = null
-    if (!this.status) {
-      const { status } = await import('@/modules/networking.js')
-      this.status = status
-    }
-    if (!this.page) {
-      const { page } = await import('@/modules/navigation.js')
-      this.page = page
-    }
-
     /**
-     * Attempts a single eviction pass. Skips if one is already running or a retry is pending.
+     * Attempts a single eviction pass unless a retry is pending.
      * If conditions aren't met (offline or fullscreen player), schedules a single retry in 30s.
      */
-    const run = async () => {
-      if (running || timeout) return
-      if (this.status?.value === 'offline' || (this.page?.value === this.page?.PLAYER && document.fullscreenElement)) {
+    const run = () => {
+      if (timeout) return
+      if (status.value === 'offline' || isPlayerFullscreen()) {
         debug('Eviction: Skipping run, offline or player is fullscreen, retrying in 30s')
         timeout = setTimeout(() => {
           timeout = null
@@ -648,9 +628,7 @@ class Cache {
         timeout.unref?.()
         return
       }
-      running = true
-      await this.#runEviction(cacheMap)
-      running = false
+      this.#runEviction()
     }
 
     const startup = setTimeout(() => {
@@ -808,7 +786,6 @@ class Cache {
 
     if (migrationStatus.value) migrationStatus.set('Migration complete, loading your cached data...')
 
-    this.#startEvictionScheduler(cacheMap)
     debug('Caches have successfully been loaded!')
   }
 
@@ -1059,26 +1036,6 @@ class Cache {
   }
 
   /**
-   * Returns media for the given ID, fetching it if missing.
-   *
-   * @param {number | string | null} id
-   * @param {boolean} isMal
-   * @returns {Promise<Object | null>}
-   */
-  async requestMedia(id, isMal = false) {
-    if (!id || !isValidNumber(Number(id))) return null
-    const exactId = Number(id)
-    const media = isMal ? Object.values(mediaCache.value).find(media => media.idMal === exactId) : mediaCache.value[id]
-    if (!this.anilistClient) {
-      const { anilistClient } = await import('@/modules/providers/anilist/anilist.js')
-      this.anilistClient = anilistClient
-    }
-    if (media) return media
-    if (isMal) return (await this.anilistClient.searchIDSingle({ idMal: exactId })).data.Media // TODO: need to add a requestMediaID in myanimelist.js...
-    else return this.anilistClient.requestMediaID(exactId)
-  }
-
-  /**
    * Returns cached media for the given ID, no attempt is made to fetch the media if it's not found.
    *
    * @param {number | string | null} id
@@ -1144,7 +1101,7 @@ class Cache {
         return this.cachedEntry(cache, key, true)
       }
       const cacheRes = deepClone(res)
-      if (this.status?.value?.match(/offline/i) || (!variables?.mappings && (!res || ((res.errors?.length > 0) && !res.errors?.[0]?.title?.match(/record not found/i))))) return this.cachedEntry(cache, key, true) || res
+      if (status.value.match(/offline/i) || (!variables?.mappings && (!res || ((res.errors?.length > 0) && !res.errors?.[0]?.title?.match(/record not found/i))))) return this.cachedEntry(cache, key, true) || res
       if (cache !== caches.QUERY_RECOMMENDATIONS || this.general.value.settings.queryComplexity === 'Complex') {
         if (res?.data?.Page?.media) {
           if (!res.data.Page.media.length) expiry = Date.now() + getRandomInt(1, 2) * 60 * 1_000 // dont cache empty queries for long.

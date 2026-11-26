@@ -2,12 +2,13 @@
   import NotificationCard from '@/modals/notification/components/NotificationCard.svelte'
   import { localNotifications, unreadCount } from '@/modules/notification/manager.js'
   import NotificationCardSk from '@/components/skeletons/NotificationCardSk.svelte'
-  import { sort, filter } from '@/modules/notification/util.js'
-  import { Search, MailCheck, X } from 'lucide-svelte'
+  import { anilistClient } from '@/modules/providers/anilist/anilist.js'
   import { playActive } from '@/components/TorrentButton.svelte'
+  import { sort, filter } from '@/modules/notification/util.js'
   import SoftModal from '@/components/modals/SoftModal.svelte'
   import ErrorCard from '@/components/cards/ErrorCard.svelte'
   import { handleAnime } from '@/modules/anime/anime.js'
+  import { Search, MailCheck, X } from 'lucide-svelte'
   import { modal } from '@/modules/navigation.js'
   import { click } from '@/modules/lib/click.js'
   import { debounce } from '@/modules/util.js'
@@ -142,7 +143,7 @@
       {#each currentNotifications as notification, index (notification.uid ?? index)}
         {@const media = cache.getMedia(notification?.id)}
         {#if !media?.id}
-          {#await cache.requestMedia(notification?.id)}
+          {#await anilistClient.requestMedia(notification?.id)}
             <NotificationCardSk {index}/>
           {:then media}
             <NotificationCard {index} {media} {notification} onClick={handleClick}/>

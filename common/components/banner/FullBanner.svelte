@@ -1,7 +1,8 @@
 <script>
-  import { formatMap, playMedia } from '@/modules/anime/anime.js'
+  import { formatMap } from '@/modules/anime/anime.js'
+  import { playMedia } from '@/modules/player/playback.js'
   import { anilistClient } from '@/modules/providers/anilist/anilist.js'
-  import { settings } from '@/modules/settings.js'
+  import { settings, isAuthorized, alToken } from '@/modules/settings.js'
   import { mediaCache, fromCache } from '@/modules/cache.js'
   import { SUPPORTS } from '@/modules/support.js'
   import { click, drag } from '@/modules/lib/click.js'
@@ -9,7 +10,6 @@
   import AudioLabel from '@/components/AudioLabel.svelte'
   import Scoring from '@/components/Scoring.svelte'
   import { COMMON } from '@/modules/bridge.js'
-  import Helper from '@/modules/providers/helper.js'
   import { Play, Heart } from 'lucide-svelte'
   import { modal } from '@/modules/navigation.js'
   import { writable } from 'simple-store-svelte'
@@ -123,11 +123,11 @@
     <button type='button' class='btn bg-dark-light ml-10 px-20 shadow-none border-0 d-flex align-items-center justify-content-center' title='View Details' use:click={() => modal.open(modal.ANIME_DETAILS, $current)}>
       <span>View Details</span>
     </button>
-    {#if Helper.isAuthorized()}
+    {#if isAuthorized()}
       <Scoring media={$current} />
     {/if}
-    {#if Helper.isAniAuth()}
-      <button type='button' class='btn bg-dark-light btn-square ml-10 d-flex align-items-center justify-content-center shadow-none border-0' data-toggle='tooltip' data-placement='top' data-target-breakpoint='md' data-title={$current.isFavourite ? 'Unfavourite' : 'Favourite'} use:click={toggleFavourite} disabled={!Helper.isAniAuth()}>
+    {#if alToken}
+      <button type='button' class='btn bg-dark-light btn-square ml-10 d-flex align-items-center justify-content-center shadow-none border-0' data-toggle='tooltip' data-placement='top' data-target-breakpoint='md' data-title={$current.isFavourite ? 'Unfavourite' : 'Favourite'} use:click={toggleFavourite} disabled={!alToken}>
         <div class='favourite d-flex align-items-center justify-content-center'>
           <Heart color={$current.isFavourite ? 'var(--tertiary-color)' : 'currentColor'} fill={$current.isFavourite ? 'var(--tertiary-color)' : 'transparent'} size='1.7rem' />
         </div>

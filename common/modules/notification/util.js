@@ -1,6 +1,5 @@
 import { isValidNumber, matchPhrase, matchKeys, generateRandomHexCode } from '@/modules/util.js'
-import Helper from '@/modules/providers/helper.js'
-import { settings } from '@/modules/settings.js'
+import { isAuthorized, settings } from '@/modules/settings.js'
 import { cache } from '@/modules/cache.js'
 
 const SYSTEM_KEYS = ['id', 'title', 'message', 'timestamp', 'icon', 'iconXL', 'heroImg', 'button', 'activation']
@@ -175,7 +174,7 @@ export function getFlags(notification, media) {
     !announcement && !delayed
     && (!media?.mediaListEntry?.progress || (media?.mediaListEntry?.progress === 0 && (media?.mediaListEntry?.status !== 'CURRENT' || !repeating) && media?.mediaListEntry?.status !== 'COMPLETED'))
   const behind =
-    Helper.isAuthorized() && !announcement && !delayed
+    isAuthorized() && !announcement && !delayed
     && isValidNumber(notification.episode) && notification.episode - 1 >= 1 && media?.mediaListEntry?.status !== 'COMPLETED'
     && (media?.mediaListEntry?.progress || -1) < (!isValidNumber(notification.season) ? notification.episode : media?.episodes) - 1
   const completed =

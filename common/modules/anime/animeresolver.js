@@ -1,12 +1,63 @@
 import { anilistClient, getDistanceFromTitle } from '@/modules/providers/anilist/anilist.js'
 import { chunks, matchKeys, isValidNumber, sleep } from '@/modules/util.js'
-import { anitomyscript, hasZeroEpisode } from '@/modules/anime/anime.js'
+import { hasZeroEpisode } from '@/modules/episodes.js'
+import _anitomyscript from 'anitomyscript'
 import { cache, mediaCache } from '@/modules/cache.js'
 import { settings } from '@/modules/settings.js'
 import { status } from '@/modules/networking.js'
 //import levenshtein from 'js-levenshtein'
 import Debug from 'debug'
 const debug = Debug('ui:animeresolver')
+
+// utility method for correcting anitomyscript woes for what's needed
+export async function anitomyscript (...args) {
+  // @ts-ignore
+  const res = await _anitomyscript(...args)
+  const parseObjs = Array.isArray(res) ? res : [res]
+  debug('AnitoMyScript found titles:', JSON.stringify(parseObjs))
+
+  for (const obj of parseObjs) {
+    obj.anime_title ??= ''
+    const seasonMatch = obj.anime_title.match(/S(\d{2})E(\d{2})|S(\d{2})|season-(\d+)/i)
+    if (seasonMatch) {
+      if (seasonMatch[1] && seasonMatch[2]) {
+        obj.anime_season = seasonMatch[1]
+        obj.episode_number = seasonMatch[2]
+        obj.anime_title = obj.anime_title.replace(/S(\d{2})E(\d{2})/, '')
+      } else if (seasonMatch[3]) {
+        obj.anime_season = Number(seasonMatch[3])
+        obj.anime_title = obj.anime_title.replace(/S\d{2}/, '')
+      } else if (seasonMatch[4]) {
+        obj.anime_season = seasonMatch[4]
+        obj.anime_title = obj.anime_title.replace(/season-\d+/i, '')
+      }
+    } else if (Array.isArray(obj.anime_season)) {
+      obj.anime_season = obj.anime_season[0]
+    }
+    const yearMatch = obj.anime_title.match(/ (19[5-9]\d|20\d{2})/)
+    if (yearMatch && Number(yearMatch[1]) <= (new Date().getUTCFullYear() + 1)) {
+      obj.anime_year = yearMatch[1]
+      obj.anime_title = obj.anime_title.replace(/ (19[5-9]\d|20\d{2})/, '')
+    }
+    obj.anime_title = obj.anime_title.replace(/(?<=\s)-\s*|\s*-(?=\s)/g, '')
+    if (Number(obj.anime_season) > 1) obj.anime_title += ' S' + Number(obj.anime_season)
+    if ((!obj.anime_type || ((Array.isArray(obj.anime_type) ? obj.anime_type[0] : obj.anime_type).toUpperCase()).includes('OAV')) && obj.anime_title.match(/\s*\(?oav\)?\s*$/i)) {
+      obj.anime_title = obj.anime_title.replace(/\s*\(?oav\)?\s*$/i, '')
+      addAnimeType(obj, 'OAV')
+    }
+    if (obj.file_name?.match(/(^|[\s()[\]\-_])NCED($|[\s()[\]\-_])/i)) addAnimeType(obj, 'NCED')
+    if (obj.file_name?.match(/(^|[\s()[\]\-_])NCOP($|[\s()[\]\-_])/i)) addAnimeType(obj, 'NCOP')
+    if (obj.file_name && /(^|\s|[[(-_])trailer(?=$|\s|[\]))-_])/i.test(obj.file_name)) addAnimeType(obj, 'Trailer')
+  }
+  debug('AnitoMyScript corrected titles:', JSON.stringify(parseObjs))
+  return parseObjs
+}
+
+function addAnimeType(obj, newType) {
+  if (!obj.anime_type) obj.anime_type = newType
+  else if (Array.isArray(obj.anime_type) && !obj.anime_type.some(type => type.toUpperCase() === newType.toUpperCase())) obj.anime_type.push(newType)
+  else if (typeof obj.anime_type === 'string' && obj.anime_type.toUpperCase() !== newType.toUpperCase()) obj.anime_type = [obj.anime_type, newType]
+}
 
 const postfix = {
   1: 'st', 2: 'nd', 3: 'rd'
@@ -116,7 +167,7 @@ export default new class AnimeResolver {
   }
 
 /*  /!**
-   * @param {import('../al.d.ts').Media} media
+   * @param {import('@/modules/providers/anilist/al.d.ts').Media} media
    * @param {string} name
    * @param {number} threshold (optional, percentage of title length)
    * @returns {boolean}
@@ -666,7 +717,7 @@ export default new class AnimeResolver {
   }
 
   /**
-   * @param {import('../providers/anilist/al.d.ts').Media} media
+   * @param {import('@/modules/providers/anilist/al.d.ts').Media} media
    * @param {string} type
    * @param {string[]} [formats]
    * @param {boolean} [skip]
@@ -679,14 +730,14 @@ export default new class AnimeResolver {
       return false
     })
     // this is hit-miss
-    if (!res && !skip && type === 'SEQUEL') res = this.findEdge(media, type, formats = ['TV', 'TV_SHORT', 'ONA', 'OVA'], true)
+    if (!res && !skip && type === 'SEQUEL') res = this.findEdge(media, type, ['TV', 'TV_SHORT', 'ONA', 'OVA'], true)
     return res
   }
 
   // note: this doesn't cover anime which uses partially relative and partially absolute episode number, BUT IT COULD!
   /**
-   * @param {{ media: import('../providers/anilist/al.d.ts').Media , episode?:number, force?:boolean, increment?:boolean, offset?: number, rootMedia?: import('./al.js').Media }} opts
-   * @returns {Promise<{ media: import('../providers/anilist/al.d.ts').Media, episode: number, offset: number, increment: boolean, rootMedia: import('./al.js').Media, failed?: boolean }>}
+   * @param {{ media: import('@/modules/providers/anilist/al.d.ts').Media , episode?:number, force?:boolean, increment?:boolean, offset?: number, rootMedia?: import('./al.js').Media }} opts
+   * @returns {Promise<{ media: import('@/modules/providers/anilist/al.d.ts').Media, episode: number, offset: number, increment: boolean, rootMedia: import('./al.js').Media, failed?: boolean }>}
    */
   async resolveSeason (opts) {
     // media, episode, increment, offset, force
@@ -732,7 +783,7 @@ export default new class AnimeResolver {
    * @param parseObj - The parsed object containing details about the anime episode (e.g., title, episode number).
    * @param sequelNumber - How far from root we are.
    * @param root - If we are calculating FROM root.
-   * @returns {Promise<{media: import('../providers/anilist/al.d.ts').Media}>}
+   * @returns {Promise<{media: import('@/modules/providers/anilist/al.d.ts').Media}>}
    */
   async resolveBySeason(media, parseObj, sequelNumber = 0, root = false) {
     if (!parseObj?.anime_season) return media

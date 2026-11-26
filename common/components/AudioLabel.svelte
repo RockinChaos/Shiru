@@ -1,8 +1,8 @@
 <script>
     import { settings } from '@/modules/settings.js'
     import { malDubs } from '@/modules/anime/animedubs.js'
-    import { animeSchedule } from '@/modules/anime/animeschedule.js'
-    import { getMediaMaxEp } from '@/modules/anime/anime.js'
+    import { airingSchedule } from '@/modules/anime/airingschedule.js'
+    import { getMediaMaxEp } from '@/modules/episodes.js'
     import { matchPhrase, resizeObserver } from '@/modules/util.js'
     import { writable } from 'simple-store-svelte'
     import { Mic, MicOff, Captions, Adult, ClockFading } from 'lucide-svelte'
@@ -21,7 +21,7 @@
     export let subbed = false
 
     const { dubLists } = malDubs
-    const { dubAiredLists, dubAiring } = animeSchedule
+    const { dubAiredLists, dubAiring } = airingSchedule
 
     const isDubbed = writable(false)
     const isPartial = writable(false)

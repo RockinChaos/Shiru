@@ -3,7 +3,7 @@
   import NavLink from '@/components/navigation/components/NavLink.svelte'
   import { page, modal, playPage } from '@/modules/navigation.js'
   import { unreadCount } from '@/modules/notification/manager.js'
-  import { nowPlaying } from '@/components/MediaHandler.svelte'
+  import { nowPlaying } from '@/modules/player/mediahandler.js'
   import { updateState } from '@/modals/UpdateModal.svelte'
   import Helper from '@/modules/providers/helper.js'
   import { settings } from '@/modules/settings.js'

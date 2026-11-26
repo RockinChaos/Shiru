@@ -1,8 +1,10 @@
 <script>
-  import { formatMap, genreIcons, play, getEpisodeMetadataForMedia, getKitsuMappings, getMediaMaxEp } from '@/modules/anime/anime.js'
+  import { formatMap, genreIcons } from '@/modules/anime/anime.js'
+  import { getEpisodeMetadataForMedia, getKitsuMappings, getMediaMaxEp } from '@/modules/episodes.js'
+  import { play } from '@/modules/player/playback.js'
   import { Clapperboard, Users, Heart, Play, Timer, TrendingUp, Tv, Hash, ArrowDown01, ArrowUp10, X } from 'lucide-svelte'
   import { copyToClipboard } from '@/modules/lib/clipboard.js'
-  import { settings } from '@/modules/settings.js'
+  import { settings, isAuthorized, alToken } from '@/modules/settings.js'
   import { mediaCache, fromCache } from '@/modules/cache.js'
   import { anilistClient } from '@/modules/providers/anilist/anilist.js'
   import { click } from '@/modules/lib/click.js'
@@ -18,7 +20,6 @@
   import SmallCard from '@/components/cards/SmallCard.svelte'
   import SmallCardSk from '@/components/skeletons/SmallCardSk.svelte'
   import SoftModal from '@/components/modals/SoftModal.svelte'
-  import Helper from '@/modules/providers/helper.js'
   import { resizeObserver } from '@/modules/util.js'
   import { modal } from '@/modules/navigation.js'
   import { writable } from 'simple-store-svelte'
@@ -228,11 +229,11 @@
                   {playButtonText}
                 </button>
                 <div class='mt-20 d-flex'>
-                  {#if Helper.isAuthorized()}
+                  {#if isAuthorized()}
                     <Scoring class='mr-10 '{media} viewAnime={true} />
                   {/if}
-                  {#if Helper.isAniAuth()}
-                    <button type='button' class='btn bg-dark-light btn-lg btn-square d-flex align-items-center justify-content-center shadow-none border-0 mr-10' data-toggle='tooltip' data-placement='top' data-target-breakpoint='md' data-title={media.isFavourite ? 'Unfavourite' : 'Favourite'} use:click={toggleFavourite} disabled={!Helper.isAniAuth()}>
+                  {#if alToken}
+                    <button type='button' class='btn bg-dark-light btn-lg btn-square d-flex align-items-center justify-content-center shadow-none border-0 mr-10' data-toggle='tooltip' data-placement='top' data-target-breakpoint='md' data-title={media.isFavourite ? 'Unfavourite' : 'Favourite'} use:click={toggleFavourite} disabled={!alToken}>
                       <div class='favourite d-flex align-items-center justify-content-center' title={media.isFavourite ? 'Unfavourite' : 'Favourite'}>
                         <Heart color={media.isFavourite ? 'var(--tertiary-color)' : 'currentColor'} fill={media.isFavourite ? 'var(--tertiary-color)' : 'transparent'} size='1.7rem' />
                       </div>

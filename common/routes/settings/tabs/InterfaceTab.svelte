@@ -1,4 +1,5 @@
 <script>
+  import { isAuthorized, alToken } from '@/modules/settings.js'
   import { variables, setStyle, setScale } from '@/modules/themes.js'
   import { click } from '@/modules/lib/click.js'
   import HomeSections from '@/routes/settings/components/HomeSections.svelte'
@@ -8,7 +9,6 @@
   import { Trash2, RotateCcw } from 'lucide-svelte'
   import { genreList, tagList } from '@/modules/anime/anime.js'
   import CustomDropdown from '@/components/CustomDropdown.svelte'
-  import Helper from '@/modules/providers/helper.js'
   export let settings
   const listStatus = [['Watching', 'CURRENT'], ['Planning', 'PLANNING'], ['Paused', 'PAUSED'], ['Completed', 'COMPLETED'], ['Dropped', 'DROPPED'], ['Rewatching', 'REPEATING'], ['Not on List', 'NOTONLIST']]
 
@@ -89,7 +89,7 @@
     <label for='w2g'>{settings.w2g ? 'On' : 'Off'}</label>
   </div>
 </SettingCard>
-{#if !Helper.isAniAuth()}
+{#if !alToken}
   <SettingCard title='Preferred Title Language' description='What title language to automatically select when displaying the title of an anime.'>
     <select class='form-control bg-dark mw-150 w-150' bind:value={settings.titleLang}>
       <option value='romaji' selected>Japanese</option>
@@ -211,7 +211,7 @@
     <label for='system-notify'>{settings.systemNotify ? 'On' : 'Off'}</label>
   </div>
 </SettingCard>
-{#if Helper.isAniAuth()}
+{#if alToken}
   <SettingCard title='AniList Notifications' description='Get notifications from your AniList account, showing when episodes have aired and any new anime titles you are following have been added to the database. Limited will only get important notifications like when a new season is announced.'>
     <select class='form-control bg-dark w-120 mw-120 mw-full text-truncate' bind:value={settings.aniNotify}>
       <option value='all' selected>All</option>
@@ -295,7 +295,7 @@
 {/each}
 
 <h4 class='mb-10 font-weight-bold'>Home Screen Settings</h4>
-{#if Helper.isAuthorized()}
+{#if isAuthorized()}
   <SettingCard title='Hide My Anime' description='The anime on your Watching, Rewatching, Completed, and Dropped list will automatically be hidden from the default sections, this excludes manually added RSS feeds and user specific feeds.'>
     <div class='custom-switch fit-content'>
       <input type='checkbox' id='hide-my-anime' bind:checked={settings.hideMyAnime} />

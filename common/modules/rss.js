@@ -4,13 +4,14 @@ import { status } from '@/modules/networking.js'
 import { cache, caches } from '@/modules/cache.js'
 import { toast } from '@/modules/lib/toast.js'
 import { add, getTorrentMedia, loadedTorrent, seedingTorrents, stagingTorrents, completedTorrents } from '@/modules/torrent.js'
-import { getEpisodeMetadataForMedia, isSubbedProgress, anitomyscript } from '@/modules/anime/anime.js'
-import AnimeResolver from '@/modules/anime/animeresolver.js'
+import { episodesList, getEpisodeMetadataForMedia } from '@/modules/episodes.js'
+import AnimeResolver, { anitomyscript } from '@/modules/anime/animeresolver.js'
 import { anilistClient } from '@/modules/providers/anilist/anilist.js'
 import { queueNotification } from '@/modules/notification/manager.js'
-import { hasNextPage } from '@/modules/sections.js'
+import Helper from '@/modules/providers/helper.js'
 import { malDubs } from '@/modules/anime/animedubs.js'
-import { episodesList } from '@/modules/episodes.js'
+import { isSubbedProgress } from '@/modules/anime/animeprogress.js'
+import { hasNextPage } from '@/modules/navigation.js'
 import Debug from 'debug'
 const debug = Debug('ui:rss')
 
@@ -78,12 +79,7 @@ class RSSMediaManager {
         debug('Failed to load media for home feed', error.stack)
       })
     }
-    return Array.from({ length: perPage }, (_, i) => ({ type: 'episode', data: this.fromPending(res, i) }))
-  }
-
-  async fromPending (result, i) {
-    const array = await result
-    return array[i]
+    return Array.from({ length: perPage }, (_, i) => ({ type: 'episode', data: res.then(items => items[i]) }))
   }
 
   async getContentChanged (page, perPage, url, ignoreChanged = false) {
@@ -140,7 +136,7 @@ class RSSMediaManager {
       try {
         const dubbed = await malDubs.isDubMedia(parseObject, media)
         const notify = !settings.value.rssNotifyDisabled?.[media?.mediaListEntry?.status || 'NOTONLIST']?.includes(dubbed ? 'Dub' : 'Sub') && ((!media?.mediaListEntry && settings.value.rssNotify?.includes('NOTONLIST')) || (media?.mediaListEntry && settings.value.rssNotify?.includes(media?.mediaListEntry?.status)))
-        if (notify && (!settings.value.preferDubs || (media?.status === 'FINISHED' && !['CURRENT', 'REPEATING']?.includes(media?.mediaListEntry?.status)) || dubbed || !(await malDubs.isDubMedia(media)) || await isSubbedProgress(media))) {
+        if (notify && (!settings.value.preferDubs || (media?.status === 'FINISHED' && !['CURRENT', 'REPEATING']?.includes(media?.mediaListEntry?.status)) || dubbed || !(await malDubs.isDubMedia(media)) || await isSubbedProgress(media, Helper.getClient().userLists))) {
           const highestEp = isValidNumber(episode) ? Number(episode) : Number(episodesList.handleArray(episode, episode)?.last)
           const progress = media?.mediaListEntry?.progress
           const behind = progress < (highestEp - 1)

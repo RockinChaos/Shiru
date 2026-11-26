@@ -1,6 +1,7 @@
 <script>
   import { onMount, onDestroy } from 'svelte'
-  import { airingAt, getAiringInfo, formatMap, getMediaMaxEp, statusColorMap } from '@/modules/anime/anime.js'
+  import { airingAt, getAiringInfo, formatMap, statusColorMap } from '@/modules/anime/anime.js'
+  import { getMediaMaxEp } from '@/modules/episodes.js'
   import { click } from '@/modules/lib/click.js'
   import SmartImage from '@/components/visual/SmartImage.svelte'
   import AudioLabel from '@/components/AudioLabel.svelte'

@@ -1,5 +1,5 @@
 <script context='module'>
-  import { animeSchedule } from '@/modules/anime/animeschedule.js'
+  import { airingSchedule } from '@/modules/anime/airingschedule.js'
   import { malDubs } from '@/modules/anime/animedubs.js'
   import { settings } from '@/modules/settings.js'
   import { SUPPORTS } from '@/modules/support.js'
@@ -12,8 +12,8 @@
   async function dubbedEpisode(i, media) {
     if (!settings.value.cardAudio) return
     const episode = i + 1
-    const entry = (await animeSchedule.dubAiringLists.value)?.find(entry => entry.media?.media?.id === media.id)
-    const episodeEntry = (await animeSchedule.dubAiredLists.value)?.find(entry => entry?.id === media.id && entry?.episode?.aired === episode)
+    const entry = (await airingSchedule.dubAiringLists.value)?.find(entry => entry.media?.media?.id === media.id)
+    const episodeEntry = (await airingSchedule.dubAiredLists.value)?.find(entry => entry?.id === media.id && entry?.episode?.aired === episode)
     if (entry && !episodeEntry) {
       const airingEntry = entry?.media?.media?.airingSchedule?.nodes.find((entry) => entry.episode === episode)
       const airingSchedule = airingEntry || entry?.media?.media?.airingSchedule?.nodes[episode - 1] || entry?.media?.media?.airingSchedule?.nodes[0]
@@ -30,7 +30,7 @@
       }
     } else if (episodeEntry) {
       return { airdate: episodeEntry.episode.airedAt, text: `${since(new Date(episodeEntry.episode.airedAt))}`, delayed: false }
-    } else if ((await malDubs.dubLists.value)?.incomplete?.includes(media.idMal) && (await animeSchedule.dubAiredLists.value).find(entry => entry?.id === media.id && entry?.episode?.aired === 1)) {
+    } else if ((await malDubs.dubLists.value)?.incomplete?.includes(media.idMal) && (await airingSchedule.dubAiredLists.value).find(entry => entry?.id === media.id && entry?.episode?.aired === 1)) {
       return { text: `Not Planned`, delayed: true, notPlanned: true }
     } else if (!entry && !episodeEntry && (media.seasonYear >= new Date().getFullYear()) && await malDubs.isDubMedia(media)) {
       return { text: `In Production`, delayed: false }
@@ -39,14 +39,14 @@
 </script>
 
 <script>
-  import { getAniMappings, getMappedEpisodeCount, hasZeroEpisode, durationMap } from '@/modules/anime/anime.js'
+  import { durationMap } from '@/modules/anime/anime.js'
   import { loadedTorrent, completedTorrents, seedingTorrents, stagingTorrents, findTorrents } from '@/modules/torrent.js'
   import { since, monthDay, matchPhrase, capitalize } from '@/modules/util.js'
   import { click } from '@/modules/lib/click.js'
   import { onDestroy, tick } from 'svelte'
   import { episodeByAirDate } from '@/modules/extensions/handler.js'
   import { liveAnimeProgress } from '@/modules/anime/animeprogress.js'
-  import { episodesList } from '@/modules/episodes.js'
+  import { episodesList, getAniMappings, getMappedEpisodeCount, hasZeroEpisode } from '@/modules/episodes.js'
   import EpisodeListSk from '@/components/skeletons/EpisodeListSk.svelte'
   import TorrentButton from '@/components/TorrentButton.svelte'
   import AudioLabel from '@/components/AudioLabel.svelte'

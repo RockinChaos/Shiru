@@ -13,7 +13,7 @@
   import { traceAnime, genreIcons, genreList, tagList } from '@/modules/anime/anime.js'
   import { currentYear } from '@/modules/providers/anilist/anilist.js'
   import { page } from '@/modules/navigation.js'
-  import { settings } from '@/modules/settings.js'
+  import { settings, isAuthorized, alToken } from '@/modules/settings.js'
   import { SUPPORTS } from '@/modules/support.js'
   import { click } from '@/modules/lib/click.js'
   import { toast } from '@/modules/lib/toast.js'
@@ -113,7 +113,7 @@
   }
 
   function toggleHideMyAnime() {
-    if (search.disableHide || search.disableSearch || !Helper.isAuthorized()) return
+    if (search.disableHide || search.disableSearch || !isAuthorized()) return
     search.hideMyAnime = !search.hideMyAnime
     search.hideStatus = search.hideMyAnime ? ['CURRENT', 'COMPLETED', 'DROPPED', 'PAUSED', 'REPEATING'] : ''
     search.showMyAnime = false
@@ -122,7 +122,7 @@
   }
 
   function toggleShowMyAnime() {
-    if (search.disableHide || search.disableSearch || !Helper.isAuthorized()) return
+    if (search.disableHide || search.disableSearch || !isAuthorized()) return
     search.showMyAnime = !search.showMyAnime
     search.showStatus = search.showMyAnime ? ['CURRENT', 'COMPLETED', 'DROPPED', 'PAUSED', 'REPEATING'] : ''
     search.hideMyAnime = false
@@ -136,7 +136,7 @@
   }
 
   function clearTags() { // cannot specify genre and tag filtering with user specific sorting options when using alternative authentication.
-    if (!Helper.isAniAuth() && Helper.isUserSort(search)) {
+    if (!alToken && Helper.isUserSort(search)) {
       search.genre = []
       search.genre_not = []
       search.tag = []
@@ -202,8 +202,8 @@
         <Hash class='mr-10 block-scale-30'/>
         <div>Genres</div>
       </div>
-      <div class='input-group' title={(!Helper.isAniAuth() && Helper.isUserSort(search)) ? 'Cannot use with sort: ' + sortOptions[search.sort] : ''}>
-        <CustomDropdown id='tags-input' bind:form headers={searchTags.headers} options={[...toArray($genreList), ...toArray($tagList)]} bind:value={searchTags.tags} bind:altValue={searchTags.tags_not} constrainAlt={false} disabled={search.disableSearch || (!Helper.isAniAuth() && Helper.isUserSort(search))}/>
+      <div class='input-group' title={(!alToken && Helper.isUserSort(search)) ? 'Cannot use with sort: ' + sortOptions[search.sort] : ''}>
+        <CustomDropdown id='tags-input' bind:form headers={searchTags.headers} options={[...toArray($genreList), ...toArray($tagList)]} bind:value={searchTags.tags} bind:altValue={searchTags.tags_not} constrainAlt={false} disabled={search.disableSearch || (!alToken && Helper.isUserSort(search))}/>
       </div>
     </div>
     <div class='col-lg col-4 p-10 z-4 d-none {advancedSearch} flex-column justify-content-end' class:d-flex={!search.scheduleList}>
@@ -291,7 +291,7 @@
     {#if !search.fileEdit}
       <div class='col-auto p-10 d-flex'>
         <div class='align-self-end'>
-          <button class='btn btn-square bg-dark-light px-5 align-self-end border-0 z-1' type='button' data-toggle='tooltip' data-placement='bottom' data-target-breakpoint='md' data-title='{search.showMyAnime ? `Show My Anime` : `Hide My Anime`}' use:click={toggleHideMyAnime} on:contextmenu|preventDefault={toggleShowMyAnime} disabled={search.disableHide || search.disableSearch || !Helper.isAuthorized()} class:text-primary={search.hideMyAnime} class:text-octonary={search.showMyAnime}>
+          <button class='btn btn-square bg-dark-light px-5 align-self-end border-0 z-1' type='button' data-toggle='tooltip' data-placement='bottom' data-target-breakpoint='md' data-title='{search.showMyAnime ? `Show My Anime` : `Hide My Anime`}' use:click={toggleHideMyAnime} on:contextmenu|preventDefault={toggleShowMyAnime} disabled={search.disableHide || search.disableSearch || !isAuthorized()} class:text-primary={search.hideMyAnime} class:text-octonary={search.showMyAnime}>
             <label for='hide-my-anime' class='pointer mb-0 d-flex align-items-center justify-content-center'>
               <svelte:component this={search.showMyAnime ? badgeDisplayNames['showMyAnime'] : badgeDisplayNames['hideMyAnime']} size='1.625rem' />
             </label>

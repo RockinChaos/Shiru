@@ -4,6 +4,18 @@ import { cubicOut, cubicIn } from 'svelte/easing'
 import levenshtein from 'js-levenshtein'
 import Fuse from 'fuse.js'
 
+export const platformMap = {
+  aix: 'Aix',
+  darwin: 'MacOS',
+  android: 'Android',
+  ios: 'iOS',
+  freebsd: 'Linux',
+  linux: 'Linux',
+  openbsd: 'Linux',
+  sunos: 'SunOS',
+  win32: 'Windows'
+}
+
 export const codes = {
   400: 'Bad Request',
   401: 'Unauthorized',
@@ -234,6 +246,33 @@ export function eta(date) {
   return formatterShort.format(1, 'second')
 }
 
+export function getFuzzyDate(media, status) {
+  const updatedDate = new Date()
+  const fuzzyDate = { year: updatedDate.getFullYear(), month: updatedDate.getMonth() + 1, day: updatedDate.getDate() }
+  let startedAt = media.mediaListEntry?.startedAt?.year && media.mediaListEntry?.startedAt?.month && media.mediaListEntry?.startedAt?.day ? media.mediaListEntry.startedAt : (['CURRENT', 'REPEATING'].includes(status) ? fuzzyDate : undefined)
+  let completedAt = media.mediaListEntry?.completedAt?.year && media.mediaListEntry?.completedAt?.month && media.mediaListEntry?.completedAt?.day ? media.mediaListEntry.completedAt : (status === 'COMPLETED' ? fuzzyDate : undefined)
+  if (startedAt && completedAt) {
+    if (`${startedAt.year}-${String(startedAt.month).padStart(2, '0')}-${String(startedAt.day).padStart(2, '0')}` > `${completedAt.year}-${String(completedAt.month).padStart(2, '0')}-${String(completedAt.day).padStart(2, '0')}`) {
+      const yesterday = new Date(updatedDate)
+      yesterday.setDate(updatedDate.getDate() - 1)
+      completedAt = fuzzyDate
+      startedAt = { year: yesterday.getFullYear(), month: yesterday.getMonth() + 1, day: yesterday.getDate() }
+    }
+  }
+  return { startedAt, completedAt }
+}
+
+export function getEpisodeCount(media) {
+  if (!media) return 0
+  const nodes = media.airingSchedule?.nodes
+  const streamingCount = (media.status === 'FINISHED' && media.episodes) ? 0 : media.streamingEpisodes?.filter(ep => {
+    const match = /Episode (\d+(\.\d+)?) - /.exec(ep.title)
+    return match && Number.isInteger(parseFloat(match[1]))
+  }).length
+  return Math.max(nodes?.[nodes.length - 1]?.episode || 0, nodes?.length || 0, streamingCount || 0, media.episodes || 0, media.nextAiringEpisode?.episode || 0) ||
+    (media.status === 'RELEASING' ? (media.mediaListEntry?.progress ?? 1) : 0)
+}
+
 /**
  * @param {Date} episodeDate
  * @param {number} weeks The number of weeks past the episodeDate
@@ -341,6 +380,14 @@ export function getRandomInt(min, max) {
   min = Math.ceil(min)
   max = Math.floor(max)
   return Math.floor(Math.random() * (max - min + 1)) + min
+}
+
+export function sanitiseObject (object = {}) {
+  const safe = {}
+  for (const [key, value] of Object.entries(object)) {
+    if (value) safe[key] = value
+  }
+  return safe
 }
 
 /**

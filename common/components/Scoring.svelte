@@ -1,8 +1,8 @@
 <script>
   import { anilistClient } from '@/modules/providers/anilist/anilist.js'
-  import { profiles, sync, getProfileKey } from '@/modules/settings.js'
-  import { getMediaMaxEp } from '@/modules/anime/anime.js'
-  import { codes, createListener } from '@/modules/util.js'
+  import { profiles, sync, getProfileKey, isAuthorized, alToken } from '@/modules/settings.js'
+  import { getMediaMaxEp } from '@/modules/episodes.js'
+  import { codes, createListener, getFuzzyDate } from '@/modules/util.js'
   import { SUPPORTS } from '@/modules/support.js'
   import { click } from '@/modules/lib/click.js'
   import { writable } from 'simple-store-svelte'
@@ -62,7 +62,7 @@
     episode = 0
     status = 'NOT IN LIST'
     if (media.mediaListEntry) {
-      const res = await Helper.delete(media, Helper.isAniAuth() ? {id: media.mediaListEntry.id, idAni: media.id} : {idMal: media.idMal})
+      const res = await Helper.delete(media, alToken ? {id: media.mediaListEntry.id, idAni: media.id} : {idMal: media.idMal})
       const description = `${anilistClient.title(media)} has been deleted from your list.`
       printToast(res, description, false, false)
       if (sync.value.length > 0) { // handle profile syncing
@@ -82,13 +82,13 @@
 
   async function saveEntry() {
     if (!status.includes('NOT IN LIST')) {
-      const fuzzyDate = Helper.getFuzzyDate(media, status)
+      const fuzzyDate = getFuzzyDate(media, status)
       const variables = {
               id: media.id,
               idMal: media.idMal,
               status,
               episode,
-              score: Helper.isAniAuth() ? (score * 10) : score, // AniList score scale is out of 100, others use a scale of 10.
+              score: alToken ? (score * 10) : score, // AniList score scale is out of 100, others use a scale of 10.
               repeat: media.mediaListEntry?.repeat || 0,
               lists: media.mediaListEntry?.customLists?.filter(list => list.enabled).map(list => list.name) || [],
               ...fuzzyDate
@@ -192,14 +192,14 @@
 
 
 <div class='score-dropdown {viewAnime ? `z-10` : `z-1`} {$$restProps.class}' class:ml-10={!$$restProps.class}>
-  <button type='button' id='list-btn' data-toggle='tooltip' data-placement={previewAnime ? 'top-right' : 'top'} data-target-breakpoint='md' data-title='List Editor' class='btn scoring-btn font-size-{viewAnime ? `20 btn-lg` : `16`} btn-square shadow-none border-0 d-flex align-items-center justify-content-center' class:bg-dark-light={!previewAnime} use:click={() => toggleModal({ toggle: !$showModal })} disabled={!Helper.isAuthorized()}>
+  <button type='button' id='list-btn' data-toggle='tooltip' data-placement={previewAnime ? 'top-right' : 'top'} data-target-breakpoint='md' data-title='List Editor' class='btn scoring-btn font-size-{viewAnime ? `20 btn-lg` : `16`} btn-square shadow-none border-0 d-flex align-items-center justify-content-center' class:bg-dark-light={!previewAnime} use:click={() => toggleModal({ toggle: !$showModal })} disabled={!isAuthorized()}>
     {#if media?.mediaListEntry}
       <PencilLine size='1.7rem' />
     {:else}
       <Bookmark size='1.7rem' />
     {/if}
   </button>
-  {#if Helper.isAuthorized()}
+  {#if isAuthorized()}
     <div bind:this={scoringModal} class='modal scoring position-absolute bg-very-dark shadow-lg rounded-3 p-20 z-30 {$showModal ? `visible` : `invisible`} {!previewAnime && !viewAnime ? `banner ${SUPPORTS.isAndroid ? `ml--255` : ``}` : !previewAnime ? `viewAnime` : `previewAnime`} {(!previewAnime || !viewAnime) ? `w-auto h-auto` : ``}' use:click={() => {}}>
       <div class='d-flex justify-content-between align-items-center mb-2'>
         <h5 class='font-weight-bold'>List Editor</h5>

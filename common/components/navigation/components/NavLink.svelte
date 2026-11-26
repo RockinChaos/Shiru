@@ -1,6 +1,6 @@
 <script>
   import { page as _page, modal as _modal } from '@/modules/navigation.js'
-  import { nowPlaying } from '@/components/MediaHandler.svelte'
+  import { nowPlaying } from '@/modules/player/mediahandler.js'
   import { click as _click } from '@/modules/lib/click.js'
   import { settings } from '@/modules/settings.js'
   import { onMount } from 'svelte'

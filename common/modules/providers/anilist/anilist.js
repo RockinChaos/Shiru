@@ -2,16 +2,15 @@ import lavenshtein from 'js-levenshtein'
 import { writable } from 'simple-store-svelte'
 import Bottleneck from 'bottleneck'
 
-import { alToken, settings, validateToken } from '@/modules/settings.js'
-import { malDubs } from '@/modules/anime/animedubs.js'
-import { isSubbedProgress, getMediaMaxEp } from '@/modules/anime/anime.js'
-import { getRandomInt, sleep, debounce, uniqueStore, normalizeASCII, codes } from '@/modules/util.js'
+import { alToken, isAuthorized, settings, validateToken } from '@/modules/settings.js'
+import { getRandomInt, sleep, debounce, uniqueStore, normalizeASCII, codes, isValidNumber, getEpisodeCount, getFuzzyDate } from '@/modules/util.js'
 import { printError, status, previousStatus } from '@/modules/networking.js'
 import { cache, caches, mediaCache } from '@/modules/cache.js'
+import { localNotifications, markWatchedAsRead, queueNotification } from '@/modules/notification/manager.js'
+import { malDubs } from '@/modules/anime/animedubs.js'
+import { isSubbedProgress } from '@/modules/anime/animeprogress.js'
 import { MutationQueue } from '@/modules/providers/lib/mutationqueue.js'
 import { malClient } from '@/modules/providers/myanimelist/myanimelist.js'
-import { queueNotification } from '@/modules/notification/manager.js'
-import Helper from '@/modules/providers/helper.js'
 import Debug from 'debug'
 const debug = Debug('ui:anilist')
 const trace = Debug('net:anilist')
@@ -251,7 +250,6 @@ class AnilistClient {
           return this.#flushMutationQueue()
         }).catch(error => debug('Failed to update user lists on init, this is likely a temporary connection issue:', error))
       }).unref?.()
-      this.findNewNotifications().catch((error) => debug('Failed to get new anilist notifications at the scheduled interval, this is likely a temporary connection issue:', JSON.stringify(error)))
       // update userLists every 15 mins
       setInterval(() => {
         this.getUserLists({ sort: 'UPDATED_TIME_DESC' }).then(updatedLists => {
@@ -260,7 +258,9 @@ class AnilistClient {
         }).catch(error => debug('Failed to update user lists at the scheduled interval, this is likely a temporary connection issue:', error))
       }, 1_000 * 60 * 15)
       // check notifications every 5 mins
-      setInterval(() => this.findNewNotifications().catch((error) => debug('Failed to get new anilist notifications at the scheduled interval, this is likely a temporary connection issue:', JSON.stringify(error))), 1_000 * 60 * 5)
+      const checkNotifications = () => this.findNewNotifications().catch(error => debug('Failed to check AniList notifications:', error))
+      checkNotifications()
+      setInterval(checkNotifications, 5 * 60 * 1_000)
       // update userLists and flush queued offline mutations when back online
       uniqueStore(status).subscribe(value => {
         if (!(previousStatus.value.match(/offline/i) && value === 'online')) return
@@ -277,6 +277,18 @@ class AnilistClient {
         this.#flushMutationQueue().catch(error => debug('Failed to replay mutations after coming online:', error))
       })
     }
+
+    /** Debounced trigger for marking watched notifications as read */
+    mediaCache.subscribe(debounce(async () => {
+      const unread = localNotifications.value.filter(notification => !notification.read)
+      if (!unread.length) return
+      try {
+        const entries = await Promise.all(unread.map(async notification => ({ notification, media: await this.requestMedia(notification.id) })))
+        markWatchedAsRead(entries)
+      } catch (error) {
+        debug('Failed to check progress for unread notifications:', error)
+      }
+    }, 2_500))
   }
 
   numberOfQueries = 0
@@ -399,7 +411,7 @@ class AnilistClient {
       const newNotifications = (lastNotified > 0) && notifications ? notifications.filter(({createdAt}) => createdAt > lastNotified) : []
       debug(`Found ${newNotifications?.length} new notifications`)
       for (const { media, episode, type, createdAt } of newNotifications) {
-        if ((settings.value.aniNotify !== 'limited' || type !== 'AIRING') && media.type === 'ANIME' && media.format !== 'MUSIC' && (!settings.value.preferDubs || (media?.status === 'FINISHED' && !['CURRENT', 'REPEATING']?.includes(media?.mediaListEntry?.status)) || !(await malDubs.isDubMedia(media)) || await isSubbedProgress(await cache.requestMedia(media?.id)))) {
+        if ((settings.value.aniNotify !== 'limited' || type !== 'AIRING') && media.type === 'ANIME' && media.format !== 'MUSIC' && (!settings.value.preferDubs || (media?.status === 'FINISHED' && !['CURRENT', 'REPEATING']?.includes(media?.mediaListEntry?.status)) || !(await malDubs.isDubMedia(media)) || await isSubbedProgress(await this.requestMedia(media?.id), this.userLists))) {
           queueNotification({
             id: media?.id,
             idMal: media?.idMal,
@@ -484,7 +496,7 @@ class AnilistClient {
     await this.#listPromise
     variables.id = variables.userID || this.userID?.viewer?.data?.Viewer?.id
     const userSort = variables.sort || 'UPDATED_TIME_DESC'
-    if (!variables.sort || Helper.isUserSort(variables)) variables.sort = 'UPDATED_TIME_DESC'
+    if (!variables.sort || this.#listSortValues.has(variables.sort)) variables.sort = 'UPDATED_TIME_DESC'
     const cachedEntry = !ignoreCache && this.sortListEntries(userSort, await cache.cachedEntry(caches.USER_LISTS, JSON.stringify(variables), ignoreExpiry || status.value.match(/offline/i)))
     if (cachedEntry) return cachedEntry
 
@@ -524,6 +536,22 @@ class AnilistClient {
     }
   }
 
+  #listSortValues = new Map([
+    ['STARTED_ON_DESC', entry => entry?.media?.mediaListEntry?.startedAt ? (entry.media.mediaListEntry.startedAt.year || 0) * 10_000 + (entry.media.mediaListEntry.startedAt.month || 0) * 100 + (entry.media.mediaListEntry.startedAt.day || 0) : 0],
+    ['FINISHED_ON_DESC', entry => entry?.media?.mediaListEntry?.completedAt ? (entry.media.mediaListEntry.completedAt.year || 0) * 10_000 + (entry.media.mediaListEntry.completedAt.month || 0) * 100 + (entry.media.mediaListEntry.completedAt.day || 0) : 0],
+    ['PROGRESS_DESC', entry => {
+      const totalEpisodes = entry?.media?.episodes ?? getEpisodeCount(entry?.media)
+      const progress = entry?.media?.mediaListEntry?.progress ?? 0
+      if (progress === 0) return Infinity
+      if (totalEpisodes === 0) return -progress
+      const distance = totalEpisodes - progress
+      return distance <= 0 ? -Infinity : distance
+    }],
+    // USER_SCORE_DESC doesn't exist, AniList uses SCORE_DESC for both MediaSort and MediaListSort.
+    ['USER_SCORE_DESC', entry => entry?.media?.mediaListEntry?.score || 0],
+    ['UPDATED_TIME_DESC', entry => entry?.media?.mediaListEntry?.updatedAt || 0]
+  ])
+
   /**
    * Sorts the media list entries based on the specified sorting criteria.
    * UPDATED_TIME_DESC should be the default sort for the data, so if this is used the list will not be sorted.
@@ -535,29 +563,8 @@ class AnilistClient {
     if (!data?.data?.MediaListCollection?.lists) return data
     const res = data
     debug('Sorting user lists based on custom sort order:', sort)
-    const getSortValue = (entry) => {
-      switch (sort) {
-        case 'STARTED_ON_DESC':
-          return entry?.media?.mediaListEntry?.startedAt ? (entry.media.mediaListEntry.startedAt.year || 0) * 10_000 + (entry.media.mediaListEntry.startedAt.month || 0) * 100 + (entry.media.mediaListEntry.startedAt.day || 0) : 0
-        case 'FINISHED_ON_DESC':
-          return entry?.media?.mediaListEntry?.completedAt ? (entry.media.mediaListEntry.completedAt.year || 0) * 10_000 + (entry.media.mediaListEntry.completedAt.month || 0) * 100 + (entry.media.mediaListEntry.completedAt.day || 0) : 0
-        case 'PROGRESS_DESC': {
-          const totalEpisodes = entry?.media?.episodes ?? getMediaMaxEp(entry?.media) ?? 0
-          const progress = entry?.media?.mediaListEntry?.progress ?? 0
-          if (progress === 0) return Infinity
-          if (totalEpisodes === 0) return -progress
-          const distance = totalEpisodes - progress
-          return distance <= 0 ? -Infinity : distance
-        }
-        case 'USER_SCORE_DESC': // doesn't exist, AniList uses SCORE_DESC for both MediaSort and MediaListSort.
-          return entry?.media?.mediaListEntry?.score || 0
-        case 'UPDATED_TIME_DESC':
-          return entry?.media?.mediaListEntry?.updatedAt || 0
-        default:
-          return 0
-      }
-    }
-    (res.data.MediaListCollection?.lists || []).forEach(list => {
+    const getSortValue = this.#listSortValues.get(sort) ?? (() => 0)
+    for (const list of res.data.MediaListCollection.lists) {
       list.entries = list.entries.filter(entry => entry.media).sort((a, b) => {
         const aValue = getSortValue(a)
         const bValue = getSortValue(b)
@@ -566,7 +573,7 @@ class AnilistClient {
         if (bValue === 0 && aValue !== 0) return -1
         return bValue - aValue // Descending order, this will need to change to implement different sort orders in the future.
       })
-    })
+    }
     return res
   }
 
@@ -648,8 +655,8 @@ class AnilistClient {
         targetList = { status: listEntry?.status, entries: [] }
         lists.push(targetList)
       }
-      cache.updateMedia([{ ...(await cache.requestMedia(mediaId)), mediaListEntry: listEntry }])
-      targetList.entries.unshift({ media: await cache.requestMedia(mediaId) })
+      cache.updateMedia([{ ...(await this.requestMedia(mediaId)), mediaListEntry: listEntry }])
+      targetList.entries.unshift({ media: await this.requestMedia(mediaId) })
       const res = Promise.resolve({
         data: {
           MediaListCollection: {
@@ -666,7 +673,7 @@ class AnilistClient {
 
   async deleteListEntry(mediaId) {
     const result = this.#listPromise.then(async () => {
-      cache.updateMedia([{ ...(await cache.requestMedia(mediaId)), mediaListEntry: null }])
+      cache.updateMedia([{ ...(await this.requestMedia(mediaId)), mediaListEntry: null }])
       const res = Promise.resolve({
         data: {
           MediaListCollection: {
@@ -778,7 +785,7 @@ class AnilistClient {
     const sort = [filters.sort].flat()[0]
     const start = (page - 1) * perPage
     const end = start + perPage
-    const key = JSON.stringify([!!Helper.isAniAuth(), Helper.getUser()?.id, settings.value.queryComplexity, perPage, filters])
+    const key = JSON.stringify([!!alToken, isAuthorized()?.viewer?.data?.Viewer?.id, settings.value.queryComplexity, perPage, filters])
     let snapshot = this.searchSnapshots.get(key)
     if (!snapshot || page === 1) {
       snapshot = { media: [], candidates: null, nextPage: 1, hasNextPage: true, extras: [], extraIndex: 0, pending: Promise.resolve() }
@@ -1000,9 +1007,10 @@ class AnilistClient {
   /** @returns {Promise<import('./al.d.ts').Query<{Media: import('./al.d.ts').Media}>>} */
   async recommendations(variables) {
     debug(`Getting recommendations for ${variables.id}`)
-    if (settings.value.queryComplexity === 'Complex' && await cache.requestMedia(variables?.id)) {
+    const media = settings.value.queryComplexity === 'Complex' && await this.requestMedia(variables.id)
+    if (media) {
       debug(`Complex queries are enabled, returning cached recommendations from media ${variables.id}`)
-      return { data: { Media: { ...(await cache.requestMedia(variables?.id)) } } }
+      return { data: { Media: { ...media } } }
     }
     const cachedEntry = cache.cachedEntry(caches.QUERY_RECOMMENDATIONS, variables.id, status.value.match(/offline/i))
     if (cachedEntry) return cachedEntry
@@ -1110,7 +1118,7 @@ class AnilistClient {
       score: variables.score ?? existing.mediaListEntry?.score,
       updatedAt: Math.floor(Date.now() / 1_000)
     }
-    Object.assign(updatedEntry, Helper.getFuzzyDate(existing, variables.status))
+    Object.assign(updatedEntry, getFuzzyDate(existing, variables.status))
     if (!variables.token) await this.updateListEntry(variables.id, updatedEntry)
     return updatedEntry
   }
@@ -1148,6 +1156,22 @@ class AnilistClient {
     }
     debug('Processed media IDs successfully:', ids)
   }, 1_500)
+
+  /**
+   * Returns media for the given ID, fetching it if missing.
+   *
+   * @param {number | string | null} id
+   * @param {boolean} isMal
+   * @returns {Promise<Object | null>}
+   */
+  async requestMedia(id, isMal = false) {
+    if (!id || !isValidNumber(Number(id))) return null
+    const exactId = Number(id)
+    const media = isMal ? Object.values(mediaCache.value).find(media => media.idMal === exactId) : mediaCache.value[exactId]
+    if (media) return media
+    if (isMal) return (await this.searchIDSingle({ idMal: exactId })).data.Media // TODO: need to add a requestMediaID in myanimelist.js...
+    return this.requestMediaID(exactId)
+  }
 
   /**
    * Returns a Promise for a given AniList media ID.
@@ -1323,7 +1347,7 @@ class AnilistClient {
           case 'PROGRESS_DESC': {
             const getSortValue = (media) => {
               const progress = media?.mediaListEntry?.progress ?? 0
-              const totalEpisodes = media?.episodes ?? getMediaMaxEp(media) ?? 0
+              const totalEpisodes = media?.episodes ?? getEpisodeCount(media)
               if (progress === 0) return Infinity
               if (totalEpisodes === 0) return -progress
               const distance = totalEpisodes - progress

@@ -195,7 +195,7 @@ export class MutationQueue {
    * Flushes the queue after userLists.value has been set.
    * Executed mutations for the primary user are applied to the local cache immediately via applyFn, while offline mutations are sent to the API via executeFn with rate limiting.
    * Offline mutations remain in the persisted queue until they succeed, so an app restart mid-flush will retry them on next launch.
-   * @param {import('../anilist/al.d.ts').MediaListCollection | import('../myanimelist/mal.d.ts').MediaList | null} resolvedLists Fresh list data from the API, used for stale-write validation.
+   * @param {import('@/modules/providers/anilist/al.d.ts').MediaListCollection | import('@/modules/providers/myanimelist/mal.d.ts').MediaList | null} resolvedLists Fresh list data from the API, used for stale-write validation.
    * @param {(mutation: QueuedMutation) => Promise<void>} applyFn Applies a mutation to the local cache.
    * @param {(mutation: QueuedMutation) => Promise<{ id?: number, progress?: number } | void>} executeFn Sends an offline mutation to the API and returns confirmed entry data when available.
    */
@@ -222,7 +222,7 @@ export class MutationQueue {
    * Each mutation is removed from the persisted queue only after it succeeds.
    * Failed mutations are left in the queue to be retried on the next flush.
    * @param {QueuedMutation[]} mutations
-   * @param {import('../anilist/al.d.ts').MediaListCollection | import('../myanimelist/mal.d.ts').MediaList | null} resolvedLists
+   * @param {import('@/modules/providers/anilist/al.d.ts').MediaListCollection | import('@/modules/providers/myanimelist/mal.d.ts').MediaList | null} resolvedLists
    * @param {(mutation: QueuedMutation) => Promise<{ id?: number, progress?: number } | void>} executeFn
    */
   async #executeRateLimited(mutations, resolvedLists, executeFn) {
@@ -273,7 +273,7 @@ export class MutationQueue {
    * Validates a mutation against fresh server data to detect stale writes, delete and favourite mutations are always considered valid.
    * An entry mutation is invalid if the servers progress has already moved past the baseline recorded at queue time, indicating a newer write won.
    * @param {QueuedMutation} mutation
-   * @param {import('../anilist/al.d.ts').MediaListCollection | import('../myanimelist/mal.d.ts').MediaList | null} resolvedLists
+   * @param {import('@/modules/providers/anilist/al.d.ts').MediaListCollection | import('@/modules/providers/myanimelist/mal.d.ts').MediaList | null} resolvedLists
    * @returns {boolean}
    */
   #validate(mutation, resolvedLists) {
@@ -297,7 +297,7 @@ export class MutationQueue {
 
   /**
    * Looks up the current watch progress for a media entry from either an AniList or MAL list response.
-   * @param {import('../anilist/al.d.ts').MediaListCollection | import('../myanimelist/mal.d.ts').MediaList | null} lists
+   * @param {import('@/modules/providers/anilist/al.d.ts').MediaListCollection | import('@/modules/providers/myanimelist/mal.d.ts').MediaList | null} lists
    * @param {number} mediaId
    * @returns {number | null}
    */

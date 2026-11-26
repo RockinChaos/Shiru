@@ -1,4 +1,5 @@
 <script>
+  import { isAuthorized } from '@/modules/settings.js'
   import { anilistClient } from '@/modules/providers/anilist/anilist.js'
   import User from '@/modals/details/components/User.svelte'
   import Helper from '@/modules/providers/helper.js'
@@ -9,7 +10,7 @@
 </script>
 
 {#await following then res}
-  {@const following = [...new Map(res?.data?.Page?.mediaList.filter(item => !Helper.isAuthorized() || item.user.id !== Helper.getUser().id).map(item => [item.user.name, item])).values()]}
+  {@const following = [...new Map(res?.data?.Page?.mediaList.filter(item => !isAuthorized() || item.user.id !== Helper.getUser().id).map(item => [item.user.name, item])).values()]}
   {#if following?.length}
     <div class='position-relative mt-10 d-flex flex-wrap align-items-center justify-content-center justify-content-sm-start'>
       {#each following.slice(0, 11) as user, index (user.user.id ?? index)}

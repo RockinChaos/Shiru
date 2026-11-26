@@ -2,6 +2,8 @@
   import { COMMON } from '@/modules/bridge.js'
   import { writable } from 'simple-store-svelte'
   import { page, modal, destroyHistory, enableHistory } from '@/modules/navigation.js'
+  import { cache } from '@/modules/cache.js'
+  import { status, previousStatus } from '@/modules/networking.js'
 
   export const statusTransition = writable(false)
 </script>
@@ -16,7 +18,6 @@
   import UpdateModal from '@/modals/UpdateModal.svelte'
   import ProfilesModal from '@/modals/ProfilesModal.svelte'
   import NotificationModal from '@/modals/notification/NotificationModal.svelte'
-  import { status, previousStatus } from '@/modules/networking.js'
   import MinimizeModal from '@/modals/MinimizeModal.svelte'
   import Status from '@/components/Status.svelte'
   import Toaster from '@/components/toast/Toaster.svelte'
@@ -42,6 +43,7 @@
     enableHistory()
     setTimeout(() => COMMON.windowReady(), 150).unref?.()
     document.addEventListener('fullscreenchange', updateFullscreen)
+    cache.startEvictionScheduler(() => page.value === page.PLAYER && !!document.fullscreenElement)
   })
   onDestroy(() => {
     destroyHistory()

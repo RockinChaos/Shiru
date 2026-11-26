@@ -1,12 +1,13 @@
-import { alToken, malToken, sync, isAuthorized, profiles, getProfileKey } from '@/modules/settings.js'
+import { alToken, malToken, sync, isAuthorized, profiles, getProfileKey, swapProfiles } from '@/modules/settings.js'
 import { anilistClient } from '@/modules/providers/anilist/anilist.js'
-import { malClient } from '@/modules/providers/myanimelist/myanimelist.js'
+import { COMMON } from '@/modules/bridge.js'
+import { clientID, malClient } from '@/modules/providers/myanimelist/myanimelist.js'
 import { malDubs } from '@/modules/anime/animedubs.js'
-import { cache, mediaCache, mapStatus } from '@/modules/cache.js'
-import { getMediaMaxEp, hasZeroEpisode } from '@/modules/anime/anime.js'
+import { mediaCache } from '@/modules/cache.js'
 import { resetAnimeProgress } from '@/modules/anime/animeprogress.js'
 import { readNotification } from '@/modules/notification/manager.js'
-import { codes, matchKeys, isValidNumber } from '@/modules/util.js'
+import { codes, matchKeys, isValidNumber, sanitiseObject, getFuzzyDate } from '@/modules/util.js'
+import { getMediaMaxEp, hasZeroEpisode } from '@/modules/episodes.js'
 import { toast } from '@/modules/lib/toast.js'
 import Debug from 'debug'
 const debug = Debug('ui:helper')
@@ -37,10 +38,6 @@ export default class Helper {
     }
   }
 
-  static statusMap(status) {
-    return mapStatus(status)
-  }
-
   static airingMap(status) {
     switch (status) {
       case 'finished_airing':
@@ -52,44 +49,8 @@ export default class Helper {
     }
   }
 
-  static getFuzzyDate(media, status) {
-    const updatedDate = new Date()
-    const fuzzyDate = { year: updatedDate.getFullYear(), month: updatedDate.getMonth() + 1, day: updatedDate.getDate() }
-    let startedAt = media.mediaListEntry?.startedAt?.year && media.mediaListEntry?.startedAt?.month && media.mediaListEntry?.startedAt?.day ? media.mediaListEntry.startedAt : (['CURRENT', 'REPEATING'].includes(status) ? fuzzyDate : undefined)
-    let completedAt = media.mediaListEntry?.completedAt?.year && media.mediaListEntry?.completedAt?.month && media.mediaListEntry?.completedAt?.day ? media.mediaListEntry.completedAt : (status === 'COMPLETED' ? fuzzyDate : undefined)
-    if (startedAt && completedAt) {
-      if (`${startedAt.year}-${String(startedAt.month).padStart(2, '0')}-${String(startedAt.day).padStart(2, '0')}` > `${completedAt.year}-${String(completedAt.month).padStart(2, '0')}-${String(completedAt.day).padStart(2, '0')}`) {
-        const yesterday = new Date(updatedDate)
-        yesterday.setDate(updatedDate.getDate() - 1)
-        completedAt = fuzzyDate
-        startedAt = { year: yesterday.getFullYear(), month: yesterday.getMonth() + 1, day: yesterday.getDate() }
-      }
-    }
-    return { startedAt, completedAt }
-  }
-
-  static sanitiseObject (object = {}) {
-    const safe = {}
-    for (const [key, value] of Object.entries(object)) {
-      if (value) safe[key] = value
-    }
-    return safe
-  }
-
-  static isAniAuth() {
-    return alToken
-  }
-
-  static isMalAuth() {
-    return malToken
-  }
-
-  static isAuthorized() {
-    return isAuthorized()
-  }
-
   static getClient() {
-    return this.isAniAuth() ? anilistClient : malClient
+    return alToken ? anilistClient : malClient
   }
 
   static getUser() {
@@ -101,13 +62,13 @@ export default class Helper {
   }
 
   static isUserSort(variables) {
-    return ['UPDATED_TIME_DESC', 'STARTED_ON_DESC', 'FINISHED_ON_DESC', 'PROGRESS_DESC', 'USER_SCORE_DESC'].includes(variables?.sort)
+    return !!this.sortMap(variables?.sort)
   }
 
   static userLists(variables) {
     return (!this.isUserSort(variables) || variables.sort === 'UPDATED_TIME_DESC')
         ? this.getClient().userLists.value
-        : this.getClient().getUserLists({sort: (this.isAniAuth() ? variables.sort : this.sortMap(variables.sort))})
+        : this.getClient().getUserLists({sort: (alToken ? variables.sort : this.sortMap(variables.sort))})
   }
 
   static async entry(media, variables) {
@@ -152,9 +113,9 @@ export default class Helper {
 
   static async updateEntry(filemedia) {
     // check if values exist
-    if (filemedia.media && this.isAuthorized()) {
+    if (filemedia.media && isAuthorized()) {
       const { media, failed } = filemedia
-      const cachedMedia = await cache.requestMedia(media?.id)
+      const cachedMedia = await anilistClient.requestMedia(media?.id)
       debug(`Checking entry for ${cachedMedia?.title?.userPreferred}`)
 
       debug(`Media viability: ${cachedMedia?.status}, is from failed resolve: ${failed}`)
@@ -193,7 +154,7 @@ export default class Helper {
         repeat: cachedMedia.mediaListEntry?.repeat || 0,
         id: cachedMedia.id,
         status,
-        score: (cachedMedia.mediaListEntry?.score ? (this.isAniAuth() ? (cachedMedia.mediaListEntry?.score * 10) : cachedMedia.mediaListEntry?.score) : 0),
+        score: (cachedMedia.mediaListEntry?.score ? (alToken ? (cachedMedia.mediaListEntry?.score * 10) : cachedMedia.mediaListEntry?.score) : 0),
         episode: videoEpisode,
         lists
       }
@@ -202,13 +163,13 @@ export default class Helper {
         if (cachedMedia.mediaListEntry?.status === 'REPEATING') variables.repeat = cachedMedia.mediaListEntry.repeat + 1
       }
 
-      Object.assign(variables, this.getFuzzyDate(cachedMedia, status))
-      if (cachedMedia.mediaListEntry?.status !== variables.status || cachedMedia.mediaListEntry?.progress !== variables.episode || cachedMedia.mediaListEntry?.score !== (this.isAniAuth() ? (variables.score / 10) : variables.score) || (cachedMedia.mediaListEntry?.repeat || 0) !== variables.repeat) {
+      Object.assign(variables, getFuzzyDate(cachedMedia, status))
+      if (cachedMedia.mediaListEntry?.status !== variables.status || cachedMedia.mediaListEntry?.progress !== variables.episode || cachedMedia.mediaListEntry?.score !== (alToken ? (variables.score / 10) : variables.score) || (cachedMedia.mediaListEntry?.repeat || 0) !== variables.repeat) {
         let res
-        const description = `Title: ${anilistClient.title(cachedMedia)}\nStatus: ${this.statusName[variables.status]}\nEpisode: ${videoEpisode} / ${getMediaMaxEp(cachedMedia) ? getMediaMaxEp(cachedMedia) : '?'}${variables.score !== 0 ? `\nYour Score: ${this.isAniAuth() ? (variables.score / 10) : variables.score}` : ''}`
-        if (this.isAniAuth()) {
+        const description = `Title: ${anilistClient.title(cachedMedia)}\nStatus: ${this.statusName[variables.status]}\nEpisode: ${videoEpisode} / ${getMediaMaxEp(cachedMedia) ? getMediaMaxEp(cachedMedia) : '?'}${variables.score !== 0 ? `\nYour Score: ${alToken ? (variables.score / 10) : variables.score}` : ''}`
+        if (alToken) {
           res = await anilistClient.entry(variables)
-        } else if (this.isMalAuth()) {
+        } else if (malToken) {
           res = await malClient.malEntry(cachedMedia, variables)
         }
         if (res?.data?.mediaListEntry || res?.data?.SaveMediaListEntry) {
@@ -269,7 +230,7 @@ export default class Helper {
   static getPaginatedMediaList(page, perPage, variables, mediaList) {
     debug('Getting custom paged media list')
     return (variables.hideSubs ? malDubs.dubLists.value : Promise.resolve()).then(dubLists => {
-      const ids = this.isAniAuth() ? mediaList.filter(({ media }) => {
+      const ids = alToken ? mediaList.filter(({ media }) => {
            return !!((!variables.hideSubs || dubLists.dubbed.includes(media.idMal)) &&
              matchKeys(media, variables.search, ['title.userPreferred', 'title.english', 'title.romaji', 'title.native']) &&
              (!variables.genre || variables.genre.map(genre => genre.trim().toLowerCase()).every(genre => media.genres.map(genre => genre.trim().toLowerCase()).includes(genre))) &&
@@ -325,13 +286,13 @@ export default class Helper {
         debug(`Handling page media list with user specific sorting ${variables.sort}`)
         const updatedVariables = { ...variables }
         delete updatedVariables.sort // delete user sort as you can't sort by user specific sorting on AniList when logged into MyAnimeList.
-        if (!this.isAniAuth()) delete updatedVariables.format // MyAnimeList series format can be different from Anilist, we don't need to include this since we just filtered what is needed above.
+        if (!alToken) delete updatedVariables.format // MyAnimeList series format can be different from Anilist, we don't need to include this since we just filtered what is needed above.
         const startIndex = (perPage * (page - 1))
         const endIndex = startIndex + perPage
         const paginatedIds = ids.slice(startIndex, endIndex)
         const hasNextPage = ids.length > endIndex
         const idIndexMap = paginatedIds.reduce((map, id, index) => { map[id] = index; return map }, {})
-        return this.isAniAuth() ? {
+        return alToken ? {
           data: {
             Page: {
               pageInfo: {
@@ -340,17 +301,110 @@ export default class Helper {
               media: paginatedIds
             }
           }
-        } : anilistClient.searchIDS({ page: 1, perPage, idMal: paginatedIds, ...this.sanitiseObject(updatedVariables) }).then(res => {
+        } : anilistClient.searchIDS({ page: 1, perPage, idMal: paginatedIds, ...sanitiseObject(updatedVariables) }).then(res => {
           res.data.Page.pageInfo.hasNextPage = hasNextPage
           res.data.Page.media = res.data.Page.media.sort((a, b) => { return idIndexMap[a.idMal] - idIndexMap[b.idMal] })
           return res
         })
       } else {
         debug(`Handling page media list with non-specific sorting ${variables.sort}`)
-        return anilistClient.searchIDS({ page, perPage, ...({[this.isAniAuth() ? 'id' : 'idMal']: ids}), ...this.sanitiseObject(variables) }).then(res => {
+        return anilistClient.searchIDS({ page, perPage, ...({[alToken ? 'id' : 'idMal']: ids}), ...sanitiseObject(variables) }).then(res => {
           return res
         })
       }
     })
   }
+}
+
+window.addEventListener('paste', (event) => {
+  const { clipboardData } = event
+  if (clipboardData.items?.[0]) {
+    if (clipboardData.items[0].type === 'text/plain' && clipboardData.items[0].kind === 'string') {
+      const text = clipboardData.getData('text/plain')
+      if (text.includes('access_token=')) { // is an AniList token
+        let token = text.split('access_token=')?.[1]?.split('&token_type')?.[0]
+        if (token) {
+          if (token.endsWith('/')) token = token.slice(0, -1)
+          event.preventDefault()
+          handleToken(token)
+        }
+      } else if (text.includes('code=') && text.includes('&state')) { // is a MyAnimeList authorization
+        let code = text.split('code=')[1].split('&state')[0]
+        let state = text.split('&state=')[1]
+        if (code && state) {
+          if (code.endsWith('/')) code = code.slice(0, -1)
+          if (state.endsWith('/')) state = state.slice(0, -1)
+          if (state.includes('%')) state = decodeURIComponent(state)
+          // remove linefeed characters from the state
+          code = code.replace(/(\r\n|\n|\r)/gm, '')
+          state = state.replace(/(\r\n|\n|\r)/gm, '')
+          event.preventDefault()
+          handleMalToken(code, state)
+        }
+      } else {
+        const anilistRegex = /(?:https?:\/\/)?anilist\.co\/anime\/(\d+)/
+        const malRegex = /(?:https?:\/\/)?myanimelist\.net\/anime\/(\d+)/
+        const anilistMatch = text.match(anilistRegex)
+        const malMatch = text.match(malRegex)
+        let protocol = text
+        if (anilistMatch || malMatch || text.match('shiru://')) event.preventDefault()
+        if (anilistMatch) {
+          protocol = `shiru://anime/${anilistMatch[1]}`
+        } else if (malMatch) {
+          protocol = `shiru://malanime/${malMatch[1]}`
+        }
+        COMMON.handleProtocol(protocol)
+      }
+    }
+  }
+}, true)
+
+COMMON.onProviderToken((provider, opts) => {
+  if (provider.match(/anilist/i)) handleToken(opts.token)
+  else if (provider.match(/myanimelist/i)) handleMalToken(opts.code, opts.state)
+  else debug(`onProviderToken: unknown provider ${provider}`)
+})
+
+async function handleToken (token) {
+  const viewer = await anilistClient.viewer({ token })
+  if (!viewer.data?.Viewer) {
+    toast.error('Failed to sign in with AniList. Please try again.', { description: JSON.stringify(viewer) })
+    debug('Failed to sign in with AniList:', JSON.stringify(viewer))
+    return
+  }
+  // AniList tokens are "long-lived" with no ability to refresh them. Tokens expire ~12 months from when they are issued, so we set our expiry to a month prior.
+  await swapProfiles({ token, expires_in: Math.floor((Date.now() + 335 * 24 * 60 * 60 * 1000) / 1000), reauth: false, viewer }, true)
+}
+
+async function handleMalToken (code, state) {
+  if (!state || !code) {
+    toast.error('Failed to sign in with MyAnimeList. Please try again.')
+    debug(`Failed to get the state and code from MyAnimeList.`)
+    return
+  }
+  const response = await fetch('https://myanimelist.net/v1/oauth2/token', {
+    method: 'POST',
+    headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+    },
+    body: new URLSearchParams({
+        client_id: clientID,
+        grant_type: 'authorization_code',
+        code: code,
+        code_verifier: sessionStorage.getItem(state)
+    })
+  })
+  if (!response.ok) {
+    toast.error('Failed to sign in with MyAnimeList. Please try again.', { description: JSON.stringify(response.status) })
+    debug('Failed to get MyAnimeList User Token:', JSON.stringify(response))
+    return
+  }
+  const oauth = await response.json()
+  const viewer = await malClient.viewer(oauth.access_token)
+  if (!viewer?.data?.Viewer?.id) {
+    toast.error('Failed to sign in with MyAnimeList. Please try again.', { description: JSON.stringify(viewer) })
+    debug('Failed to sign in with MyAnimeList:', JSON.stringify(viewer))
+    return
+  }
+  await swapProfiles({ token: oauth.access_token, refresh: oauth.refresh_token, refresh_in: Math.floor((Date.now() + 14 * 24 * 60 * 60 * 1000) / 1000), reauth: false, viewer }, true)
 }

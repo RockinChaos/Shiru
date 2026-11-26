@@ -1,6 +1,6 @@
 import { sort, dedupe, upsert, splitLocalAndSystem, markAsRead, getFlags } from '@/modules/notification/util.js'
 import { debounce } from '@/modules/util.js'
-import { cache, caches, mediaCache } from '@/modules/cache.js'
+import { cache, caches } from '@/modules/cache.js'
 import { derived, writable } from 'simple-store-svelte'
 import { COMMON, ELECTRON } from '@/modules/bridge.js'
 
@@ -11,9 +11,6 @@ export const unreadCount = derived(localNotifications, _notifications => _notifi
 
 /** Debounced batch processor for queued notifications */
 const debounceNotify = debounce(processNotifications, 15_000)
-/** Debounced trigger for marking watched notifications as read */
-const debounceMarkRead = debounce(markWatchedAsRead, 2_500)
-mediaCache.subscribe(debounceMarkRead)
 /**
  * Temporary buffer for incoming notifications before processing
  * @type {Object[]}
@@ -30,9 +27,9 @@ const debounceAsBatch = debounce(() => {
 localNotifications.subscribe(debounceAsBatch)
 
 /** Marks watched notifications as read by checking media progress */
-async function markWatchedAsRead() {
+export function markWatchedAsRead(entries) {
   const updates = []
-  for (const { notification, media } of await Promise.all(localNotifications.value.filter((n) => !n.read).map((notification) => cache.requestMedia(notification.id).then((media) => ({ notification, media }))))) {
+  for (const { notification, media } of entries) {
     if (getFlags(notification, media).completed) updates.push(`${notification.id}-${notification.episode}`)
   }
   if (updates.length > 0) {

@@ -1,12 +1,14 @@
 <script context='module'>
+  import { isAuthorized, alToken } from '@/modules/settings.js'
   import SectionsManager from '@/modules/sections.js'
   import SearchPage from '@/routes/search/SearchPage.svelte'
   import { writable } from 'simple-store-svelte'
   import { anilistClient } from '@/modules/providers/anilist/anilist.js'
-  import { nextAiring } from '@/modules/anime/anime.js'
-  import { animeSchedule } from '@/modules/anime/animeschedule.js'
-  import { cache, caches } from '@/modules/cache.js'
+  import { nextAiring } from '@/modules/episodes.js'
+  import { airingSchedule } from '@/modules/anime/airingschedule.js'
+  import { cache, caches, mapStatus } from '@/modules/cache.js'
   import Helper from '@/modules/providers/helper.js'
+  import { sanitiseObject } from '@/modules/util.js'
 
   const key = writable({})
   const search = writable(cache.getEntry(caches.HISTORY, 'lastSchedule') || { scheduleList: true, format: ['TV'], format_not: [], genre: [], genre_not: [], tag: [], tag_not: [], status: [], status_not: [] })
@@ -19,21 +21,21 @@
 
   async function fetchAllScheduleEntries (variables) {
     const results = { data: { Page: { media: [], pageInfo: { hasNextPage: false } } } }
-    const airingLists = await (variables.hideSubs ? animeSchedule.dubAiringLists.value : animeSchedule.subAiringLists.value)
+    const airingLists = await (variables.hideSubs ? airingSchedule.dubAiringLists.value : airingSchedule.subAiringLists.value)
     let ids = airingLists.map(entry => {
         const media = variables.hideSubs ? entry.media?.media : entry
         return media?.id ? { id: media.id, idMal: media.idMal ?? null } : null
     }).filter(item => item != null)
     // Hide My Anime / Show My Anime
-    if ((variables.hideMyAnime || variables.showMyAnime) && Helper.isAuthorized()) {
+    if ((variables.hideMyAnime || variables.showMyAnime) && isAuthorized()) {
       const userIds = await Helper.userLists(variables).then(res => {
         if (!res?.data && res?.errors) throw res.errors[0]
-        if (Helper.isAniAuth()) return Array.from(new Set((res.data.MediaListCollection?.lists || []).filter(({ status }) => (variables.hideMyAnime ? variables.hideStatus : variables.showStatus).includes(status)).flatMap(list => list.entries.map(({ media }) => media.id))))
-        else return res.data.MediaList.filter(({ node }) => (variables.hideMyAnime ? variables.hideStatus : variables.showStatus).includes(Helper.statusMap(node.my_list_status.status))).map(({ node }) => node.id)
+        if (alToken) return Array.from(new Set((res.data.MediaListCollection?.lists || []).filter(({ status }) => (variables.hideMyAnime ? variables.hideStatus : variables.showStatus).includes(status)).flatMap(list => list.entries.map(({ media }) => media.id))))
+        else return res.data.MediaList.filter(({ node }) => (variables.hideMyAnime ? variables.hideStatus : variables.showStatus).includes(mapStatus(node.my_list_status.status))).map(({ node }) => node.id)
       })
-      ids = ids.filter(({ id, idMal }) => Helper.isAniAuth() ? variables.hideMyAnime ? !userIds.includes(id) : userIds.includes(id) : variables.hideMyAnime ? !userIds.includes(idMal) : userIds.includes(idMal))
+      ids = ids.filter(({ id, idMal }) => alToken ? variables.hideMyAnime ? !userIds.includes(id) : userIds.includes(id) : variables.hideMyAnime ? !userIds.includes(idMal) : userIds.includes(idMal))
     }
-    const res = await anilistClient.searchAllIDS({ id: ids.map(({ id }) => id).filter(Boolean), ...SectionsManager.sanitiseObject(variables), page: 1, perPage: 50 })
+    const res = await anilistClient.searchAllIDS({ id: ids.map(({ id }) => id).filter(Boolean), ...sanitiseObject(variables), page: 1, perPage: 50 })
     if (!res?.data && res?.errors) throw res.errors[0]
     results.data.Page.media = results.data.Page.media.concat(res.data.Page.media)
     if (variables.hideSubs) {

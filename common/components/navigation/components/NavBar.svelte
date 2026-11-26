@@ -2,7 +2,7 @@
   import NavLink from '@/components/navigation/components/NavLink.svelte'
   import NavItem from '@/components/navigation/components/NavItem.svelte'
   import { page, modal, playPage } from '@/modules/navigation.js'
-  import { nowPlaying } from '@/components/MediaHandler.svelte'
+  import { nowPlaying } from '@/modules/player/mediahandler.js'
   import { updateState } from '@/modals/UpdateModal.svelte'
   import { resizeObserver } from '@/modules/util.js'
   import { settings } from '@/modules/settings.js'

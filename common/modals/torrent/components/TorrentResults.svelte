@@ -3,13 +3,13 @@
   import { debounce, matchPhrase, equalsIgnoreCase } from '@/modules/util.js'
   import { sanitiseTerms } from '@/modals/torrent/components/TorrentCard.svelte'
   import { add, findTorrents, getTorrentMedia } from '@/modules/torrent.js'
-  import { nowPlaying as currentMedia } from '@/components/MediaHandler.svelte'
-  import { animeSchedule } from '@/modules/anime/animeschedule.js'
+  import { nowPlaying as currentMedia } from '@/modules/player/mediahandler.js'
+  import { airingSchedule } from '@/modules/anime/airingschedule.js'
   import { cache, caches } from '@/modules/cache.js'
   import { status } from '@/modules/networking.js'
-  import { anitomyscript, getMediaMaxEp, getKitsuMappings, getEpisodeMetadataForMedia } from '@/modules/anime/anime.js'
+  import { getMediaMaxEp, getKitsuMappings, getEpisodeMetadataForMedia } from '@/modules/episodes.js'
   import { dedupe, getTorrentResults, updatePeerCounts } from '@/modules/extensions/handler.js'
-  import AnimeResolver from '@/modules/anime/animeresolver.js'
+  import AnimeResolver, { anitomyscript } from '@/modules/anime/animeresolver.js'
   import { anilistClient } from '@/modules/providers/anilist/anilist.js'
   import { click } from '@/modules/lib/click.js'
   import { toast } from '@/modules/lib/toast.js'
@@ -191,7 +191,7 @@
   }
 
   function dubFinished() {
-    const airingMedia = animeSchedule.dubAiring.value?.find(entry => entry.media?.media?.id === search.media.id)
+    const airingMedia = airingSchedule.dubAiring.value?.find(entry => entry.media?.media?.id === search.media.id)
     return !airingMedia || (airingMedia.episodeNumber === search.media.episodes && (new Date().getTime() >= new Date(airingMedia.episodeDate).getTime())) || ((search.media.mediaListEntry?.progress ?? 0) > airingMedia.episodeNumber)
   }
 

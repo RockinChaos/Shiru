@@ -18,7 +18,7 @@
   import { anilistClient } from '@/modules/providers/anilist/anilist.js'
   import { settings } from '@/modules/settings.js'
   import { mediaCache, fromCache } from '@/modules/cache.js'
-  import { checkForZero } from '@/components/MediaHandler.svelte'
+  import { checkForZero } from '@/modules/episodes.js'
   import { modal } from '@/modules/navigation.js'
   export let data
   export let section = false

@@ -1,14 +1,14 @@
+import { anilistClient } from '@/modules/providers/anilist/anilist.js'
 import { COMMON, ELECTRON, ANDROID } from '@/modules/bridge.js'
+import { files } from '@/modules/player/mediahandler.js'
 import { settings } from '@/modules/settings.js'
 import { writable } from 'simple-store-svelte'
-import { cache } from '@/modules/cache.js'
 import Debug from 'debug'
 const debug = Debug('ui:history')
 
-/** @type {import('simple-store-svelte').Writable<Array<object>>} */
-export const files = writable([])
 /** @type {import('simple-store-svelte').Writable<boolean>} */
 export const drawerOpen = writable(false)
+export const hasNextPage = writable(true)
 
 /**
  * @typedef {Object} PageStore
@@ -246,7 +246,7 @@ const validModals = Object.values(modal).filter(value => typeof value === 'strin
 COMMON.onRequestModal(async (modalName, opts) => {
   if (validModals.includes(modalName)) {
     if (modalName === modal.ANIME_DETAILS && Object.keys(opts)?.length) {
-      const foundMedia = await cache.requestMedia(opts.id, opts.isMal)
+      const foundMedia = await anilistClient.requestMedia(opts.id, opts.isMal)
       if (foundMedia) {
         ELECTRON.showAndFocus()
         modal.open(modal.ANIME_DETAILS, foundMedia)

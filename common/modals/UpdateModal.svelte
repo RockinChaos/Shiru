@@ -1,14 +1,13 @@
 <script context='module'>
   import { click } from '@/modules/lib/click.js'
   import { writable } from 'simple-store-svelte'
-  import { version } from '@/routes/settings/SettingsPage.svelte'
   import { TriangleAlert, CloudAlert, ExternalLink, Flame, Sparkles, Info } from 'lucide-svelte'
   import { SUPPORTS } from '@/modules/support.js'
   import UpdatelogSk from '@/components/skeletons/UpdatelogSk.svelte'
   import SoftModal from '@/components/modals/SoftModal.svelte'
   import ErrorCard from '@/components/cards/ErrorCard.svelte'
   import Changelog, { changeLog, latestVersion, updateChannel, getReleaseByTag } from '@/routes/settings/components/Changelog.svelte'
-  import { settings } from '@/modules/settings.js'
+  import { settings, appVersion } from '@/modules/settings.js'
   import { page, modal } from '@/modules/navigation.js'
   import { createDeferred, uniqueStore } from '@/modules/util.js'
   import { toast } from '@/modules/lib/toast.js'
@@ -43,7 +42,7 @@
     const preStableIndex = changelog.findIndex((e, index) => (updateIndex === -1 || index > updateIndex) && !semver.prerelease(e.version))
     let nightlies = []
     if (semver.prerelease(updateVersion)) {
-      if (changelog.findIndex(e => semver.valid(e.version) === semver.valid(version)) !== -1) {
+      if (changelog.findIndex(e => semver.valid(e.version) === semver.valid(appVersion.value)) !== -1) {
         const effectiveIndex = updateIndex === -1 ? -1 : updateIndex
         const nextStableIndex = changelog.findIndex((e, index) => index > (effectiveIndex + 1) && !semver.prerelease(e.version))
         if (effectiveIndex !== -1 && nextStableIndex !== -1) {
@@ -173,14 +172,14 @@
   {#await getChangelog($updateVersion)}
     <UpdatelogSk {deliveryText} />
   {:then changelog}
-    {@const isLesser = changelog?.preVersion && semver.lt(version, changelog.preVersion)}
+    {@const isLesser = changelog?.preVersion && semver.lt($appVersion, changelog.preVersion)}
     <div class='pt-20 px-20 px-md-40 overflow-y-auto'>
       {#if isNightlyVersion}
         <div class='nightly-box mb-5 p-15 rounded-2 d-flex align-items-start'>
           <TriangleAlert class='mr-10 flex-shrink-0' size='2rem' />
           <div>
             <strong class='d-block mb-5'>Nightly Build</strong>
-            <div class='select-text'>This pre-release version may contain experimental features and bugs, use at your own risk. {!semver.prerelease(version) ? 'You are currently on a stable release, once updated you will not be able to downgrade.' : ''}</div>
+            <div class='select-text'>This pre-release version may contain experimental features and bugs, use at your own risk. {!semver.prerelease($appVersion) ? 'You are currently on a stable release, once updated you will not be able to downgrade.' : ''}</div>
             <div class='mt-10 select-text' class:d-none={!isLesser}>It looks like you're upgrading from an earlier version, consider checking out the <span class='custom-link' use:click={() => COMMON.openURI(atob('aHR0cHM6Ly9yZWxlYXNlcy5zaGlydS5hcHAv'))}>previous release notes</span></div>
           </div>
         </div>

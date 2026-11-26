@@ -1,9 +1,8 @@
 <script context='module'>
-  import { version } from '@/routes/settings/SettingsPage.svelte'
   import { SUPPORTS } from '@/modules/support.js'
   import { COMMON } from '@/modules/bridge.js'
   import { writable } from 'simple-store-svelte'
-  import { settings } from '@/modules/settings.js'
+  import { settings, appVersion } from '@/modules/settings.js'
   import { uniqueStore } from '@/modules/util.js'
   import semver from 'semver'
   import Debug from 'debug'
@@ -81,6 +80,7 @@
       }
       const json = await res.json()
       const mapJSON = mapLogs(json)
+      const version = appVersion.value
       const currentIndex = mapJSON.findIndex(entry => semver.valid(entry.version) === semver.valid(version))
       if (currentIndex === -1) return updateChannel.value === 'stable' ? mapJSON.filter(entry => !semver.prerelease(entry.version)) : mapJSON
       const isNightlyVersion = semver.prerelease(version)

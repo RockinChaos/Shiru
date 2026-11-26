@@ -1,12 +1,12 @@
 import { writable } from 'simple-store-svelte'
 import Bottleneck from 'bottleneck'
 
-import { malToken, refreshMalToken, settings } from '@/modules/settings.js'
-import { mediaCache } from '@/modules/cache.js'
+import { malToken, profiles, updateMalProfile, settings } from '@/modules/settings.js'
+import { mapStatus, mediaCache } from '@/modules/cache.js'
 import { sleep, uniqueStore } from '@/modules/util.js'
 import { printError, status, previousStatus } from '@/modules/networking.js'
 import { MutationQueue } from '@/modules/providers/lib/mutationqueue.js'
-import Helper from '@/modules/providers/helper.js'
+import { toast } from '@/modules/lib/toast.js'
 import Debug from 'debug'
 const debug = Debug('ui:myanimelist')
 const trace = Debug('net:myanimelist')
@@ -112,7 +112,7 @@ class MALClient {
   /**
    * @param {Record<string, any>} query
    * @param {Record<string, any>} body
-   * @returns {Promise<import('../myanimelist/mal.d.ts').Query<any>>}
+   * @returns {Promise<import('@/modules/providers/myanimelist/mal.d.ts').Query<any>>}
    */
   malRequest (query, body = {}) {
     /** @type {RequestInit} */
@@ -135,7 +135,7 @@ class MALClient {
   /**
    * @param {Record<string, any>} query
    * @param {Record<string, any>} options
-   * @returns {Promise<import('../myanimelist/mal.d.ts').Query<any>>}
+   * @returns {Promise<import('@/modules/providers/myanimelist/mal.d.ts').Query<any>>}
    */
   handleRequest = this.limiter.wrap(async (query, options) => {
     await this.rateLimitPromise
@@ -202,14 +202,48 @@ class MALClient {
   })
 
   async refreshToken(query) {
-    const oauth = await refreshMalToken(query.token ? query.token : this.userID.token) // refresh authorization token as it typically expires every 31 days. Refresh token also expires every 31 days, so we refresh every two weeks.
-    if (oauth) {
-      if (!query.token) {
-        this.userID = malToken
-      }
-      return oauth
+    const token = query.token || this.userID.token
+    const fingerprint = async value => {
+      if (!value) return 'none'
+      const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))
+      return 'sha256:' + Array.from(new Uint8Array(hash).slice(0, 6), byte => byte.toString(16).padStart(2, '0')).join('')
     }
-    this.failedRefresh.push(query.token ? query.token : this.userID.token)
+    const profile = malToken?.token === token ? malToken : profiles.value.find(profile => profile.token === token)
+    const refresh = profile?.refresh
+    const [tokenId, refreshId] = await Promise.all([fingerprint(token), fingerprint(refresh)])
+    debug(`Attempting to refresh authorization token ${tokenId} with the refresh token ${refreshId}`)
+    let response
+    if (refresh && refresh.length > 0) {
+      response = await fetch('https://myanimelist.net/v1/oauth2/token', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: new URLSearchParams({
+          client_id: clientID,
+          grant_type: 'refresh_token',
+          refresh_token: refresh
+        })
+      })
+    }
+    if (!refresh || refresh.length <= 0 || !response?.ok) {
+      if (profile && !profile.reauth) {
+        toast.error('Login Expired', {
+          description: `Your MyAnimeList session for ${profile.viewer.data.Viewer.name} has expired. Please go to Profiles and log in again to continue syncing.\n\n${JSON.stringify(response?.status || response)}`,
+          duration: Infinity
+        })
+      }
+      debug(`Failed to refresh MyAnimeList User Token ${!refresh || refresh.length <= 0 ? 'as the refresh token could not be fetched!' : 'the refresh token has likely expired: ' + JSON.stringify(response)}`)
+      updateMalProfile(token, { reauth: true })
+      this.failedRefresh.push(token)
+      return
+    }
+    const oauth = await response.json()
+    const viewer = await this.viewer(oauth.access_token)
+    // Refresh authorization token as it typically expires every 31 days. Refresh token also expires every 31 days, so we refresh every two weeks.
+    const refresh_in = Math.floor((Date.now() + 14 * 24 * 60 * 60 * 1000) / 1000)
+    updateMalProfile(token, { viewer, token: oauth.access_token, refresh: oauth.refresh_token, refresh_in, reauth: false })
+    debug(`Successfully refreshed authorization token ${tokenId} to ${await fingerprint(oauth.access_token)}, refresh token ${refreshId} to ${await fingerprint(oauth.refresh_token)}`)
     return oauth
   }
 
@@ -222,7 +256,7 @@ class MALClient {
     return res
   }
 
-  /** @returns {Promise<import('../myanimelist/mal.d.ts').Query<{ MediaList: import('../myanimelist/mal.d.ts').MediaList }>>} */
+  /** @returns {Promise<import('@/modules/providers/myanimelist/mal.d.ts').Query<{ MediaList: import('.@/modules/providers/myanimelist/mal.d.ts').MediaList }>>} */
   async getUserLists (variables, skipList = false) {
     debug('Getting user lists')
     if (!skipList) await this.#listPromise
@@ -278,7 +312,7 @@ class MALClient {
     return { data: { MediaList: allMediaList } }
   }
 
-  /** @returns {Promise<import('../myanimelist/mal.d.ts').Query<{ Viewer: import('../myanimelist/mal.d.ts').Viewer }>>} */
+  /** @returns {Promise<import('@/modules/providers/myanimelist/mal.d.ts').Query<{ Viewer: import('@/modules/providers/myanimelist/mal.d.ts').Viewer }>>} */
   async viewer (token) {
     debug('Getting viewer')
     const query = {
@@ -314,7 +348,7 @@ class MALClient {
       start_date = `${dayAgo.getFullYear()}-${padNumber(dayAgo.getMonth() + 1)}-${padNumber(dayAgo.getDate())}`
     }
     const updateData = {
-      status: Helper.statusMap(variables.status),
+      status: mapStatus(variables.status),
       is_rewatching: variables.status?.includes('REPEATING'),
       num_watched_episodes: variables.episode || 0,
       num_times_rewatched: variables.repeat || 0,

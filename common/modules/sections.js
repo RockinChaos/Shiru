@@ -1,18 +1,19 @@
 import { anilistClient, seasons, currentSeason, currentYear } from '@/modules/providers/anilist/anilist.js'
-import { animeSchedule } from '@/modules/anime/animeschedule.js'
-import { cache, caches } from '@/modules/cache.js'
+import { airingSchedule } from '@/modules/anime/airingschedule.js'
+import { airingFeeds } from '@/modules/anime/airingfeeds.js'
+import { cache, caches, mapStatus } from '@/modules/cache.js'
 import { malDubs } from '@/modules/anime/animedubs.js'
 import { writable } from 'simple-store-svelte'
-import { settings } from '@/modules/settings.js'
+import { settings, isAuthorized, alToken, malToken } from '@/modules/settings.js'
+import { hasNextPage } from '@/modules/navigation.js'
 import { RSSManager } from '@/modules/rss.js'
-import { debounce, uniqueStore } from '@/modules/util.js'
+import { debounce, uniqueStore, sanitiseObject } from '@/modules/util.js'
 import equal from 'fast-deep-equal/es6'
 import Helper from '@/modules/providers/helper.js'
 import Debug from 'debug'
 const debug = Debug('ui:sections')
 
 const lastSearched = cache.getEntry(caches.HISTORY, 'lastSearched')
-export const hasNextPage = writable(true)
 export const key = writable({})
 export const search = writable(lastSearched || { genre: [], genre_not: [], tag: [], tag_not: [], format: [], format_not: [], status: [], status_not: [] })
 search.subscribe(value => {
@@ -53,28 +54,28 @@ export default class SectionsManager {
     return (page = 1, perPage = 50, search = variables, background = false) => {
       const res = (search.hideSubs ? malDubs.dubLists.value : Promise.resolve()).then(dubLists => {
         const hideSubs = search.hideSubs ? { idMal: dubLists?.dubbed } : {}
-        if ((search.hideMyAnime || search.showMyAnime) && Helper.isAuthorized()) {
+        if ((search.hideMyAnime || search.showMyAnime) && isAuthorized()) {
           return Helper.userLists(search).then(_res => {
             if (!_res?.data && _res?.errors) throw _res.errors[0]
             let animeFilter = {}
             const hasHideSubs = Object.keys(hideSubs)?.length > 0
-            const targetLists = Helper.isAniAuth() ? _res.data.MediaListCollection?.lists : _res.data.MediaList || []
+            const targetLists = alToken ? _res.data.MediaListCollection?.lists : _res.data.MediaList || []
             const statusFilter = search.hideMyAnime ? search.hideStatus : search.showStatus
-            const userAnimeIds = Array.from(new Set(Helper.isAniAuth() ? targetLists.filter(({ status }) => statusFilter.includes(status)).flatMap(list => list.entries.map(({ media }) => hasHideSubs ? media.idMal : media.id)) : targetLists.filter(({ node }) => statusFilter.includes(Helper.statusMap(node.my_list_status.status))).map(({ node }) => node.id))).filter(Boolean)
+            const userAnimeIds = Array.from(new Set(alToken ? targetLists.filter(({ status }) => statusFilter.includes(status)).flatMap(list => list.entries.map(({ media }) => hasHideSubs ? media.idMal : media.id)) : targetLists.filter(({ node }) => statusFilter.includes(mapStatus(node.my_list_status.status))).map(({ node }) => node.id))).filter(Boolean)
             // anilist queries do not support mix and match, you have to use the same id includes as excludes, id_not_in cannot be used with idMal_in.
-            if (search.hideMyAnime) animeFilter = userAnimeIds?.length ? (Helper.isAniAuth() ? { [hasHideSubs ? 'idMal_not' : 'id_not']: userAnimeIds.filter(Boolean) } : { idMal_not: userAnimeIds }) : {}
-            else if (search.showMyAnime) animeFilter = { [Helper.isAniAuth() && !hasHideSubs ? 'id' : 'idMal']: userAnimeIds.filter(id => !hasHideSubs || dubLists?.dubbed?.includes(id)) }
-            return anilistClient.search({ page, perPage, ...hideSubs, ...animeFilter, ...SectionsManager.sanitiseObject(search) })
+            if (search.hideMyAnime) animeFilter = userAnimeIds?.length ? (alToken ? { [hasHideSubs ? 'idMal_not' : 'id_not']: userAnimeIds.filter(Boolean) } : { idMal_not: userAnimeIds }) : {}
+            else if (search.showMyAnime) animeFilter = { [alToken && !hasHideSubs ? 'id' : 'idMal']: userAnimeIds.filter(id => !hasHideSubs || dubLists?.dubbed?.includes(id)) }
+            return anilistClient.search({ page, perPage, ...hideSubs, ...animeFilter, ...sanitiseObject(search) })
           })
         }
-        return anilistClient.search({ page, perPage, ...hideSubs, ...SectionsManager.sanitiseObject(search) })
+        return anilistClient.search({ page, perPage, ...hideSubs, ...sanitiseObject(search) })
       })
       return SectionsManager.wrapResponse(res, perPage, type, background)
     }
   }
 
   static wrapResponse (res, length, type, background = false) {
-    if (!background) res.then(res => (hasNextPage.value = res?.data?.Page?.pageInfo?.hasNextPage))
+    if (!background) res.then(response => (hasNextPage.value = response?.data?.Page?.pageInfo?.hasNextPage), () => {})
     return Array.from({ length }, (_, i) => ({ type, data: SectionsManager.fromPending(res, i) }))
   }
 
@@ -85,8 +86,6 @@ export default class SectionsManager {
     if (!data?.Page && errors) throw errors[0]
     return data?.Page?.media?.[i]
   }
-
-  static sanitiseObject = Helper.sanitiseObject
 }
 
 // list of all possible home screen sections
@@ -151,14 +150,14 @@ function createSections () {
         variables: { disableSearch: true },
         isRSS: true,
         isSchedule: true,
-        load: (page = 1, perPage = 50, variables, background = false) => animeSchedule.getMediaForRSS(page, perPage, type, background),
-        preview: writable(animeSchedule.getMediaForRSS(1, 50, type, true))
+        load: (page = 1, perPage = 50, variables, background = false) => airingFeeds.getMediaForRSS(page, perPage, type, background),
+        preview: writable(airingFeeds.getMediaForRSS(1, 50, type, true))
       }
     }),
     // user specific sections
-    createSection({ title: 'Sequels You Missed', sort: 'POPULARITY_DESC', format: [], hide: !Helper.isAuthorized() || Helper.isMalAuth(),
+    createSection({ title: 'Sequels You Missed', sort: 'POPULARITY_DESC', format: [], hide: !isAuthorized() || malToken,
       load: (page = 1, perPage = 50, variables = {}, background = false) => {
-        if (Helper.isMalAuth()) return {} // not going to bother handling this, see below.
+        if (malToken) return {} // not going to bother handling this, see below.
         const res = Helper.userLists(variables).then(res => {
           if (!res?.data && res?.errors) throw res.errors[0]
           const mediaList = (res.data.MediaListCollection?.lists || []).find(({ status }) => status === 'COMPLETED')?.entries
@@ -166,14 +165,14 @@ function createSections () {
           if (!mediaList) return {}
           const ids = mediaList.flatMap(({ media }) => media.relations.edges.filter(edge => edge.relationType === 'SEQUEL')).map(({ node }) => node.id).filter(Boolean)
           if (!ids.length) return {}
-          return anilistClient.searchIDS({ page, perPage, id: ids, id_not: excludeIds, ...SectionsManager.sanitiseObject(variables), status: ['FINISHED', 'RELEASING'] })
+          return anilistClient.searchIDS({ page, perPage, id: ids, id_not: excludeIds, ...sanitiseObject(variables), status: ['FINISHED', 'RELEASING'] })
         })
         return SectionsManager.wrapResponse(res, perPage, undefined, background)
       } // disable this section when authenticated with MyAnimeList. API for userLists fail to return relations and likely will never be fixed on their end.
     }, { userList: true, missedList: true, disableHide: true }),
-    createSection({ title: 'Stories You Missed', sort: 'POPULARITY_DESC', format: [], hide: !Helper.isAuthorized() || Helper.isMalAuth(),
+    createSection({ title: 'Stories You Missed', sort: 'POPULARITY_DESC', format: [], hide: !isAuthorized() || malToken,
       load: (page = 1, perPage = 50, variables = {}, background = false) => {
-        if (Helper.isMalAuth()) return {} // same as Sequels You Missed
+        if (malToken) return {} // same as Sequels You Missed
         const res = Helper.userLists(variables).then(res => {
           if (!res?.data && res?.errors) throw res.errors[0]
           const mediaList = (res.data.MediaListCollection?.lists || []).find(({ status }) => status === 'COMPLETED')?.entries
@@ -181,18 +180,18 @@ function createSections () {
           if (!mediaList) return {}
           const ids = mediaList.flatMap(({ media }) => media.relations.edges.filter(edge => !['SEQUEL', 'CHARACTER', 'OTHER'].includes(edge.relationType))).map(({ node }) => node.id).filter(Boolean)
           if (!ids.length) return {}
-          return anilistClient.searchIDS({ page, perPage, id: ids, id_not: excludeIds, ...SectionsManager.sanitiseObject(variables), status: ['FINISHED', 'RELEASING'] })
+          return anilistClient.searchIDS({ page, perPage, id: ids, id_not: excludeIds, ...sanitiseObject(variables), status: ['FINISHED', 'RELEASING'] })
         })
         return SectionsManager.wrapResponse(res, perPage, undefined, background)
       } // disable this section when authenticated with MyAnimeList. API for userLists fail to return relations and likely will never be fixed on their end.
     }, { userList: true, missedList: true, disableHide: true }),
-    createSection({ title: 'Continue Watching', sort: 'UPDATED_TIME_DESC', format: [], hide: !Helper.isAuthorized(),
+    createSection({ title: 'Continue Watching', sort: 'UPDATED_TIME_DESC', format: [], hide: !isAuthorized(),
       load: (page = 1, perPage = 50, variables = {}, background = false) => {
         const res = Helper.userLists(variables).then(res => {
           if (!res?.data && res?.errors) throw res.errors[0]
-          let mediaList = Helper.isAniAuth() ? (res.data.MediaListCollection?.lists || []).reduce((filtered, { status, entries }) => (status === 'CURRENT' || status === 'REPEATING') ? filtered.concat(entries) : filtered, []) : (res.data.MediaList || []).filter(({ node }) => (node.my_list_status.status === Helper.statusMap('CURRENT') || node.my_list_status.is_rewatching))
+          let mediaList = alToken ? (res.data.MediaListCollection?.lists || []).reduce((filtered, { status, entries }) => (status === 'CURRENT' || status === 'REPEATING') ? filtered.concat(entries) : filtered, []) : (res.data.MediaList || []).filter(({ node }) => (node.my_list_status.status === mapStatus('CURRENT') || node.my_list_status.is_rewatching))
           if (!mediaList) return {}
-          return Promise.all([animeSchedule.dubAiringLists.value, animeSchedule.dubAiredLists.value, malDubs.dubLists.value]).then(([airing, dubAired, dubLists]) => {
+          return Promise.all([airingSchedule.dubAiringLists.value, airingSchedule.dubAiredLists.value, malDubs.dubLists.value]).then(([airing, dubAired, dubLists]) => {
             if (settings.value.preferDubs) {
               const ids = []
               const twoWeeksAgo = Date.now() - (14 * 24 * 60 * 60 * 1_000)
@@ -221,8 +220,8 @@ function createSections () {
               })
               mediaList = mediaList.filter(media => !ids.includes(media?.media?.id || media?.node?.id))
             }
-            return Promise.all([animeSchedule.subAiringLists.value, animeSchedule.subAiredLists.value, animeSchedule.hentaiAiredLists.value]).then(([airing, subAired, hentaiAired]) => {
-              if (Helper.isMalAuth()) {
+            return Promise.all([airingSchedule.subAiringLists.value, airingSchedule.subAiredLists.value, airingSchedule.hentaiAiredLists.value]).then(([airing, subAired, hentaiAired]) => {
+              if (malToken) {
                 const ids = []
                 mediaList.forEach(watchMedia => {
                   const media = watchMedia?.node
@@ -250,78 +249,78 @@ function createSections () {
         return SectionsManager.wrapResponse(res, perPage, undefined, background)
       }
     }, { userList: true, continueWatching: true, disableHide: true, status_not }),
-    createSection({ title: 'Watching List', sort: 'UPDATED_TIME_DESC', format: [], hide: !Helper.isAuthorized(),
+    createSection({ title: 'Watching List', sort: 'UPDATED_TIME_DESC', format: [], hide: !isAuthorized(),
       load: (page = 1, perPage = 50, variables = {}, background = false) => {
         const res = Helper.userLists(variables).then(res => {
           if (!res?.data && res?.errors) throw res.errors[0]
-          const mediaList = Helper.isAniAuth()
+          const mediaList = alToken
             ? (res.data.MediaListCollection?.lists || []).find(({ status }) => status === 'CURRENT')?.entries
-            : (res.data.MediaList || []).filter(({ node }) => node.my_list_status.status === Helper.statusMap('CURRENT'))
+            : (res.data.MediaList || []).filter(({ node }) => node.my_list_status.status === mapStatus('CURRENT'))
           if (!mediaList) return {}
           return Helper.getPaginatedMediaList(page, perPage, variables, mediaList)
         })
         return SectionsManager.wrapResponse(res, perPage, undefined, background)
       }
     }, { userList: true, disableHide: true, status_not }),
-    createSection({ title: 'Rewatching List', sort: 'UPDATED_TIME_DESC', format: [], hide: !Helper.isAuthorized(),
+    createSection({ title: 'Rewatching List', sort: 'UPDATED_TIME_DESC', format: [], hide: !isAuthorized(),
       load: (page = 1, perPage = 50, variables = {}, background = false) => {
         const res = Helper.userLists(variables).then(res => {
           if (!res?.data && res?.errors) throw res.errors[0]
-          const mediaList = Helper.isAniAuth()
+          const mediaList = alToken
             ? (res.data.MediaListCollection?.lists || []).find(({ status }) => status === 'REPEATING')?.entries
-            : (res.data.MediaList || []).filter(({ node }) => node.my_list_status.status === Helper.statusMap('REPEATING'))
+            : (res.data.MediaList || []).filter(({ node }) => node.my_list_status.status === mapStatus('REPEATING'))
           if (!mediaList) return {}
           return Helper.getPaginatedMediaList(page, perPage, variables, mediaList)
         })
         return SectionsManager.wrapResponse(res, perPage, undefined, background)
       }
     }, { userList: true, disableHide: true, status_not }),
-    createSection({ title: 'Completed List', sort: 'UPDATED_TIME_DESC', format: [], hide: !Helper.isAuthorized(),
+    createSection({ title: 'Completed List', sort: 'UPDATED_TIME_DESC', format: [], hide: !isAuthorized(),
       load: (page = 1, perPage = 50, variables = {}, background = false) => {
         const res = Helper.userLists(variables).then(res => {
           if (!res?.data && res?.errors) throw res.errors[0]
-          const mediaList = Helper.isAniAuth()
+          const mediaList = alToken
             ? (res.data.MediaListCollection?.lists || []).find(({ status }) => status === 'COMPLETED')?.entries
-            : (res.data.MediaList || []).filter(({ node }) => node.my_list_status.status === Helper.statusMap('COMPLETED'))
+            : (res.data.MediaList || []).filter(({ node }) => node.my_list_status.status === mapStatus('COMPLETED'))
           if (!mediaList) return {}
           return Helper.getPaginatedMediaList(page, perPage, variables, mediaList)
         })
         return SectionsManager.wrapResponse(res, perPage, undefined, background)
       }
     }, { userList: true, completedList: true, disableHide: true, status_not }),
-    createSection({ title: 'Planning List', sort: 'POPULARITY_DESC', format: [], hide: !Helper.isAuthorized(),
+    createSection({ title: 'Planning List', sort: 'POPULARITY_DESC', format: [], hide: !isAuthorized(),
       load: (page = 1, perPage = 50, variables = {}, background = false) => {
         const res = Helper.userLists(variables).then(res => {
           if (!res?.data && res?.errors) throw res.errors[0]
-          const mediaList = Helper.isAniAuth()
+          const mediaList = alToken
             ? (res.data.MediaListCollection?.lists || []).find(({ status }) => status === 'PLANNING')?.entries
-            : (res.data.MediaList || []).filter(({ node }) => node.my_list_status.status === Helper.statusMap('PLANNING'))
+            : (res.data.MediaList || []).filter(({ node }) => node.my_list_status.status === mapStatus('PLANNING'))
           if (!mediaList) return {}
           return Helper.getPaginatedMediaList(page, perPage, variables, mediaList)
         })
         return SectionsManager.wrapResponse(res, perPage, undefined, background)
       }
     }, { userList: true, planningList: true, disableHide: true, status_not }),
-    createSection({ title: 'Paused List', sort: 'UPDATED_TIME_DESC', format: [], hide: !Helper.isAuthorized(),
+    createSection({ title: 'Paused List', sort: 'UPDATED_TIME_DESC', format: [], hide: !isAuthorized(),
       load: (page = 1, perPage = 50, variables = {}, background = false) => {
         const res = Helper.userLists(variables).then(res => {
           if (!res?.data && res?.errors) throw res.errors[0]
-          const mediaList = Helper.isAniAuth()
+          const mediaList = alToken
             ? (res.data.MediaListCollection?.lists || []).find(({ status }) => status === 'PAUSED')?.entries
-            : (res.data.MediaList || []).filter(({ node }) => node.my_list_status.status === Helper.statusMap('PAUSED'))
+            : (res.data.MediaList || []).filter(({ node }) => node.my_list_status.status === mapStatus('PAUSED'))
           if (!mediaList) return {}
           return Helper.getPaginatedMediaList(page, perPage, variables, mediaList)
         })
         return SectionsManager.wrapResponse(res, perPage, undefined, background)
       }
     }, { userList: true, disableHide: true, status_not }),
-    createSection({ title: 'Dropped List', sort: 'UPDATED_TIME_DESC', format: [], hide: !Helper.isAuthorized(),
+    createSection({ title: 'Dropped List', sort: 'UPDATED_TIME_DESC', format: [], hide: !isAuthorized(),
       load: (page = 1, perPage = 50, variables = {}, background = false) => {
         const res = Helper.userLists(variables).then(res => {
           if (!res?.data && res?.errors) throw res.errors[0]
-          const mediaList = Helper.isAniAuth()
+          const mediaList = alToken
             ? (res.data.MediaListCollection?.lists || []).find(({ status }) => status === 'DROPPED')?.entries
-            : (res.data.MediaList || []).filter(({ node }) => node.my_list_status.status === Helper.statusMap('DROPPED'))
+            : (res.data.MediaList || []).filter(({ node }) => node.my_list_status.status === mapStatus('DROPPED'))
           if (!mediaList) return {}
           return Helper.getPaginatedMediaList(page, perPage, variables, mediaList)
         })
@@ -364,8 +363,8 @@ if (Helper.getUser()) {
   refreshSections(Helper.getClient().userLists, ['Dubbed Releases', 'Subbed Releases', 'Hentai Releases'], true)
   refreshSections(Helper.getClient().userLists, [continueWatching, 'Sequels You Missed', 'Stories You Missed', 'Planning List', 'Completed List', 'Paused List', 'Dropped List', 'Watching List', 'Rewatching List'])
 }
-if (Helper.isMalAuth()) refreshSections(animeSchedule.subAiredLists, continueWatching) // When authorized with Anilist, this is already automatically handled.
-refreshSections(animeSchedule.dubAiredLists, continueWatching)
+if (malToken) refreshSections(airingSchedule.subAiredLists, continueWatching) // When authorized with Anilist, this is already automatically handled.
+refreshSections(airingSchedule.dubAiredLists, continueWatching)
 function refreshSections(list, sections, schedule = false) {
   uniqueStore(list).subscribe(async (_value) => {
     const value = await _value
@@ -381,18 +380,16 @@ function refreshSections(list, sections, schedule = false) {
 }
 
 // update AniSchedule 'Releases' feeds when a change is detected for the specified feed(s).
-export function updateSections(updateFeeds, manifest) {
-  for (const section of manager.sections) {
-    try {
-      if (section.isSchedule && updateFeeds.includes(section.title)) {
-        animeSchedule.feedChanged(section.title.includes('Subbed') ? 'Sub' : section.title.includes('Dubbed') ? 'Dub' : 'Hentai', false, true, manifest).then((changed) => {
-          if (changed) section.preview.value = section.load(1, 50, section.variables, true)
-        })
-      }
-    } catch (error) {
-      debug(`Failed to update ${section.title} feed, this is likely a temporary connection issue:`, error)
+for (const [title, feed] of [
+  ['Subbed Releases', airingSchedule.subAiredLists],
+  ['Dubbed Releases', airingSchedule.dubAiredLists],
+  ['Hentai Releases', airingSchedule.hentaiAiredLists]
+]) {
+  uniqueStore(feed).subscribe(() => {
+    for (const section of manager.sections) {
+      if (section.isSchedule && section.title === title) section.preview.value = section.load(1, 50, section.variables, true)
     }
-  }
+  })
 }
 
 // force update RSS feed when the user adjusts a series in the FileManager.

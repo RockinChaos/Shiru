@@ -3,7 +3,7 @@
   import SmartImage from '@/components/visual/SmartImage.svelte'
   import { click } from '@/modules/lib/click.js'
   import { fastPrettyBytes, since, matchPhrase, createListener } from '@/modules/util.js'
-  import { getEpisodeMetadataForMedia, getKitsuMappings } from '@/modules/anime/anime.js'
+  import { getEpisodeMetadataForMedia, getKitsuMappings } from '@/modules/episodes.js'
   import { copyToClipboard } from '@/modules/lib/clipboard.js'
   import { malDubs } from '@/modules/anime/animedubs.js'
   import { settings } from '@/modules/settings.js'
