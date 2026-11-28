@@ -1,18 +1,18 @@
-<script context='module'>
+<script module>
   import TorrentButton from '@/components/TorrentButton.svelte'
   import SmartImage from '@/components/visual/SmartImage.svelte'
-  import { click } from '@/modules/lib/click.js'
+  import { click, blockPointerEvents } from '@/modules/lib/click.js'
   import { fastPrettyBytes, since, matchPhrase, createListener } from '@/modules/util.js'
   import { getEpisodeMetadataForMedia, getKitsuMappings } from '@/modules/episodes.js'
   import { copyToClipboard } from '@/modules/lib/clipboard.js'
   import { malDubs } from '@/modules/anime/animedubs.js'
   import { settings } from '@/modules/settings.js'
-  import { Database, BadgeCheck, HardDrive, FileQuestion, AlertCircle, TriangleAlert } from 'lucide-svelte'
+  import { Database, BadgeCheck, HardDrive, FileQuestion, AlertCircle, TriangleAlert } from '@/modules/lib/icons.js'
 
   const { reactive, init } = createListener(['torrent-button', 'torrent-safe-area'])
   init(true)
 
-  /** @typedef {import('../../../../extensions').TorrentResult} Result */
+  /** @typedef {import('@extensions/index.d.ts').TorrentResult} Result */
   /** @typedef {import('anitomyscript').AnitomyResult} AnitomyResult */
 
   const termMapping = {}
@@ -348,27 +348,27 @@
 </script>
 
 <script>
-  /** @type {Result & { parseObject: AnitomyResult }} */
-  export let result
+  /** @type {{
+   *   result: Result & { parseObject: AnitomyResult },
+   *   media: import('@/modules/providers/anilist/al.d.ts').Media,
+   *   episode: any,
+   *   play?: Function,
+   *   type?: string,
+   *   countdown?: any
+   * }} */
+  const {
+    result,
+    media,
+    episode,
+    play = () => {},
+    type = 'default',
+    countdown = -1
+  } = $props()
 
-  /** @type {import('@/modules/providers/anilist/al.d.ts').Media} */
-  export let media
+  const hasSpoiler = $derived($settings.spoilerStatus.includes(media?.mediaListEntry?.status ?? 'NOTONLIST'))
+  const isSpoiler = $derived(hasSpoiler && (media?.mediaListEntry?.progress ?? 0) < episode)
 
-  export let episode
-
-  /** @type {Function} */
-  export let play = () => {}
-
-  export let type = 'default'
-  export let countdown = -1
-
-  const hasSpoiler = $settings.spoilerStatus.includes(media?.mediaListEntry?.status ?? 'NOTONLIST')
-  const isSpoiler = hasSpoiler && (media?.mediaListEntry?.progress ?? 0) < episode
-
-  $: errorType = type === 'error' ? (result.title?.match(/no results/i) || result.title?.match(/extension is not enabled/i) ? 'warning' : 'error') : ''
-
-  let card
-  $: updateGlowColor(countdown)
+  let card = $state()
   function updateGlowColor(value) {
     if (!card) return
     if (countdown < 0 || countdown > 4) {
@@ -381,11 +381,17 @@
     card.style.borderColor = color
     card.style.setProperty('color', color)
   }
+  const errorType = $derived(type === 'error' ? (result.title?.match(/no results/i) || result.title?.match(/extension is not enabled/i) ? 'warning' : 'error') : '')
+  const ErrorStatusIcon = $derived(errorType === 'warning' ? AlertCircle : TriangleAlert)
+  $effect(() => updateGlowColor(countdown))
 </script>
 
-<div class='card bg-dark p-15 d-flex mx-0 mb-10 mt-0 position-relative rounded-3' class:pointer={type !== 'error'} class:scale={type !== 'error'} class:not-reactive={!$reactive || type === 'error'} class:glow={countdown > -1} class:error-card={type === 'error'} role='button' tabindex='0' use:click={() => type !== 'error' && play(result)} on:contextmenu|preventDefault={() => type !== 'error' && copyToClipboard(result.link, 'magnet URL')} title={type === 'error' ? `${result.source?.name || 'Unknown Source'}: ${result.title}` : result.parseObject?.file_name}>
+<div class='card bg-dark p-15 d-flex mx-0 mb-10 mt-0 position-relative rounded-3' class:pointer={type !== 'error'} class:scale={type !== 'error'} class:not-reactive={!$reactive || type === 'error'} class:glow={countdown > -1} class:error-card={type === 'error'} role='button' tabindex='0' use:click={() => type !== 'error' && play(result)} oncontextmenu={event => {
+  event.preventDefault()
+  type !== 'error' && copyToClipboard(result.link, 'magnet URL')
+}} title={type === 'error' ? `${result.source?.name || 'Unknown Source'}: ${result.title}` : result.parseObject?.file_name}>
   <div class='position-absolute top-0 left-0 w-full h-full'>
-    <div class='position-absolute w-full h-full overflow-hidden rounded-3 error-overlay z-5 pointer-events-none' class:d-none={type !== 'error'}/>
+    <div class='position-absolute w-full h-full overflow-hidden rounded-3 error-overlay z-5 pointer-events-none' class:d-none={type !== 'error'}></div>
     <div class='position-absolute w-full h-full overflow-hidden rounded-3' class:image-border={type === 'default'} >
       <SmartImage class='img-cover w-full h-full {isSpoiler ? `blur-6` : ``}' images={[
         () => getEpisodeMetadataForMedia(media).then(metadata => metadata?.[episode]?.image),
@@ -400,14 +406,14 @@
           metadata?.included?.[0]?.attributes?.coverImage?.tiny])]}
       />
     </div>
-    <div class='position-absolute rounded-3 opacity-transition-hack' style='background: var(--torrent-card-gradient);' />
+    <div class='position-absolute rounded-3 opacity-transition-hack' style='background: var(--torrent-card-gradient);'></div>
   </div>
-  <button type='button' tabindex='-1' class='position-absolute torrent-safe-area top-0 right-0 h-full w-50 bg-transparent border-0 shadow-none not-reactive z-1' class:d-none={type === 'error'} use:click={() => {}}/>
+  <div aria-hidden='true' class='position-absolute torrent-safe-area top-0 right-0 h-full w-50 bg-transparent border-0 shadow-none not-reactive z-1' class:d-none={type === 'error'} use:blockPointerEvents></div>
   <div class='d-flex pl-10 flex-column justify-content-between w-full h-auto position-relative' style='min-height: 10rem; min-width: 0;'>
     <div class='d-flex w-full'>
       {#if type === 'error'}
         <div class='d-flex align-items-center justify-content-center mr-10 z-1' class:text-warning-dim={errorType === 'warning'} class:text-danger-dim={errorType === 'error'} title='Extension Error'>
-          <svelte:component this={errorType === 'warning' ? AlertCircle : TriangleAlert} size='2.5rem' />
+          <ErrorStatusIcon size='2.5rem' />
         </div>
       {:else if result.accuracy === 'high'}
         <div class='d-flex align-items-center justify-content-center mr-10 text-success-light z-1' title='High Accuracy'>
@@ -444,18 +450,18 @@
         {#await simplifyFilename({ media, episode }, result.parseObject) then fileName}
           <span class='overflow-hidden text-truncate'>{fileName}</span>
         {/await}
-        <span class='ml-auto mr-5 w-30 h-10 flex-shrink-0'/>
+        <span class='ml-auto mr-5 w-30 h-10 flex-shrink-0'></span>
         <TorrentButton class='position-absolute btn btn-square btn-highlight shadow-none border-0 bg-transparent bd-highlight h-40 w-40 right-0 mr--8 z-1' hash={result.hash} torrentID={result.link} search={{ media, episode: (media?.format !== 'MOVIE' && result.type !== 'batch') ? episode : undefined }} size='2.5rem' strokeWidth='2.3'/>
       {/if}
     </div>
     {#if type !== 'error'}
       <div class='metadata-container d-flex w-full align-items-start text-dark font-size-14' style='line-height: 1;'>
-        <div class='primary-metadata py-5 d-flex flex-row'>
+        <div class='primary-metadata py-5 d-flex flex-row gap-3'>
           <div class='text-light d-flex align-items-center text-nowrap'>{fastPrettyBytes(result.size)}</div>
-          <div class='text-light d-flex align-items-center text-nowrap'>&nbsp;•&nbsp;</div>
+          <div class='text-light d-flex align-items-center text-nowrap'>•</div>
           {#if !result.source?.managed || !result.source?.name?.match(/completed/i)}
             <div class='text-light d-flex align-items-center text-nowrap'>{result.seeders} Seeders</div>
-            <div class='text-light d-flex align-items-center text-nowrap'>&nbsp;•&nbsp;</div>
+            <div class='text-light d-flex align-items-center text-nowrap'>•</div>
           {/if}
           <div class='text-light d-flex align-items-center text-nowrap'>{since(new Date(result.date))}</div>
         </div>
@@ -470,7 +476,7 @@
             </div>
           {/if}
           {#await sanitiseTerms({ media, episode }, result.parseObject) then termObjects}
-            {@const terms = termObjects?.map(term => term.term).filter((term, index, self) => index === self.findLastIndex(_term => _term.text === term.text))}
+            {const terms = $derived(termObjects?.map(term => term.term).filter((term, index, self) => index === self.findLastIndex(_term => _term.text === term.text)))}
             {#each terms as term (term.text)}
               <div class='rounded px-15 py-5 bg-very-dark text-nowrap text-white d-flex align-items-center'>
                 {term.text}
@@ -481,7 +487,7 @@
       </div>
     {/if}
   </div>
-  <div bind:this={card} class='position-absolute rounded-3 bd-highlight opacity-transition-hack' class:border-best={type === 'best'} class:border-magnet={type === 'magnet'} class:border-warning-dim={errorType === 'warning'} class:border-danger-dim={errorType === 'error'} />
+  <div bind:this={card} class='position-absolute rounded-3 bd-highlight opacity-transition-hack' class:border-best={type === 'best'} class:border-magnet={type === 'magnet'} class:border-warning-dim={errorType === 'warning'} class:border-danger-dim={errorType === 'error'}></div>
 </div>
 
 <style>

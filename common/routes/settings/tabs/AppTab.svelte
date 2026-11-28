@@ -1,4 +1,4 @@
-<script context='module'>
+<script module>
   import { click } from '@/modules/lib/click.js'
   import { cache, caches } from '@/modules/cache.js'
   import { SUPPORTS } from '@/modules/support.js'
@@ -56,7 +56,6 @@
 </script>
 <script>
   import { capitalize, defaults, platformMap } from '@/modules/util.js'
-  import { onDestroy } from 'svelte'
   import { updateState } from '@/modals/UpdateModal.svelte'
   import SettingCard from '@/routes/settings/components/SettingCard.svelte'
   import { resetNotifications } from '@/modules/notification/manager.js'
@@ -68,13 +67,11 @@
   import semver from 'semver'
   import Debug from 'debug'
 
-  export let debugStore
-
   const debug = Debug('ui:app-settings')
   let debugPrev = null
 
-  export let version = ''
-  export let settings
+  /** @type {{ debugStore: any, version?: string, settings: any }} */
+  let { debugStore, version = '', settings = $bindable() } = $props()
 
   function resetSettings () {
     ELECTRON.setAngle(defaults.angle)
@@ -87,15 +84,11 @@
     TORRENT.debug(debug).catch(error => console.warn('Failed to update torrent debug filter', error))
   }
 
-  $: updateDebug($debugStore)
-
-  let unsubscribeDebug
-  unsubscribeDebug = debugStore.subscribe(value => {
+  $effect(() => updateDebug($debugStore))
+  $effect(() => debugStore.subscribe(value => {
     if (value && debugPrev === '') setTimeout(() => debug('Current Settings: ', JSON.stringify(settings)))
     debugPrev = value
-  })
-
-  onDestroy(() => unsubscribeDebug())
+  }))
 
   function writeAppInfo() {
     COMMON.getDeviceInfo().then(info => {

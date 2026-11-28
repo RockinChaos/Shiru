@@ -12,25 +12,26 @@
   import { modal } from '@/modules/navigation.js'
   import { writable } from 'simple-store-svelte'
 
-  /** @type {import('@/modules/providers/anilist/al.d.ts').Media} */
-  export let data
-  export let variables = null
-  const _variables = variables
+  /** @type {{ data: import('@/modules/providers/anilist/al.d.ts').Media, variables?: any }} */
+  const { data, variables = null } = $props()
 
-  let media
-  $: media = fromCache($mediaCache, media ?? mediaCache.value[data?.id])
-  $: maxEp = getMediaMaxEp(media)
-  $: hasSpoiler = $settings.spoilerStatus.includes(media?.mediaListEntry?.status ?? 'NOTONLIST')
+  let previousMedia
+  const media = $derived.by(() => {
+    previousMedia = fromCache($mediaCache, previousMedia ?? mediaCache.value[data?.id])
+    return previousMedia
+  })
+  const maxEp = $derived(getMediaMaxEp(media))
+  const hasSpoiler = $derived($settings.spoilerStatus.includes(media?.mediaListEntry?.status ?? 'NOTONLIST'))
 
   function viewMedia () {
-    if (_variables?.fileEdit) _variables.fileEdit(media)
+    if (variables?.fileEdit) variables.fileEdit(media)
     else modal.open(modal.ANIME_DETAILS, media)
   }
 
-  let baseWidth
-  let imageWidth
-  $: baseWidth = 19 * $baseFontSize
-  $: scale = Math.max(imageWidth && baseWidth ? Math.min(imageWidth / baseWidth, .9) : .9, .75)
+  const baseWidth = $derived(19 * $baseFontSize)
+  let imageWidth = $state()
+
+  const scale = $derived(Math.max(imageWidth && baseWidth ? Math.min(imageWidth / baseWidth, .9) : .9, .75))
   const trackWidth = resizeObserver((_, entry) => {
     const width = entry.contentRect.width
     if (Math.abs(width - imageWidth) < 1) return
@@ -40,7 +41,7 @@
   let airingInterval
   const airingInfo = writable(null)
   onMount(() => {
-    const _airingAt = media && _variables?.scheduleList && airingAt(media, _variables)
+    const _airingAt = media && variables?.scheduleList && airingAt(media, variables)
     if (_airingAt) {
       airingInfo.set(getAiringInfo(_airingAt))
       airingInterval = setInterval(() => (airingInfo.set(getAiringInfo(_airingAt))), 60_000)
@@ -55,8 +56,8 @@
     <div class='row h-full'>
       <div use:trackWidth class='img-col d-inline-block position-relative col-3 col-md-4'>
         <span class='airing-badge rounded-10 font-weight-semi-bold text-light bg-success' class:d-none={!$airingInfo?.episode?.match(/out for/i)}>AIRING</span>
-        <SmartImage class='cover-img w-full h-270' color={media.coverImage?.color || 'var(--tertiary-color)'} images={[media.coverImage.extraLarge, media.coverImage?.medium, './no_image_cover.jpg']}/>
-        {#if !_variables?.scheduleList}
+        <SmartImage class='cover-img w-full h-270' color={media.coverImage?.color || 'var(--tertiary-color)'} images={[media.coverImage.extraLarge, media.coverImage?.medium, 'no_image_cover.jpg']}/>
+        {#if !variables?.scheduleList}
           <AudioLabel {media} style='transform: scaleY(-1) scale({scale}) !important; transform-origin: right !important; width: {100 / scale}% !important; bottom: {.4 * scale}rem !important;' />
         {/if}
       </div>
@@ -64,7 +65,7 @@
         <div class='px-15 py-10 bg-very-dark'>
           <h5 class='m-0 text-white text-capitalize font-weight-bold title'>
             {#if media.mediaListEntry?.status}
-              <div style:--statusColor={statusColorMap[media.mediaListEntry.status]} class='list-status-circle d-inline-flex overflow-hidden mr-5' title={media.mediaListEntry.status} />
+              <div style:--statusColor={statusColorMap[media.mediaListEntry.status]} class='list-status-circle d-inline-flex overflow-hidden mr-5' title={media.mediaListEntry.status}></div>
             {/if}
             {anilistClient.title(media)}
           </h5>
@@ -107,8 +108,8 @@
             {/if}
           </div>
           {#if $airingInfo}
-            <div class='d-flex align-items-center pt-5 text-white'>
-              {$airingInfo.episode}&nbsp;
+            <div class='d-flex align-items-center gap-3 pt-5 text-white'>
+              {$airingInfo.episode}
               <span class='font-weight-bold {$airingInfo.episode.match(/out for/i) ? `text-success` : `text-light`} d-inline'>
                   {$airingInfo.time}
               </span>

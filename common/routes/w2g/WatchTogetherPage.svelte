@@ -1,4 +1,4 @@
-<script context='module'>
+<script module>
   import { copyToClipboard } from '@/modules/lib/clipboard.js'
   import { writable } from 'simple-store-svelte'
   import { status } from '@/modules/networking.js'
@@ -14,18 +14,18 @@
   export const w2gEmitter = new EventTarget()
 
   /** @type {import('simple-store-svelte').Writable<W2GClient | null>} */
-  export const state = writable(null)
+  export const lobbyState = writable(null)
 
   function joinLobby (code) {
     debug('Joining lobby with code:', code)
-    if (state.value) state.value.destroy()
+    if (lobbyState.value) lobbyState.value.destroy()
     const w2g = new W2GClient(code)
-    state.value = w2g
+    lobbyState.value = w2g
 
     // Temporary reject handle, better to have a modal show than a toast.
     // TODO: Make this a soft modal.
     w2g.addEventListener('reject', ({ detail }) => {
-      state.value = null
+      lobbyState.value = null
       const msg = detail.isNewer ? 'Lobby is outdated' : 'Your app is outdated'
       debug(`reject: ${msg} peerVersion=${detail.peerVersion} hostVersion=${detail.hostVersion}`)
       toast.error(msg, {
@@ -48,11 +48,11 @@
   // Only allow host to change magnet.
   // TODO: Make this an optional setting.
   loadedTorrent.subscribe(torrent => {
-    if (torrent?.magnetURI && state.value?.isHost && state.value.magnet?.hash !== torrent.infoHash) state.value.magnetLink({ magnet: torrent.magnetURI, hash: torrent.infoHash })
+    if (torrent?.magnetURI && lobbyState.value?.isHost && lobbyState.value.magnet?.hash !== torrent.infoHash) lobbyState.value.magnetLink({ magnet: torrent.magnetURI, hash: torrent.infoHash })
   })
 
-  w2gEmitter.addEventListener('player', ({ detail }) => state.value?.playerStateChanged(detail))
-  w2gEmitter.addEventListener('index', ({ detail }) => state.value?.mediaIndexChanged(detail))
+  w2gEmitter.addEventListener('player', ({ detail }) => lobbyState.value?.playerStateChanged(detail))
+  w2gEmitter.addEventListener('index', ({ detail }) => lobbyState.value?.mediaIndexChanged(detail))
 
   COMMON.onLobbyInvite((link) => {
     if (settings.value.w2g || COMMON.getPlatformInfo().development) {
@@ -62,17 +62,17 @@
   })
 
   function invite () {
-    copyToClipboard(state.value.inviteLink, 'invite code')
+    copyToClipboard(lobbyState.value.inviteLink, 'invite code')
   }
 </script>
 
 <script>
   import Lobby from '@/routes/w2g/components/Lobby.svelte'
-  import { Plus, UserPlus, TriangleAlert } from 'lucide-svelte'
+  import { Plus, UserPlus, TriangleAlert } from '@/modules/lib/icons.js'
   import { W2GClient } from '@/routes/w2g/components/w2g.js'
   import { click } from '@/modules/lib/click.js'
 
-  let joinText
+  let joinText = $state()
 
   const inviteRx = /([A-z0-9]{16})/i
   function checkInvite (invite) {
@@ -84,11 +84,11 @@
     joinText = ''
   }
 
-  $: checkInvite(joinText)
+  $effect(() => checkInvite(joinText))
 </script>
 
 <div class='d-flex h-full align-items-center flex-column px-md-20 overflow-y-auto' class:pt-safe-area={$status === 'online'}>
-  {#if !$state}
+  {#if !$lobbyState}
     <div class='alert bg-warning border-warning-dim text-warning-very-dim p-10 pl-15 mb-5 d-flex mt-10'>
       <TriangleAlert size='1.8rem' />
       <span class='ml-10'>Watch Together is currently in an <u>experimental</u> state and may behave unexpectedly.</span>
@@ -112,6 +112,6 @@
       </div>
     </div>
   {:else}
-    <Lobby {state} {invite} />
+    <Lobby {lobbyState} {invite} />
   {/if}
 </div>

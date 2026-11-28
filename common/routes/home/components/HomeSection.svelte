@@ -1,4 +1,4 @@
-<script context='module'>
+<script module>
   const defaultLength = 15
   const overflowLength = 1
   const loadableLength = 50
@@ -6,6 +6,7 @@
 </script>
 
 <script>
+  import { untrack, onMount, onDestroy } from 'svelte'
   import Card from '@/components/cards/Card.svelte'
   import ErrorCard from '@/components/cards/ErrorCard.svelte'
   import { page } from '@/modules/navigation.js'
@@ -14,24 +15,22 @@
   import { SUPPORTS } from '@/modules/support.js'
   import { settings } from '@/modules/settings.js'
   import { resizeObserver, baseFontSize } from '@/modules/util.js'
-  import { onMount, onDestroy } from 'svelte'
-  import { ChevronLeft, ChevronRight } from 'lucide-svelte'
+  import { ChevronLeft, ChevronRight } from '@/modules/lib/icons.js'
 
-  export let lastEpisode = false
-  export let index = 0
-  export let opts
+  /** @type {{ lastEpisode?: boolean, index?: number, opts: any }} */
+  const { lastEpisode = false, index = 0, opts } = $props()
 
-  const preview = opts.preview
+  const { preview, isRSS } = untrack(() => opts)
   const containerWidth = window.innerWidth / baseFontSize.value
   const cardWidthMap = {
     small: 19 + 5,
     full: Math.min(52, containerWidth * .88) + 5,
     episode: 36 + 5
   }
-  const cardWidth = cardWidthMap[opts.isRSS ? 'episode' : ($settings.cards || 'small')] || cardWidthMap.small
-  let previewLength = Math.floor(containerWidth / cardWidth) + overflowLength || defaultLength
-  let sectionVisible = index < 5
-  let visibleLength = 0
+  const cardWidth = cardWidthMap[isRSS ? 'episode' : ($settings.cards || 'small')] || cardWidthMap.small
+  let previewLength = $state(Math.floor(containerWidth / cardWidth) + overflowLength || defaultLength)
+  let sectionVisible = $state(untrack(() => index < 5))
+  let visibleLength = $state(0)
 
   function deferredLoad (element) {
     const observer = new IntersectionObserver(([entry]) => {
@@ -56,7 +55,7 @@
     setTimeout(() => (activeScroll = false), duration)
   }
 
-  let scrollContainer
+  let scrollContainer = $state()
   function scrollCarousel(direction) {
     if (activeScroll) return
     if (direction === 'right' && (scrollContainer.scrollLeft + 2) >= (scrollContainer.scrollWidth - scrollContainer.clientWidth)) {
@@ -115,7 +114,7 @@
       {/each}
     {/if}
     {#if $preview?.length}
-      <ErrorCard promise={$preview[0].data} class='{opts.isRSS ? `mb-90` : ``}' />
+      <ErrorCard promise={$preview[0].data} class={opts.isRSS ? `mb-90` : ``} />
     {/if}
   </div>
 </div>

@@ -1,13 +1,17 @@
 <script>
   import { clamp, isValidNumber } from '@/modules/util.js'
 
-  export let min = 0
-  export let max = 100
-  export let step = 1
-  export let bindTo
+  /** @type {{ min?: number, max?: number, step?: number, bindTo: any, class?: string }} */
+  let {
+    min = 0,
+    max = 100,
+    step = 1,
+    bindTo = $bindable(),
+    class: className
+  } = $props()
 
-  let input = bindTo
-  let invalid = false
+  let input = $state(bindTo)
+  let invalid = $state(false)
 
   /**
    * Handles the blur (focus loss) event for the number input.
@@ -44,9 +48,9 @@
   max={max}
   step={step}
   value={input}
-  on:blur={handleBlur}
-  on:input={handleInput}
-  class={`${$$restProps.class} ${invalid ? 'invalid' : ''}`}
+  onblur={handleBlur}
+  oninput={handleInput}
+  class={`${className} ${invalid ? 'invalid' : ''}`}
 />
 
 <style>

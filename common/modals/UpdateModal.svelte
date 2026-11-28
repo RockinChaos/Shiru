@@ -1,7 +1,7 @@
-<script context='module'>
+<script module>
   import { click } from '@/modules/lib/click.js'
   import { writable } from 'simple-store-svelte'
-  import { TriangleAlert, CloudAlert, ExternalLink, Flame, Sparkles, Info } from 'lucide-svelte'
+  import { TriangleAlert, CloudAlert, ExternalLink, Flame, Sparkles, Info } from '@/modules/lib/icons.js'
   import { SUPPORTS } from '@/modules/support.js'
   import UpdatelogSk from '@/components/skeletons/UpdatelogSk.svelte'
   import SoftModal from '@/components/modals/SoftModal.svelte'
@@ -88,11 +88,9 @@
   setInterval(() => COMMON.checkForUpdates(updateChannel.value), 30 * 60 * 1_000).unref?.()
 </script>
 <script>
-  $: $updateState === 'ready' && modal.open(modal.UPDATE_PROMPT)
-  $: ($updateState === 'up-to-date' || $updateState === 'downloading') && close()
-  $: isNightlyVersion = $updateVersion && semver.prerelease($updateVersion)
+  import { untrack } from 'svelte'
   let updatePromise = createDeferred()
-  let updating = false
+  let updating = $state(false)
 
   /**
    * Closes the update modal.
@@ -140,6 +138,14 @@
   })
 
   const deliveryText = 'This update was delivered directly from the GitHub release. If you originally downloaded this app from F-Droid or IzzyOnDroid, note that updating through this method bypasses the extra review and screening normally conducted by those platforms.'
+
+  $effect(() => {
+    if ($updateState === 'ready') modal.open(modal.UPDATE_PROMPT)
+  })
+  $effect(() => {
+    if ($updateState === 'up-to-date' || $updateState === 'downloading') untrack(close)
+  })
+  const isNightlyVersion = $derived($updateVersion && semver.prerelease($updateVersion))
 </script>
 
 <SoftModal class='m-0 d-flex flex-column bg-very-dark scrollbar-none vp-md-wh-4-3 border-md w-full h-full rounded-md-10 p-md-mwh-safe-area' css='z-105 m-0 p-0 modal-soft-ellipse' innerCss='m-0 p-0' showModal={$modal[modal.UPDATE_PROMPT]} close={() => {}} id={modal.UPDATE_PROMPT}>
@@ -159,20 +165,20 @@
         </div>
       </div>
       {#await getChangelog($updateVersion)}
-        <div class='skeloader rounded w-120 h-20 bg-ske'/>
+        <div class='skeloader rounded w-120 h-20 bg-ske'></div>
       {:then changelog}
         {#if changelog?.entry?.date}
           <div class='font-size-14 text-muted select-text'>{new Date(changelog.entry.date).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</div>
         {/if}
       {:catch}
-        <div class='skeloader rounded w-120 h-20 bg-ske'/>
+        <div class='skeloader rounded w-120 h-20 bg-ske'></div>
       {/await}
     </div>
   </div>
   {#await getChangelog($updateVersion)}
     <UpdatelogSk {deliveryText} />
   {:then changelog}
-    {@const isLesser = changelog?.preVersion && semver.lt($appVersion, changelog.preVersion)}
+    {const isLesser = $derived(changelog?.preVersion && semver.lt($appVersion, changelog.preVersion))}
     <div class='pt-20 px-20 px-md-40 overflow-y-auto'>
       {#if isNightlyVersion}
         <div class='nightly-box mb-5 p-15 rounded-2 d-flex align-items-start'>
@@ -236,8 +242,8 @@
   {/await}
   <div class='mt-auto border-top px-40'>
     <div class='d-flex my-20 flex-column-reverse flex-md-row font-enlarge-14 gap-10'>
-      <button class='btn btn-close font-weight-bold rounded-2 w-full py-10 h-auto py-md-2 w-md-auto px-md-30' type='button' disabled={updating} on:click={() => close(true)}>Not now</button>
-      <button class='btn btn-secondary update-button position-relative overflow-hidden border-0 text-dark font-weight-bold ml-md-auto rounded-2 w-full py-10 h-auto py-md-2 w-md-auto px-md-30' type='button' disabled={updating} on:click={confirm} style={updating && $updateProgress > 0 ? `--update-progress: ${$updateProgress}%` : ''}>{manualInstall ? 'Manually Download' : SUPPORTS.isAndroid && $updateState !== 'aborted' ? (!updating ? 'Download' : 'Downloading...') : (!updating ? 'Update' : 'Updating...')}</button>
+      <button class='btn btn-close font-weight-bold rounded-2 w-full py-10 h-auto py-md-2 w-md-auto px-md-30' type='button' disabled={updating} onclick={() => close(true)}>Not now</button>
+      <button class='btn btn-secondary update-button position-relative overflow-hidden border-0 text-dark font-weight-bold ml-md-auto rounded-2 w-full py-10 h-auto py-md-2 w-md-auto px-md-30' type='button' disabled={updating} onclick={confirm} style={updating && $updateProgress > 0 ? `--update-progress: ${$updateProgress}%` : ''}>{manualInstall ? 'Manually Download' : SUPPORTS.isAndroid && $updateState !== 'aborted' ? (!updating ? 'Download' : 'Downloading...') : (!updating ? 'Update' : 'Updating...')}</button>
     </div>
   </div>
 </SoftModal>

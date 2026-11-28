@@ -1,6 +1,6 @@
-<script context='module'>
+<script module>
   import SoftModal from '@/components/modals/SoftModal.svelte'
-  import { Minimize2, SquareX, X } from 'lucide-svelte'
+  import { Minimize2, SquareX, X } from '@/modules/lib/icons.js'
   import { COMMON, ELECTRON } from '@/modules/bridge.js'
   import { settings } from '@/modules/settings.js'
   import { modal } from '@/modules/navigation.js'
@@ -40,11 +40,11 @@
     </div>
   </div>
   <div class='mt-20 d-flex justify-content-center w-auto'>
-    <button type='button' class='btn btn-primary mr-10 d-flex justify-content-center align-items-center w-130' on:click={minimizeTray}>
+    <button type='button' class='btn btn-primary mr-10 d-flex justify-content-center align-items-center w-130' onclick={minimizeTray}>
       <Minimize2 size='1.7rem' />
       <span class='ml-10 mr-5'>Minimize</span>
     </button>
-    <button type='button' class='btn btn-danger d-flex justify-content-center align-items-center w-130' on:click={exitApp}>
+    <button type='button' class='btn btn-danger d-flex justify-content-center align-items-center w-130' onclick={exitApp}>
       <SquareX size='1.7rem' />
       <span class='ml-10 mr-5'>Exit</span>
     </button>

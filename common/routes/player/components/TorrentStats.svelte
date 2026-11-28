@@ -1,13 +1,12 @@
 <script>
-  import { Users, ArrowDown, ArrowUp } from 'lucide-svelte'
+  import { Users, ArrowDown, ArrowUp } from '@/modules/lib/icons.js'
   import { fastPrettyBytes } from '@/modules/util.js'
   import { currentStats } from '@/modules/torrent.js'
 
-  export let visible = true
+  /** @type {{ visible?: boolean }} */
+  const { visible = true } = $props()
 
-  const torrent = {}
-
-  $: updateStats($currentStats)
+  const torrent = $state({})
 
   /**
    * Updates the displayed peer count and transfer speeds.
@@ -19,6 +18,7 @@
     torrent.up = detail.uploadSpeed || 0
     torrent.down = detail.downloadSpeed || 0
   }
+  $effect(() => updateStats($currentStats))
 </script>
 
 {#if visible}

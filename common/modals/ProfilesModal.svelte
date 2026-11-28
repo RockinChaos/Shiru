@@ -1,13 +1,13 @@
-<script context='module'>
+<script module>
   import { createListener, generateRandomString, getAvatar } from '@/modules/util.js'
   import { writable } from 'simple-store-svelte'
   import { swapProfiles, alToken, malToken, profiles, sync, getProfileKey } from '@/modules/settings.js'
   import { clientID } from '@/modules/providers/myanimelist/myanimelist.js'
-  import { click } from '@/modules/lib/click.js'
+  import { click, blockPointerEvents } from '@/modules/lib/click.js'
   import { toast } from '@/modules/lib/toast.js'
   import SoftModal from '@/components/modals/SoftModal.svelte'
   import SmartImage from '@/components/visual/SmartImage.svelte'
-  import { ClockAlert, LogOut, Plus, X } from 'lucide-svelte'
+  import { ClockAlert, LogOut, Plus, X } from '@/modules/lib/icons.js'
   import { modal } from '@/modules/navigation.js'
   import { COMMON } from '@/modules/bridge.js'
 
@@ -39,6 +39,7 @@
   }
 
   function toggleSync(profile) {
+    navigator.vibrate(15)
     const profileID = getProfileKey(profile)
     if (sync.value.includes(profileID)) sync.value = sync.value.filter(id => id !== profileID)
     else sync.value = sync.value.concat(profileID)
@@ -84,7 +85,7 @@
   }
 </script>
 
-<SoftModal class='w-auto mw-350 profile-safe-height d-flex justify-content-center flex-column scrollbar-none bg-very-dark pt-0 pb-10 px-30 pb-md-wh-30 mx-20 rounded' bind:showModal={$modal[modal.PROFILE]} {close} id={modal.PROFILE}>
+<SoftModal class='w-auto mw-350 profile-safe-height d-flex justify-content-center flex-column scrollbar-none bg-very-dark pt-0 pb-10 px-30 pb-md-wh-30 mx-20 rounded' showModal={$modal[modal.PROFILE]} {close} id={modal.PROFILE}>
   <div class='d-flex flex-row'>
     {#if !$currentProfile && !$profiles.length}
       <h5 class='modal-title mt-20 mr-auto'>Log In</h5>
@@ -96,7 +97,7 @@
   <div class='d-flex flex-column align-items-center'>
     {#if $currentProfile}
       <SmartImage class='h-150 rounded-circle' images={[$currentProfile.viewer.data.Viewer['avatar']?.large, $currentProfile.viewer.data.Viewer['avatar']?.medium, $currentProfile.viewer.data.Viewer['picture'], `./${getAvatar($currentProfile.viewer.data.Viewer.id)}`]} title='Current Profile'/>
-      <img class='h-3 auth-icon rounded-circle' src={isAniProfile($currentProfile) ? './anilist_icon.png' : './myanimelist_icon.png'} alt={isAniProfile($currentProfile) ? 'Logged in with AniList' : 'Logged in with MyAnimeList'} title={isAniProfile($currentProfile) ? 'Logged in with AniList' : 'Logged in with MyAnimeList'}>
+      <img class='h-3 auth-icon rounded-circle' src={isAniProfile($currentProfile) ? 'anilist_icon.png' : 'myanimelist_icon.png'} alt={isAniProfile($currentProfile) ? 'Logged in with AniList' : 'Logged in with MyAnimeList'} title={isAniProfile($currentProfile) ? 'Logged in with AniList' : 'Logged in with MyAnimeList'}>
       <p class='font-size-18 font-weight-bold'>{$currentProfile.viewer.data.Viewer.name}</p>
     {/if}
   </div>
@@ -108,41 +109,41 @@
   <div class='d-flex flex-column align-items-start' style={`min-height: ${$profiles.length > 1 ? `10rem` : `0`}`}>
     <div class='d-flex flex-column align-items-center overflow-y-auto scrollbar-none px-10 my-3' style={`min-height: ${$profiles.length > 1 ? `10rem` : `0`}; margin-left: -1rem; margin-right: -1rem; width: calc(100% + 2rem)`}>
       {#each $profiles as profile (getProfileKey(profile))}
-        <button type='button' class='profile-item {profile.reauth ? `authenticate` : ``} box text-left pointer border-0 d-flex align-items-center justify-content-between position-relative flex-wrap z-1' data-toggle='tooltip' data-placement='top' data-title='Switch to Profile: {profile.viewer.data.Viewer.name}' class:not-reactive={!$reactive} use:click={() => switchProfile(profile)}>
-          <div class='d-flex align-items-center flex-wrap'>
+        <div class='profile-item {profile.reauth ? `authenticate` : ``} box text-left pointer border-0 d-flex align-items-center justify-content-between position-relative flex-wrap z-1' data-toggle='tooltip' data-placement='top' data-title='Switch to Profile: {profile.viewer.data.Viewer.name}' class:not-reactive={!$reactive}>
+          <button type='button' class='d-flex align-items-center flex-wrap flex-grow-1 align-self-stretch text-left pointer bg-transparent border-0' use:click={() => switchProfile(profile)}>
             <SmartImage class='h-50 w-50 ml-10 mt-5 mb-5 mr-10 rounded-circle bg-transparent' images={[profile.viewer.data.Viewer.avatar?.large, profile.viewer.data.Viewer.avatar?.medium, profile.viewer.data.Viewer.picture, `./${getAvatar(profile.viewer.data.Viewer.id)}`]}/>
-            <img class='ml-5 auth-icon rounded-circle' src={isAniProfile(profile) ? './anilist_icon.png' : './myanimelist_icon.png'} alt={isAniProfile(profile) ? 'Logged in with AniList' : 'Logged in with MyAnimeList'} title={isAniProfile(profile) ? 'Logged in with AniList' : 'Logged in with MyAnimeList'}>
+            <img class='ml-5 auth-icon rounded-circle' src={isAniProfile(profile) ? 'anilist_icon.png' : 'myanimelist_icon.png'} alt={isAniProfile(profile) ? 'Logged in with AniList' : 'Logged in with MyAnimeList'} title={isAniProfile(profile) ? 'Logged in with AniList' : 'Logged in with MyAnimeList'}>
             <p class='text-wrap'>{profile.viewer.data.Viewer.name}</p>
-          </div>
+          </button>
           <div class='controls d-flex align-items-center flex-wrap ml-10'>
-            <button type='button' tabindex='-1' class='position-absolute profile-safe-area top-0 right-0 h-full w-100 bg-transparent border-0 shadow-none not-reactive' use:click={() => {}}/>
+            <div aria-hidden='true' class='position-absolute profile-safe-area top-0 right-0 h-full w-100 bg-transparent border-0 shadow-none not-reactive' use:blockPointerEvents></div>
             {#if !profile.reauth}
-              <button type='button' class='custom-switch fit-content bg-transparent border-0 z-1' data-toggle='tooltip' data-placement='left' data-title='Sync List Entries' use:click|stopPropagation>
-                <input type='checkbox' id='sync-{getProfileKey(profile)}' checked={$sync.includes(getProfileKey(profile))} use:click={() => toggleSync(profile)} />
+              <div class='custom-switch fit-content bg-transparent border-0 z-1' data-toggle='tooltip' data-placement='left' data-title='Sync List Entries'>
+                <input type='checkbox' id='sync-{getProfileKey(profile)}' aria-label='Sync list entries' checked={$sync.includes(getProfileKey(profile))} onchange={() => toggleSync(profile)} />
                 <label for='sync-{getProfileKey(profile)}'><br/></label>
-              </button>
+              </div>
             {:else}
-              <button type='button' class='button {profile.reauth ? `pa-button` : `p-button`} pt-5 pb-5 pl-5 pr-5 mr-15 bg-transparent border-0 d-flex align-items-center justify-content-center z-1' data-toggle='tooltip' data-placement='left' data-title='Authenticate' use:click|stopPropagation={() => reauth(profile)}>
+              <button type='button' class='button {profile.reauth ? `pa-button` : `p-button`} pt-5 pb-5 pl-5 pr-5 mr-15 bg-transparent border-0 d-flex align-items-center justify-content-center z-1' data-toggle='tooltip' data-placement='left' data-title='Authenticate' use:click={() => reauth(profile)}>
                 <ClockAlert size='2.2rem' />
               </button>
             {/if}
-            <button type='button' class='button {profile.reauth ? `pa-button` : `p-button`} pt-5 pb-5 pl-5 pr-5 bg-transparent border-0 rounded d-flex align-items-center justify-content-center z-1' data-toggle='tooltip' data-placement='left' data-title='Logout' use:click|stopPropagation={() => dropProfile(profile)}>
+            <button type='button' class='button {profile.reauth ? `pa-button` : `p-button`} pt-5 pb-5 pl-5 pr-5 bg-transparent border-0 rounded d-flex align-items-center justify-content-center z-1' data-toggle='tooltip' data-placement='left' data-title='Logout' use:click={() => dropProfile(profile)}>
               <LogOut size='2.2rem' />
             </button>
           </div>
-        </button>
+        </div>
       {/each}
     </div>
     {#if ($modal[modal.PROFILE]?.data || (!$currentProfile && !$profiles.length)) && $profiles.length < 5}
       <div class='box border-0 info d-flex flex-column {$currentProfile || $profiles.length ? `align-items-center` : `bg-transparent pointer`}' class:rounded-top-30={!$profiles.length}>
         <div class='mb-10 d-flex justify-content-center flex-row' class:mt-10={$currentProfile || $profiles.length}>
           <button class='btn anilist w-150 d-flex align-items-center justify-content-center' type='button' use:click={confirmAnilist}>
-            <img class='al-logo rounded pointer-events-none z-10' src='./anilist_logo.png' alt='logo' />
+            <img class='al-logo rounded pointer-events-none z-10' src='anilist_logo.png' alt='logo' />
           </button>
         </div>
         <div class='mb-10 d-flex justify-content-center flex-row'>
           <button class='btn myanimelist w-150 d-flex align-items-center justify-content-center' type='button' use:click={confirmMAL}>
-            <img class='mal-logo rounded pointer-events-none' src='./myanimelist_logo.png' alt='logo' />
+            <img class='mal-logo rounded pointer-events-none' src='myanimelist_logo.png' alt='logo' />
           </button>
         </div>
       </div>

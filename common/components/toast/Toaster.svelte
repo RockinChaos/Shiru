@@ -7,44 +7,30 @@
   import { page, modal } from '@/modules/navigation.js'
   import { fade } from 'svelte/transition'
 
-  /** @type {'top-left'|'top-center'|'top-right'|'bottom-left'|'bottom-center'|'bottom-right'} */
-  export let position = 'top-right'
-  /** @type {number} */
-  export let max = 3
-  /** @type {number} */
-  export let gap = 10
-  /** @type {number} */
-  export let peek = 12
-  /** @type {boolean} */
-  export let hidden = false
+  /** @type {{
+   *   position?: 'top-left'|'top-center'|'top-right'|'bottom-left'|'bottom-center'|'bottom-right',
+   *   max?: number,
+   *   gap?: number,
+   *   peek?: number,
+   *   hidden?: boolean
+   * } & { [key: string]: any }} */
+  const {
+    position = 'top-right',
+    max = 3,
+    gap = 10,
+    peek = 12,
+    hidden = false,
+    ...rest
+  } = $props()
 
   /** @type {Record<string, number>} */
-  const heightsById = {}
+  const heightsById = $state({})
   /** @type {HTMLDivElement} */
-  let toasterEl
+  let toasterEl = $state()
   /** @type {boolean} */
-  let expanded = false
+  let expanded = $state(false)
   /** @type {string[]} */
   let stackPausedIds = []
-
-  /** Whether this toaster is anchored to the top of the screen */
-  $: fromTop = position.startsWith('top')
-  /** Direction multiplier for vertical offsets: toasts stack downward from the top, or upward from the bottom */
-  $: signY = fromTop ? 1 : -1
-  /** Toasts belonging to this toaster's position, respecting the hidden/force visibility rule and the current Toast Levels setting */
-  $: filtered = $toasts.filter(toast => toast.position === position && (!hidden || toast.force) && (!toast.respectLevel || allowedByLevel(toast.type, $settings.toasts)))
-  /** The most recent toasts, capped at max */
-  $: activeVisible = filtered.slice(-max)
-  /** Ids of the currently visible toasts, used to pause/resume their auto-dismiss timers */
-  $: visibleIds = activeVisible.map(toast => toast.id)
-  /** Visible toasts in render order, frontmost (newest) first */
-  $: stackOrder = [...activeVisible].reverse()
-  /** Tracks stack-owned pauses so hidden toasts resume and updates do not interrupt drag pauses */
-  $: syncTimers(visibleIds, expanded)
-  /** Cumulative pixel offset of each toast in stackOrder when the stack is expanded */
-  $: expandedOffsets = getExpandedOffsets(stackOrder, heightsById, gap)
-  /** Total height of the expanded stack, used to size the toaster container */
-  $: expandedHeight = stackOrder.length ? expandedOffsets[expandedOffsets.length - 1] + (heightsById[stackOrder[stackOrder.length - 1]?.id] ?? 0) : 0
 
   /**
    * Resumes toasts leaving the expanded stack without interrupting timers paused by dragging.
@@ -96,12 +82,30 @@
   function handleWindowClick(event) {
     if (expanded && toasterEl && !toasterEl.contains(/** @type {Node} */ (event.target))) expanded = false
   }
+  /** Whether this toaster is anchored to the top of the screen */
+  const fromTop = $derived(position.startsWith('top'))
+  /** Direction multiplier for vertical offsets: toasts stack downward from the top, or upward from the bottom */
+  const signY = $derived(fromTop ? 1 : -1)
+  /** Toasts belonging to this toaster's position, respecting the hidden/force visibility rule and the current Toast Levels setting */
+  const filtered = $derived($toasts.filter(toast => toast.position === position && (!hidden || toast.force) && (!toast.respectLevel || allowedByLevel(toast.type, $settings.toasts))))
+  /** The most recent toasts, capped at max */
+  const activeVisible = $derived(filtered.slice(-max))
+  /** Ids of the currently visible toasts, used to pause/resume their auto-dismiss timers */
+  const visibleIds = $derived(activeVisible.map(toast => toast.id))
+  /** Visible toasts in render order, frontmost (newest) first */
+  const stackOrder = $derived([...activeVisible].reverse())
+  /** Tracks stack-owned pauses so hidden toasts resume and updates do not interrupt drag pauses */
+  $effect(() => syncTimers(visibleIds, expanded))
+  /** Cumulative pixel offset of each toast in stackOrder when the stack is expanded */
+  const expandedOffsets = $derived(getExpandedOffsets(stackOrder, heightsById, gap))
+  /** Total height of the expanded stack, used to size the toaster container */
+  const expandedHeight = $derived(stackOrder.length ? expandedOffsets[expandedOffsets.length - 1] + (heightsById[stackOrder[stackOrder.length - 1]?.id] ?? 0) : 0)
 </script>
 
-<svelte:window on:click={handleWindowClick} />
+<svelte:window onclick={handleWindowClick} />
 
 <div
-    class='toaster position-fixed z-105 wm-420 {$$restProps.class}'
+    class='toaster position-fixed z-105 wm-420 {rest.class}'
     class:expanded
     style='height: {expandedHeight}px'
     bind:this={toasterEl}
@@ -116,10 +120,10 @@
     style:--miniplayer-left={(position.endsWith('left') && ($miniplayerPos.trim() === position.replace('-', ' '))) ? '3rem' : '0rem'}
     style:--miniplayer-right={(position.endsWith('right') && ($miniplayerPos.trim() === position.replace('-', ' '))) ? '3rem' : '0rem'}
     style:--seekbar-height={$page === page.PLAYER && (!$modal || !modal.length) ? '7rem' : '0rem'}
-    on:mouseenter={() => (expanded = true)}
-    on:mouseleave={() => (expanded = false)}
-    on:focusin={() => (expanded = true)}
-    on:focusout={() => (expanded = false)}
+    onmouseenter={() => (expanded = true)}
+    onmouseleave={() => (expanded = false)}
+    onfocusin={() => (expanded = true)}
+    onfocusout={() => (expanded = false)}
     role='group'>
   {#each stackOrder as data, index (data.id)}
     <div

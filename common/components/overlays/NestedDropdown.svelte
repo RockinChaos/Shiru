@@ -1,8 +1,8 @@
 <script>
-  import { onDestroy } from 'svelte'
+  import { untrack, onDestroy } from 'svelte'
   import { click } from '@/modules/lib/click.js'
   import { fadeIn, fadeOut, baseFontSize } from '@/modules/util.js'
-  import { ChevronLeft, ChevronRight } from 'lucide-svelte'
+  import { ChevronLeft, ChevronRight } from '@/modules/lib/icons.js'
 
   /**
    * @typedef {Object} DropdownItem
@@ -24,51 +24,56 @@
    * @property {'separator'} [type] Renders a horizontal rule
    */
 
-  /** @type {DropdownItem[]} */
-  export let items = []
-  /** Optional label shown in the root panel header. */
-  export let title = ''
-  /** @type {'auto'|'top'|'bottom'|'left'|'right'} */
-  export let direction = 'auto'
-  /** @type number */
-  export let panelWidth = 36
-  /** @type number */
-  export let panelHeight = 42
-  /** @type number */
-  export let panelWidthPadding = 3
-  /** @type number */
-  export let panelHeightPadding = 3
-  /** @type string */
-  export let panelColor = 'var(--dm-dropdown-menu-bg-color)'
-  /** @type {HTMLElement|null} Optional element to constrain the panels size and clamp positioning within */
-  export let containerEl = null
-  /** @type {boolean} */
-  export let alignStart = false
-  /** @type boolean */
-  export let isOpen = false
+  /** @type {{
+   *   items?: DropdownItem[],
+   *   title?: string,
+   *   direction?: 'auto'|'top'|'bottom'|'left'|'right',
+   *   panelWidth?: number,
+   *   panelHeight?: number,
+   *   panelWidthPadding?: number,
+   *   panelHeightPadding?: number,
+   *   panelColor?: string,
+   *   containerEl?: HTMLElement|null,
+   *   alignStart?: boolean,
+   *   isOpen?: boolean,
+   *   children?: import('svelte').Snippet<[{ isOpen: boolean, toggle: () => void }]>
+   * } & { [key: string]: any }} */
+  let {
+    items = [],
+    title = '', // Optional label shown in the root panel header.
+    direction = 'auto',
+    panelWidth = 36,
+    panelHeight = 42,
+    panelWidthPadding = 3,
+    panelHeightPadding = 3,
+    panelColor = 'var(--dm-dropdown-menu-bg-color)',
+    containerEl = null, // Optional element to constrain the panels size and clamp positioning within
+    alignStart = false,
+    isOpen = $bindable(false),
+    children,
+    ...rest
+  } = $props()
 
   const CARET_GAP = .375
   const CARET_HEIGHT = 1
   const HEADER_HEIGHT = 6
   const ANIMATION_MS = 200
 
-  let isSliding = false
-  let stack = []
-  let depth = 0
-  let panelEl
-  let trackEl
-  let triggerWrapEl
-  let listHeight = 0
-  let headerHeight = 0
-  let renderPanelHeight = panelHeight
-  let renderPanelWidth = panelWidth
-  let panelStyle = ''
-  let caretStyle = ''
-  let caretTop = false
-  let caretLeft = false
-  let caretVertical = true
-
-  $: syncStack(isOpen, items)
+  let isSliding = $state(false)
+  let stack = $state.raw([])
+  let depth = $state(0)
+  let panelEl = $state()
+  let trackEl = $state()
+  let triggerWrapEl = $state()
+  let listHeight = $state(0)
+  let headerHeight = $state(0)
+  let renderPanelHeight = $state(untrack(() => panelHeight))
+  let renderPanelWidth = $state(untrack(() => panelWidth))
+  let panelStyle = $state('')
+  let caretStyle = $state('')
+  let caretTop = $state(false)
+  let caretLeft = $state(false)
+  let caretVertical = $state(true)
 
   /**
    * Rebuilds the navigation stack from the updated items prop, re-deriving each
@@ -398,10 +403,15 @@
   }
 
   onDestroy(close)
+  $effect(() => {
+    const open = isOpen
+    const entries = items
+    untrack(() => syncStack(open, entries))
+  })
 </script>
 
 <button type='button' bind:this={triggerWrapEl} class='nd-trigger-wrap d-inline-flex align-items-center bg-transparent border-0 p-0 pointer h-full' use:click={toggle}>
-  <slot {isOpen} {toggle} />
+  {@render children?.({ isOpen, toggle })}
 </button>
 
 {#if isOpen}
@@ -411,13 +421,17 @@
       style={panelStyle}
       style:--panel-color={panelColor}
       role='dialog'
+      tabindex='-1'
       aria-modal='true'
       title={stack[depth]?.label ?? title}
       aria-label={stack[depth]?.label ?? title}
       in:fadeIn={{ startScale: .95, duration: 150 }}
       out:fadeOut={{ endScale: 1, duration: 120 }}
-      use:click|stopPropagation
-      on:contextmenu|stopPropagation>
+      use:click
+      oncontextmenu={event => {
+        event.stopPropagation()
+        rest.oncontextmenu?.(event)
+      }}>
     <div
         class='nd-caret position-absolute w-0 h-0 pointer-events-none'
         class:nd-caret-top={caretVertical && !caretTop}
@@ -426,8 +440,8 @@
         class:nd-caret-right={!caretVertical && caretLeft}
         style={caretStyle}
         aria-hidden='true'
-    />
-    <div class='nd-card w-full rounded-5 overflow-hidden mw-0 {$$restProps.class}'>
+></div>
+    <div class='nd-card w-full rounded-5 overflow-hidden mw-0 {rest.class}'>
       <div class='nd-header d-flex align-items-center overflow-hidden flex-shrink-0 mw-0 pr-20 pl-10' style='height: {headerHeight}rem; opacity: {headerHeight / HEADER_HEIGHT};'>
         {#if depth !== 0}
           <button type='button' class='nd-back d-flex align-items-center justify-content-center border-0 rounded-circle bg-transparent pointer flex-shrink-0 p-0' use:click={drillBack} title='Back' aria-label='Back' style='transform: scale({headerHeight / HEADER_HEIGHT});'>
@@ -436,7 +450,7 @@
         {/if}
         <span class='nd-title font-size-18 font-weight-medium text-dropdown text-truncate flex-1 mw-0 ml-10' style='transform: scaleY({headerHeight / HEADER_HEIGHT}); transform-origin: center center;'>{stack[depth]?.label ?? title}</span>
       </div>
-      <div class='nd-rule flex-shrink-0' style='opacity: {headerHeight / HEADER_HEIGHT};' />
+      <div class='nd-rule flex-shrink-0' style='opacity: {headerHeight / HEADER_HEIGHT};'></div>
       <div class='nd-port overflow-hidden mw-0' style='height: {listHeight > renderPanelHeight ? renderPanelHeight : listHeight}rem;'>
         <div bind:this={trackEl} class='nd-track d-flex align-items-start will-transform' style='width: {stack.length * renderPanelWidth}rem;'>
           {#each stack as panel, panelIndex (panelIndex)}
@@ -444,13 +458,13 @@
               <ul role='menu' class='nd-list overflow-y-auto overflow-x-hidden mw-0 py-5 m-0' class:sliding={isSliding}>
                 {#each filterItems(panel.items) as item, itemIndex (item.type === 'separator' ? `separator-${itemIndex}` : `${item.label ?? 'item'}-${itemIndex}`)}
                   {#if item.type === 'separator'}
-                    <li class='nd-separator my-5 mx-0' role='separator' />
+                    <li class='nd-separator my-5 mx-0' role='separator'></li>
                   {:else if item.type === 'input'}
                     <li class='nd-item nd-item-input d-flex align-items-center justify-content-between pointer gap-10 mw-0 px-20 my-5' title={item.label} aria-label={item.label} role='menuitem' tabindex={panelIndex !== depth || item.disabled ? -1 : 0}>
                       <span class='nd-item-left d-flex flex-1 align-items-center mw-0 {item.labelCSS ? item.labelCSS : ``}'>
                         {#if item.icon}
                           <span class='nd-icon d-flex align-items-center justify-content-center flex-shrink-0 w-20 h-20' aria-hidden='true'>
-                            <svelte:component this={item.icon} size='2rem' strokeWidth='2' />
+                            <item.icon size='2rem' strokeWidth='2' />
                           </span>
                         {/if}
                         <span class='nd-label font-size-17 text-truncate mw-0' class:ml-10={!item.icon}>{item.label}</span>
@@ -463,8 +477,9 @@
                       step={item.step}
                       value={item.value}
                       style='width: {(String(item.value ?? '').length || 1) * 1.2 + 1.6}rem'
-                      use:click|stopPropagation
-                      on:input|stopPropagation={(/** @type {InputEvent & { currentTarget: HTMLInputElement }} */ event) => {
+                      use:click
+                      oninput={(/** @type {InputEvent & { currentTarget: HTMLInputElement }} */ event) => {
+                        event.stopPropagation()
                         if (item.inputmode === 'numeric' || item.inputmode === 'decimal') {
                           const raw = event.currentTarget.value
                           if (raw.endsWith('-') && raw.length > 1) event.currentTarget.value = String(-parseFloat(raw))
@@ -487,11 +502,11 @@
                     />
                     </li>
                   {:else}
-                    <li class='nd-item d-flex align-items-center justify-content-between pointer gap-10 mw-0 px-20 my-5 ' class:disabled={item.disabled} title={item.label} aria-label={item.label} role='menuitem' tabindex={panelIndex !== depth || item.disabled ? -1 : 0} use:click={() => pick(item)} on:keydown={(/** @type {KeyboardEvent} */ event) => onKey(event, item)}>
+                    <li class='nd-item d-flex align-items-center justify-content-between pointer gap-10 mw-0 px-20 my-5 ' class:disabled={item.disabled} title={item.label} aria-label={item.label} role='menuitem' tabindex={panelIndex !== depth || item.disabled ? -1 : 0} use:click={() => pick(item)} onkeydown={(/** @type {KeyboardEvent} */ event) => onKey(event, item)}>
                       <span class='nd-item-left d-flex flex-1 align-items-center mw-0 {item.labelCSS ? item.labelCSS : ``}'>
                         {#if item.icon}
                           <span class='nd-icon d-flex align-items-center justify-content-center flex-shrink-0 w-20 h-20' aria-hidden='true'>
-                              <svelte:component this={item.icon} size='2rem' strokeWidth='2' />
+                              <item.icon size='2rem' strokeWidth='2' />
                           </span>
                         {/if}
                         <span class='nd-label font-size-17 text-dropdown text-truncate mw-0'>{item.label}</span>

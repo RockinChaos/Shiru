@@ -37,7 +37,7 @@
   <div class='d-flex flex-column h-full w-full mt-15'>
     {#each manager.sections as section, i (i)}
       {#if !section.hide}
-        <HomeSection bind:opts={section} index={i} lastEpisode={isPreviousRSS(i)}/>
+        <HomeSection opts={section} index={i} lastEpisode={isPreviousRSS(i)}/>
       {/if}
     {/each}
   </div>

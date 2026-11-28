@@ -1,10 +1,12 @@
-<script context='module'>
+<script module>
   export const TABS = {}
 </script>
 
 <script>
   import { setContext, onDestroy } from 'svelte'
   import { writable } from 'simple-store-svelte'
+  /** @type {{ children?: import('svelte').Snippet }} */
+  const { children } = $props()
 
   const tabs = []
   const panels = []
@@ -45,4 +47,4 @@
   })
 </script>
 
-<slot />
+{@render children?.()}

@@ -5,40 +5,53 @@
   import { settings } from '@/modules/settings.js'
   import { onMount } from 'svelte'
 
-  /** @type {string} */
-  export let css = ''
-  /** @type {string} */
-  export let text = ''
-  /** @type {string | null} */
-  export let page = null
-  /** @type {string | null} */
-  export let modal = null
-  /** @type {boolean} */
-  export let drawer = false
-  /** @type {boolean} */
-  export let sidebar = false
-  /** @type {boolean} */
-  export let center = sidebar
-  /** @type {() => void} */
-  export let click = () => {}
-  /** @type {() => void} */
-  export let altClick = () => {}
+  /** @type {{
+   *   css?: string,
+   *   text?: string,
+   *   page?: string | null,
+   *   modal?: string | null,
+   *   drawer?: boolean,
+   *   sidebar?: boolean,
+   *   center?: boolean,
+   *   click?: () => void,
+   *   altClick?: () => void,
+   *   children?: import('svelte').Snippet<[{ active: boolean, hovering: boolean }]>
+   * } & { [key: string]: any }} */
+  const {
+    css = '',
+    text = '',
+    page = null,
+    modal = null,
+    drawer = false,
+    sidebar = false,
+    center = sidebar,
+    click = () => {},
+    altClick = () => {},
+    children,
+    ...rest
+  } = $props()
 
   /** @type {boolean} */
-  let hovering = false
+  let hovering = $state(false)
   /** @type {boolean} */
-  let useHover = false
+  let useHover = $state(false)
 
   /** @type {boolean} */
-  $: expandableSidebar = sidebar && $settings.expandingSidebar
+  const expandableSidebar = $derived(sidebar && $settings.expandingSidebar)
   /** @type {boolean} */
-  $: active = (!modal ? ((!$_modal || !_modal.length) && $_page === page) : modal === _modal.focused && (modal !== _modal.ANIME_DETAILS || ($_modal[_modal.ANIME_DETAILS]?.data?.id === $nowPlaying?.media?.id))) || $$restProps.class?.match('active')
+  const active = $derived.by(() => {
+    if (rest.class?.includes('active')) return true
+    if (!modal) return (!$_modal || !_modal.length) && $_page === page
+    const openModal = $_modal?.[modal]
+    if (!openModal || modal !== _modal.focused) return false
+    return modal !== _modal.ANIME_DETAILS || openModal.data?.id === $nowPlaying?.media?.id
+  })
 
   onMount(() => (useHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches))
 </script>
 
 <div
-    class='{$$restProps.class} d-flex flex-column align-items-center flex-shrink-0 navbar-button'
+    class='{rest.class} d-flex flex-column align-items-center flex-shrink-0 navbar-button'
     class:mx-auto={!drawer && !sidebar}
     class:w-full={drawer || expandableSidebar}
     class:sidebar-center={!drawer && sidebar && center}>
@@ -54,15 +67,18 @@
       class:pb-0={!drawer && $settings.showLabels && !expandableSidebar}
       class:w-full={drawer || (expandableSidebar && center)}
       title={text}
-      on:mouseenter={() => { if (useHover) hovering = true }}
-      on:mouseleave={() => { if (useHover) hovering = false }}
-      on:focus={(e) => { if (useHover && e.relatedTarget != null) hovering = true }}
-      on:blur={() => { hovering = false }}
-      on:pointerdown={() => { if (!useHover) hovering = false }}
+      onmouseenter={() => { if (useHover) hovering = true }}
+      onmouseleave={() => { if (useHover) hovering = false }}
+      onfocus={(e) => { if (useHover && e.relatedTarget != null) hovering = true }}
+      onblur={() => { hovering = false }}
+      onpointerdown={() => { if (!useHover) hovering = false }}
       use:_click={click}
-      on:contextmenu|preventDefault={altClick}>
+      oncontextmenu={event => {
+        event.preventDefault()
+        altClick(event)
+      }}>
     <span class='rounded d-flex {css}' class:inactive={!active}>
-      <slot {active} {hovering}/>
+      {@render children?.({ active, hovering })}
     </span>
     {#if text && ((drawer && $settings.showLabels) || expandableSidebar)}
       <span class='nav-link-text d-block font-size-14 text-nowrap text-right' class:ml-20={!drawer && expandableSidebar} class:active={active}>{text}</span>

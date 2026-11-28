@@ -1,4 +1,4 @@
-<script context='module'>
+<script module>
   import { isAuthorized, alToken } from '@/modules/settings.js'
   import SectionsManager from '@/modules/sections.js'
   import SearchPage from '@/routes/search/SearchPage.svelte'

@@ -11,22 +11,23 @@
   import { search, key } from '@/modules/sections.js'
   import { page, modal, playPage } from '@/modules/navigation.js'
 
-  export let statusTransition = false
+  /** @type {{ statusTransition?: boolean }} */
+  const { statusTransition = false } = $props()
 
-  let playbackPaused = true
-  let miniplayerShelved = false
+  let playbackPaused = $state(true)
+  let miniplayerShelved = $state(false)
 
-  $: visible = !$modal[modal.TORRENT_MENU] && !$modal[modal.NOTIFICATIONS] && !$modal[modal.PROFILE] && !$modal[modal.MINIMIZE_PROMPT] && !$modal[modal.TRAILER] && !$playPage && !$media?.display
-  $: miniplayer = ($media && (Object.keys($media).length > 0)) && (($page !== page.PLAYER && visible) || ($modal[modal.ANIME_DETAILS] && visible))
+  const visible = $derived(!$modal[modal.TORRENT_MENU] && !$modal[modal.NOTIFICATIONS] && !$modal[modal.PROFILE] && !$modal[modal.MINIMIZE_PROMPT] && !$modal[modal.TRAILER] && !$playPage && !$media?.display)
+  const miniplayer = $derived(($media && (Object.keys($media).length > 0)) && (($page !== page.PLAYER && visible) || ($modal[modal.ANIME_DETAILS] && visible)))
 </script>
 <div class='w-full h-full position-absolute overflow-hidden' class:invisible={!($media && (Object.keys($media).length > 0)) || ($playPage && $modal[modal.ANIME_DETAILS]) || (!visible && ($page !== page.PLAYER))}>
-  <Miniplayer active={miniplayer} bind:playbackPaused bind:shelved={miniplayerShelved} class='bg-dark-light rounded-10 {($page === page.PLAYER && !$modal[modal.ANIME_DETAILS]) ? `h-full` : ``}' >
-    <PlayerPage files={$processed} playableFiles={$processedFiles} {miniplayer} bind:paused={playbackPaused} bind:miniplayerShelved media={$media} />
+  <Miniplayer active={miniplayer} {playbackPaused} bind:shelved={miniplayerShelved} class='bg-dark-light rounded-10 {($page === page.PLAYER && !$modal[modal.ANIME_DETAILS]) ? `h-full` : ``}' >
+    <PlayerPage files={$processed} playableFiles={$processedFiles} {miniplayer} bind:paused={playbackPaused} {miniplayerShelved} media={$media} />
   </Miniplayer>
 </div>
 
 {#if $page === page.SETTINGS}
-  <SettingsPage bind:statusTransition/>
+  <SettingsPage {statusTransition}/>
 {:else if $page === page.HOME}
   <HomePage />
 {:else if $page === page.SEARCH}
@@ -36,5 +37,5 @@
 {:else if $page === page.WATCH_TOGETHER}
   <WatchTogetherPage />
 {:else if $page === page.TORRENT_MANAGER}
-  <TorrentPage bind:statusTransition />
+  <TorrentPage {statusTransition} />
 {/if}

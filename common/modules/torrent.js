@@ -10,7 +10,7 @@ import { SUPPORTS } from '@/modules/support.js'
 import { page } from '@/modules/navigation.js'
 import { writable } from 'simple-store-svelte'
 import { toast } from '@/modules/lib/toast.js'
-import { get } from 'svelte/store'
+import { derived, fromStore, get } from 'svelte/store'
 import Debug from 'debug'
 const debug = Debug('ui:torrent')
 
@@ -30,6 +30,10 @@ export const stagingTorrents = writable([])
 export const seedingTorrents = writable([])
 /** @type {import('simple-store-svelte').Writable<Torrent[]>} */
 export const completedTorrents = writable([])
+const torrentsByPriority = fromStore(derived(
+  [loadedTorrent, seedingTorrents, stagingTorrents, completedTorrents],
+  ([loaded, seeding, staging, completed]) => [loaded, ...seeding, ...staging, ...completed]
+))
 /** @type {import('simple-store-svelte').Writable<{ total: number, free: number }>} */
 export const diskSpace = writable({ total: 0, free: 0 })
 /** @type {import('simple-store-svelte').Writable<Partial<Torrent> & { fileProgress: number }> & { stop?: () => void }} */
@@ -186,7 +190,7 @@ function onCompleted(detail) {
  */
 export function findTorrents(mediaId, episode) {
   if (!mediaId) return []
-  return [loadedTorrent.value, ...seedingTorrents.value, ...stagingTorrents.value, ...completedTorrents.value].filter(torrent => {
+  return torrentsByPriority.current.filter(torrent => {
     if (!torrent?.infoHash) return false
     const files = Object.values(torrent.media?.files || {}).filter(file => file.anilist_id)
     return (files.length ? files : [torrent.media?.default]).some(file => {

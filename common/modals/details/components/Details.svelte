@@ -1,12 +1,14 @@
 <script>
-  import { Building2, Earth, Adult, FolderKanban, Languages, CalendarRange, MonitorPlay, Type } from 'lucide-svelte'
+  import { Building2, Earth, FolderKanban, Languages, CalendarRange, MonitorPlay, Type, Adult } from '@/modules/lib/icons.js'
   import { currentYear } from '@/modules/providers/anilist/anilist.js'
 
-  export let media = null
-  export let alt = null
+  /** @type {{ media?: any, alt?: any }} */
+  const { media = null, alt = null } = $props()
 
-  let scrollDetails
-  $: if (media && scrollDetails) scrollDetails.scrollLeft = 0
+  let scrollDetails = $state()
+  $effect(() => {
+    if (media && scrollDetails) scrollDetails.scrollLeft = 0
+  })
 
   const countryMap = {
     JP: 'Japan',
@@ -71,7 +73,7 @@
       {#if property}
         <div class='d-flex flex-row mx-10 py-5 justify-content-center'>
           {#if detail.custom !== 'icon'}
-            <svelte:component size='2rem' this={detail.icon} class='mr-10' />
+            <detail.icon size='2rem' class='mr-10' />
           {:else}
             <div class='mr-10 d-flex align-items-center text-nowrap font-size-12 font-weight-bold line-height-normal'>
               {detail.icon}
@@ -85,7 +87,7 @@
                 {property.toString().replace(/_/g, ' ').toLowerCase()}
               {/if}
             </div>
-            <div />
+            <div></div>
           </div>
         </div>
       {/if}

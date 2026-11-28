@@ -1,7 +1,7 @@
 <script>
-  export let title
+  const { title, ...rest } = $props()
 </script>
-<div class='w-full d-flex flex-row align-items-center pt-10 text-white {$$restProps.class}'>
+<div class='w-full d-flex flex-row align-items-center pt-10 text-white {rest.class}'>
   <hr class='w-full' />
   <div class='title position-absolute font-size-18 font-weight-semi-bold px-20'>{title}</div>
   <hr class='w-full' />

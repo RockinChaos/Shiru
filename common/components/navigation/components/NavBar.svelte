@@ -9,14 +9,19 @@
   import { COMMON } from '@/modules/bridge.js'
   import { onMount, onDestroy } from 'svelte'
 
-  /** @type {boolean} */
-  export let sidebar = false
-  /** @type {string[]} */
-  export let drawerItems = []
-  /** @type {boolean} */
-  export let drawerOpen = false
-  /** @type {() => void} */
-  export let closeDrawer = () => {}
+  /** @type {{
+   *   sidebar?: boolean,
+   *   drawerItems?: string[],
+   *   drawerOpen?: boolean,
+   *   closeDrawer?: () => void
+   * } & { [key: string]: any }} */
+  let {
+    sidebar = false,
+    drawerItems = $bindable([]),
+    drawerOpen = $bindable(false),
+    closeDrawer = () => {},
+    ...rest
+  } = $props()
 
   /**
    * Items that belong to the bottom group of the sidebar
@@ -32,16 +37,16 @@
   const PRIORITY = { [page.HOME]: 1, [page.SEARCH]: 2, [page.SCHEDULE]: 3, [modal.ANIME_DETAILS]: 4, [modal.NOTIFICATIONS]: 5, [page.TORRENT_MANAGER]: 6, [page.WATCH_TOGETHER]: 7, UPDATE_DOWNLOADING: 8, UPDATE_READY: 9, DONATE: 10, [modal.PROFILE]: 11, [page.SETTINGS]: 12 }
 
   /** @type {number} */
-  let navbarSize = 768
+  let navbarSize = $state(768)
   /** @type {number} */
-  let itemMinSize = 56
+  let itemMinSize = $state(56)
 
   /**
    * All nav items in display order
    *
    * @type {string[]}
    */
-  $: items = (() => {
+  const items = $derived.by(() => {
     const base = [
       page.HOME,
       page.SEARCH,
@@ -58,32 +63,37 @@
       ? [...($settings.donate ? ['DONATE'] : []), modal.NOTIFICATIONS, ...append, page.SETTINGS, modal.PROFILE]
       : [modal.NOTIFICATIONS, ...append, page.SETTINGS, modal.PROFILE, ...($settings.donate ? ['DONATE'] : [])]
     return [...base, ...tail]
-  })()
+  })
   /**
    * Items visible in the nav bar (not overflowed to drawer)
    *
    * @type {string[]}
    */
-  $: barItems = (() => {
+  const barItems = $derived.by(() => {
     const prioritized = [...items].sort((a, b) => PRIORITY[a] - PRIORITY[b])
     const pad = !sidebar ? 48 : 0
     let remaining = navbarSize - pad
     if (!prioritized.some(() => { remaining -= itemMinSize; return remaining < 0 })) return items
     remaining = navbarSize - pad - itemMinSize
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity
     const visible = new Set()
     for (const item of prioritized) {
       if (remaining >= itemMinSize) { visible.add(item); remaining -= itemMinSize }
       else break
     }
     return items.filter(item => visible.has(item))
-  })()
+  })
   /** @type {string | undefined} */
-  $: firstBottom = barItems.find(item => bottomGroup.includes(item))
+  const firstBottom = $derived(barItems.find(item => bottomGroup.includes(item)))
   /** @type {string[]} */
-  $: drawerItems = items.filter(item => !barItems.includes(item)).sort((a, b) => PRIORITY[b] - PRIORITY[a])
+  $effect(() => {
+    drawerItems = items.filter(item => !barItems.includes(item)).sort((a, b) => PRIORITY[b] - PRIORITY[a])
+  })
   /** @type {boolean} */
-  $: drawerActive = drawerOpen || drawerItems?.some(item => Object.values(page).includes(item) ? $page === item : $modal && item === modal.focused)
-  $: if (!drawerItems.length) closeDrawer()
+  const drawerActive = $derived(drawerOpen || drawerItems?.some(item => Object.values(page).includes(item) ? $page === item : $modal && item === modal.focused))
+  $effect(() => {
+    if (!drawerItems.length) closeDrawer()
+  })
 
   /**
    * Closes the drawer when clicking outside of it
@@ -120,20 +130,20 @@
   })
 </script>
 
-<div use:trackNavSize={sidebar && !$settings.expandingSidebar && $settings.showLabels !== undefined} class='nav-items h-full w-full overflow-hidden d-flex {$$restProps.class}'>
+<div use:trackNavSize={sidebar && !$settings.expandingSidebar && $settings.showLabels !== undefined} class='nav-items h-full w-full overflow-hidden d-flex {rest.class}'>
   {#each barItems as item (item)}
     {#if sidebar && item === firstBottom}
-      <div class='mt-md-h-auto' />
+      <div class='mt-md-h-auto'></div>
     {/if}
     <NavItem {item} {sidebar} size='var(--nav-button-size)' class={sidebar ? `my-sm-h-auto ${item === page.HOME ? 'mt-md-h-auto' : ''}` : ''} {closeDrawer} />
   {/each}
   {#if drawerItems.length}
     {#if sidebar && !firstBottom}
-      <div class='mt-md-h-auto' />
+      <div class='mt-md-h-auto'></div>
     {/if}
     <NavLink {sidebar} click={() => (drawerOpen = !drawerOpen)} text='More' class={`more-button ${drawerActive ? 'active' : ''} ${sidebar ? 'my-sm-h-auto' : ''}`}>
       <div class='more-icon d-flex flex-column align-items-center justify-content-center flex-shrink-0 m-5' class:open={drawerOpen} class:active={drawerActive}>
-        <span /><span /><span />
+        <span></span><span></span><span></span>
       </div>
     </NavLink>
   {/if}

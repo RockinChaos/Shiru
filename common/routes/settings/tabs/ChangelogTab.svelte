@@ -1,12 +1,12 @@
-<script context='module'>
+<script module>
   import Changelog, { changeLog } from '@/routes/settings/components/Changelog.svelte'
   import ChangelogSk from '@/components/skeletons/ChangelogSk.svelte'
 </script>
 <script>
-  export let version
+  const { version, ...rest } = $props()
 </script>
 
-<div class='select-text {$$restProps.class}'>
+<div class='select-text {rest.class}'>
   <div class='column px-20 px-sm-0'>
     <h4 class='mb-10 font-weight-bold'>Changelog</h4>
     <div class='font-size-18 text-muted'>New updates and improvements to Shiru.</div>

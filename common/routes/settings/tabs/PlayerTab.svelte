@@ -1,4 +1,6 @@
 <script>
+  import { on } from 'svelte/events'
+
   import ClampedNumber from '@/components/inputs/ClampedNumber.svelte'
   import SettingCard from '@/routes/settings/components/SettingCard.svelte'
   import { playPage } from '@/modules/navigation.js'
@@ -7,18 +9,18 @@
   import { COMMON } from '@/modules/bridge.js'
   import { writable } from 'simple-store-svelte'
   import { toast } from '@/modules/lib/toast.js'
-  import { Eraser } from 'lucide-svelte'
+  import { Eraser } from '@/modules/lib/icons.js'
   import { onMount } from 'svelte'
   import Debug from 'debug'
   const debug = Debug('ui:playerTab')
 
-  export let settings
+  let { settings = $bindable() } = $props()
 
   const supportsLocalFonts = 'queryLocalFonts' in self
   const fontFamilies = writable({})
   let foundFonts = null
   let fontsLoaded = false
-  let selectedFont = settings.font?.name ?? ''
+  let selectedFont = $state(settings.font?.name ?? '')
 
   async function loadFonts() {
     if (!supportsLocalFonts || fontsLoaded) return
@@ -116,7 +118,7 @@
 {#if supportsLocalFonts}
   <SettingCard title='Default Subtitle Font' description={"What font to use when the current loaded video doesn't provide or specify one." + '\n' + 'This uses fonts installed on your OS.'}>
     <div class='input-group w-400 mw-full'>
-      <select class='form-control bg-dark' style={settings.font?.name ? `font-family: 'lfa-${settings.font.name}'` : `font-family: Roboto`} bind:value={selectedFont} on:click|once={loadFonts} on:change={changeFont}>
+      <select class='form-control bg-dark' style={settings.font?.name ? `font-family: 'lfa-${settings.font.name}'` : `font-family: Roboto`} bind:value={selectedFont} {@attach node => on(node, 'click', loadFonts, { once: true })} onchange={changeFont}>
         <!-- Placeholder shown when no font is selected -->
         <optgroup label='Default' style='font-family: Roboto'>
           <option value='' style='font-family: Roboto'>Roboto Medium</option>
@@ -146,7 +148,7 @@
   </SettingCard>
   <SettingCard title='Find Missing Subtitle Fonts' description="Automatically finds and loads fonts that are missing from a video's subtitles.">
     <div class='custom-switch fit-content'>
-      <input type='checkbox' id='player-missingFont' bind:checked={settings.missingFont} on:change={() => { if (!settings.missingFont) removeFont() }} />
+      <input type='checkbox' id='player-missingFont' bind:checked={settings.missingFont} onchange={() => { if (!settings.missingFont) removeFont() }} />
       <label for='player-missingFont'>{settings.missingFont ? 'On' : 'Off'}</label>
     </div>
   </SettingCard>

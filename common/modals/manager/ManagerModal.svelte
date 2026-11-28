@@ -1,6 +1,6 @@
-<script context='module'>
+<script module>
   import { click } from '@/modules/lib/click.js'
-  import { Search, X } from 'lucide-svelte'
+  import { Search, X } from '@/modules/lib/icons.js'
   import { modal } from '@/modules/navigation.js'
   import SoftModal from '@/components/modals/SoftModal.svelte'
   import EditorModal from '@/modals/manager/EditorModal.svelte'
@@ -10,18 +10,16 @@
   import { matchKeys, matchPhrase } from '@/modules/util.js'
   import { cache } from '@/modules/cache.js'
 
-  export let playFile
-  export let playing
-  export let files
+  let { playFile, playing = $bindable(), files = $bindable() } = $props()
 
-  let container
-  let searchText = ''
+  let container = $state()
+  let searchText = $state('')
   function filterResults(files, searchText) {
     if (!searchText?.length) return files
     return files.filter(({ name, media }) => matchPhrase(searchText, name, 0.4, false, true) || (media?.media?.id && matchKeys(cache.getMedia(media?.media?.id), searchText, ['title.userPreferred', 'title.english', 'title.romaji', 'title.native', 'synonyms'], 0.4))) || []
   }
 
-  let fileEdit
+  let editor = $state()
   window.addEventListener('fileEdit', (event) => {
     if (!event.detail?.manager) return
     modal.open(modal.FILE_MANAGER)
@@ -32,7 +30,7 @@
   }
 </script>
 
-<SoftModal class='fluid-min-width mh-full d-flex flex-column rounded bg-very-dark pt-0 px-5 px-md-20 scrollbar-none' innerCss='pt-safe-area' bind:showModal={$modal[modal.FILE_MANAGER]} {close} id={modal.FILE_MANAGER}>
+<SoftModal class='fluid-min-width mh-full d-flex flex-column rounded bg-very-dark pt-0 px-5 px-md-20 scrollbar-none' innerCss='pt-safe-area' showModal={$modal[modal.FILE_MANAGER]} {close} id={modal.FILE_MANAGER}>
   <div class='d-flex mt-10 mb-10'>
     <div class='mb-0 mr-5 ml-20'>
       <h3 class='mb-0 font-weight-bold text-white title font-size-24'>File Manager</h3>
@@ -40,7 +38,7 @@
     </div>
     <button type='button' class='btn btn-square ml-auto d-flex align-items-center justify-content-center rounded-2 flex-shrink-0 mt-10 mr-10' use:click={close}><X size='1.7rem' strokeWidth='3'/></button>
   </div>
-  <FileCard {playFile} bind:file={playing} bind:files playing={true} bind:fileEdit class='mr-30'/>
+  <FileCard {playFile} bind:file={playing} {files} playing={true} fileEdit={editor?.fileEdit} class='mr-30'/>
   <div class='input-group mt-10 long-input' class:d-none={files?.length < 2}>
     <Search size='2.6rem' strokeWidth='2.5' class='position-absolute z-10 text-dark-light h-full pl-10 ml-20 pointer-events-none' />
     <input
@@ -49,15 +47,15 @@
         autocomplete='off'
         spellcheck='false'
         data-option='search'
-        placeholder='Filter by file name or series title' bind:value={searchText} on:input={() => { container.scrollTo({ top: 0 }); }} />
+        placeholder='Filter by file name or series title' bind:value={searchText} oninput={() => { container.scrollTo({ top: 0 }); }} />
   </div>
   <div bind:this={container} class='overflow-y-auto mt-10 pb-20'>
     {#each filterResults(files?.filter((file) => file !== playing), searchText) as file, index (index)}
-      <FileCard {playFile} bind:file bind:files bind:fileEdit class='{index === 0 ? `mt-15` : ``}'/>
+      <FileCard {playFile} {file} {files} fileEdit={editor?.fileEdit} class={index === 0 ? `mt-15` : ``}/>
     {/each}
   </div>
 </SoftModal>
-<EditorModal bind:fileEdit />
+<EditorModal bind:this={editor} />
 
 <style>
   .long-input {

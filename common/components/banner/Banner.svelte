@@ -3,7 +3,7 @@
   import BannerSk from '@/components/skeletons/BannerSk.svelte'
   import ErrorCard from '@/components/cards/ErrorCard.svelte'
   import { settings } from '@/modules/settings.js'
-  export let data
+  const { data } = $props()
 
   function shuffle (media) {
     const array = media.filter(media => media.bannerImage || media.trailer?.id || (settings.value.adult === 'hentai' && settings.value.hentaiBanner && media.coverImage?.extraLarge)) // filter entries that shouldn't be considered first.
@@ -21,14 +21,19 @@
   }
 </script>
 
-<div class='w-full h-400 position-relative'>
-  {#await data}
+{#await data}
+  <div class='w-full h-400 position-relative'>
     <BannerSk />
-  {:then res}
-    {#if !res.errors}
-      <FullBanner mediaList={shuffleAndFilter(res?.data?.Page?.media?.filter(media => media))} />
-    {:else}
-      <ErrorCard promise={res} />
-    {/if}
-  {/await}
-</div>
+  </div>
+{:then res}
+  {const mediaList = $derived(res?.errors ? [] : shuffleAndFilter(res?.data?.Page?.media?.filter(Boolean) ?? []))}
+  {#if mediaList.length || res?.errors}
+    <div class='w-full h-400 position-relative'>
+      {#if res?.errors}
+        <ErrorCard promise={res} />
+      {:else}
+        <FullBanner {mediaList} />
+      {/if}
+    </div>
+  {/if}
+{/await}

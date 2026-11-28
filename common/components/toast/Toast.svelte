@@ -1,27 +1,33 @@
 <script>
   import { toast } from '@/modules/lib/toast.js'
-  import { Loader2, X } from 'lucide-svelte'
+  import { Loader2, X } from '@/modules/lib/icons.js'
 
-  /** @type {import('@/modules/lib/toast.js').ToastData} */
-  export let data
-  /** @type {boolean} */
-  export let isFront = false
-  /** @type {boolean} */
-  export let expanded = false
-  /** @type {() => void} */
-  export let onTap = () => {}
+  /** @type {{
+   *   data: import('@/modules/lib/toast.js').ToastData,
+   *   isFront?: boolean,
+   *   expanded?: boolean,
+   *   onTap?: () => void
+   * }} */
+  const {
+    data,
+    isFront = false,
+    expanded = false,
+    onTap = () => {}
+  } = $props()
 
   /** @type {number} */
   let startX = 0
   /** @type {number} */
-  let dragX = 0
+  let dragX = $state(0)
   /** @type {boolean} */
-  let dragging = false
+  let dragging = $state(false)
   /** @type {boolean} */
   let didDrag = false
 
-  $: showProgress = data.duration && data.duration !== Infinity
-  $: if (dragging && !expanded) toast.pause(data.id)
+  const showProgress = $derived(data.duration && data.duration !== Infinity)
+  $effect(() => {
+    if (dragging && !expanded) toast.pause(data.id)
+  })
 
   /**
    * Aligns a newly mounted progress bar with its timer, including time spent paused.
@@ -100,12 +106,12 @@
     class:dragging
     style:--drag-x={`${dragX}px`}
     style:--drag-fade={`${1 - Math.min(Math.abs(dragX) / 160, .6)}`}
-    on:pointerdown={onPointerDown}
-    on:pointermove={onPointerMove}
-    on:pointerup={onPointerUp}
-    on:pointercancel={onPointerUp}
-    on:click={onClick}
-    on:keydown={onKeydown}
+    onpointerdown={onPointerDown}
+    onpointermove={onPointerMove}
+    onpointerup={onPointerUp}
+    onpointercancel={onPointerUp}
+    onclick={onClick}
+    onkeydown={onKeydown}
     tabindex='-1'
     role='button'>
   <div class='toast-row d-flex gap-10 align-items-start' class:blur-10={!isFront && !expanded}>
@@ -147,14 +153,18 @@
       <button
           type='button'
           class='toast-action position-absolute tr-6 flex-shrink-0 border-0 pointer font-size-12 font-weight-semi-bold text-white'
-          on:click|stopPropagation={() => {
-          data.action?.onClick?.()
+          onclick={event => {
+            event.stopPropagation()
+            data.action?.onClick?.()
           dismiss()
-        }}>
+          }}>
         {data.action.label}
       </button>
     {:else}
-      <button type='button' class='toast-close position-absolute tr-6 d-flex align-items-center justify-content-center rounded-2 border-0 text-muted bg-transparent pointer m-0 p-0' aria-label='Dismiss' on:click|stopPropagation={dismiss}>
+      <button type='button' class='toast-close position-absolute tr-6 d-flex align-items-center justify-content-center rounded-2 border-0 text-muted bg-transparent pointer m-0 p-0' aria-label='Dismiss' onclick={event => {
+        event.stopPropagation()
+        dismiss(event)
+      }}>
         <X size='1.8rem' strokeWidth={2.5} />
       </button>
     {/if}
@@ -166,7 +176,7 @@
           class:toast-progress-static={!showProgress}
           style:--toast-duration={showProgress ? `${data.duration}ms` : undefined}
           style:--toast-play-state={dragging || expanded ? 'paused' : 'running'}
-          use:syncProgress />
+          use:syncProgress></div>
     </div>
   {/key}
 </div>

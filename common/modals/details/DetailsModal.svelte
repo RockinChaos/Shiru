@@ -2,7 +2,7 @@
   import { formatMap, genreIcons } from '@/modules/anime/anime.js'
   import { getEpisodeMetadataForMedia, getKitsuMappings, getMediaMaxEp } from '@/modules/episodes.js'
   import { play } from '@/modules/player/playback.js'
-  import { Clapperboard, Users, Heart, Play, Timer, TrendingUp, Tv, Hash, ArrowDown01, ArrowUp10, X } from 'lucide-svelte'
+  import { Clapperboard, Users, Heart, Play, Timer, TrendingUp, Tv, Hash, ArrowDown01, ArrowUp10, X } from '@/modules/lib/icons.js'
   import { copyToClipboard } from '@/modules/lib/clipboard.js'
   import { settings, isAuthorized, alToken } from '@/modules/settings.js'
   import { mediaCache, fromCache } from '@/modules/cache.js'
@@ -26,27 +26,12 @@
   import DOMPurify from 'dompurify'
   import { marked } from 'marked'
 
-  $: view = $modal[modal.ANIME_DETAILS]?.data
   function close () {
     modal.close(modal.ANIME_DETAILS)
   }
 
-  let container = null
-  let staticMedia
-  $: media = view ? fromCache($mediaCache, view?.id === media?.id ? media : (mediaCache.value[view?.id] ?? view)) : null
-  $: {
-    if (media && (!staticMedia || staticMedia?.id !== media?.id)) staticMedia = media
-    else if (!media && staticMedia) staticMedia = null
-  }
-  let episodeOrder = true
-  $: episodeOrder = !!staticMedia
-  $: watched = media?.mediaListEntry?.status === 'COMPLETED'
-  $: hasSpoiler = $settings.spoilerStatus.includes(media?.mediaListEntry?.status ?? 'NOTONLIST')
-  $: userProgress =  ['CURRENT', 'REPEATING', 'PAUSED', 'DROPPED'].includes(media?.mediaListEntry?.status) && media?.mediaListEntry?.progress
+  let container = $state(null)
   const missingIds = writable([])
-  $: recommendations = staticMedia && anilistClient.recommendations({ id: staticMedia.id })
-  $: searchIDS = staticMedia && searchRelatedMedia(mediaCache, recommendations)
-  $: staticMedia && ((container && container.scrollTo({ top: 0, behavior: 'smooth' })))
   async function searchRelatedMedia (mediaCache, recommendations) {
     const searchIDS = [...(staticMedia.relations?.edges?.filter(({ node }) => node.type === 'ANIME').map(({ node }) => node.id) || []), ...((await recommendations)?.data?.Media?.recommendations?.edges?.map(({ node }) => node.mediaRecommendation?.id) || [])]
     if (searchIDS.length === 0) {
@@ -79,10 +64,9 @@
     }
     return 'Watch Now'
   }
-  $: playButtonText = getPlayButtonText(media)
   function toggleFavourite () {
-    // eslint-disable-next-line svelte/no-reactive-reassign
-    media.isFavourite = anilistClient.favourite({ id: media.id, isFavourite: !media.isFavourite })
+
+    anilistClient.favourite({ id: media.id, isFavourite: !isFavourite }, media)
   }
 
   function sanitize(body) {
@@ -131,18 +115,10 @@
     }
   }
 
-  let episodeList = []
-  let episodeLoad
-  $: if (episodeLoad) {
-    const thisLoad = episodeLoad
-    episodeLoad.then(episodes => {
-      if (thisLoad !== episodeLoad) return
-      // eslint-disable-next-line svelte/infinite-reactive-loop
-      episodeList = episodes ?? []
-    })
-  }
+  let episodeList = $state([])
+  let episodeLoad = $state(null)
 
-  let rightColumn
+  let rightColumn = $state()
   const syncColumnHeights = resizeObserver((node) => {
     if (rightColumn) {
       const leftHeight = node.offsetHeight
@@ -151,9 +127,33 @@
       }
     }
   })
+  const view = $derived($modal[modal.ANIME_DETAILS]?.data)
+  let previousMedia
+  const media = $derived.by(() => {
+    previousMedia = view ? fromCache($mediaCache, view.id === previousMedia?.id ? previousMedia : (mediaCache.value[view.id] ?? view)) : null
+    return previousMedia
+  })
+  const isFavourite = $derived($mediaCache[media?.id]?.isFavourite ?? media?.isFavourite)
+
+  let previousStaticMedia
+  const staticMedia = $derived.by(() => {
+    if (!media || !previousStaticMedia || previousStaticMedia.id !== media.id) previousStaticMedia = media
+    return previousStaticMedia
+  })
+  let episodeOrder = $derived(!!staticMedia)
+  const EpisodeOrderIcon = $derived(episodeOrder ? ArrowDown01 : ArrowUp10)
+  const watched = $derived(media?.mediaListEntry?.status === 'COMPLETED')
+  const hasSpoiler = $derived($settings.spoilerStatus.includes(media?.mediaListEntry?.status ?? 'NOTONLIST'))
+  const userProgress =  $derived(['CURRENT', 'REPEATING', 'PAUSED', 'DROPPED'].includes(media?.mediaListEntry?.status) && media?.mediaListEntry?.progress)
+  const recommendations = $derived(staticMedia && anilistClient.recommendations({ id: staticMedia.id }))
+  const searchIDS = $derived(staticMedia && searchRelatedMedia(mediaCache, recommendations))
+  $effect(() => {
+    if (staticMedia) container?.scrollTo({ top: 0, behavior: 'smooth' })
+  })
+  const playButtonText = $derived(getPlayButtonText(media))
 </script>
 
-<SoftModal class='m-0 w-full h-full rounded bg-very-dark pt-0 mx-sm-20 mx-md-30 scrollbar-none' bind:showModal={staticMedia} {close} id={modal.ANIME_DETAILS}>
+<SoftModal class='m-0 w-full h-full rounded bg-very-dark pt-0 mx-sm-20 mx-md-30 scrollbar-none' showModal={staticMedia} {close} id={modal.ANIME_DETAILS}>
   <button class='btn btn-square rounded-circle w-40 h-40 close pointer z-30 bg-dark-very-light top-20 right-0 position-fixed mr-navigation-safe-area d-flex align-items-center justify-content-center text-white' type='button' use:click={() => close()}>
     <X size='1.7rem' strokeWidth='3' />
   </button>
@@ -175,7 +175,7 @@
           <div class='d-flex flex-sm-row flex-column align-items-sm-end pb-20 mb-15'>
             <div class='cover d-flex flex-row align-items-sm-end align-items-center justify-content-center mw-full mb-sm-0 mb-20 w-full' style='max-height: 50vh;'>
               <div class='position-relative h-full'>
-                <SmartImage class='rounded cover-img overflow-hidden h-full w-full' color={staticMedia?.coverImage?.color || 'var(--tertiary-color)'} images={[staticMedia.coverImage?.extraLarge, staticMedia.coverImage?.medium, './no_image_cover.jpg']}/>
+                <SmartImage class='rounded cover-img overflow-hidden h-full w-full' color={staticMedia?.coverImage?.color || 'var(--tertiary-color)'} images={[staticMedia.coverImage?.extraLarge, staticMedia.coverImage?.medium, 'no_image_cover.jpg']}/>
                 <AudioLabel {media} viewAnime={true} />
               </div>
             </div>
@@ -199,7 +199,7 @@
                   </div>
                 {/if}
                 {#if staticMedia.episodes !== 1}
-                  {@const maxEp = getMediaMaxEp(staticMedia)}
+                  {const maxEp = $derived(getMediaMaxEp(staticMedia))}
                   <div class='d-flex flex-row mt-10'>
                     <Clapperboard class='mx-10' size='2.2rem' />
                     <span class='mr-20'>
@@ -233,18 +233,24 @@
                     <Scoring class='mr-10 '{media} viewAnime={true} />
                   {/if}
                   {#if alToken}
-                    <button type='button' class='btn bg-dark-light btn-lg btn-square d-flex align-items-center justify-content-center shadow-none border-0 mr-10' data-toggle='tooltip' data-placement='top' data-target-breakpoint='md' data-title={media.isFavourite ? 'Unfavourite' : 'Favourite'} use:click={toggleFavourite} disabled={!alToken}>
-                      <div class='favourite d-flex align-items-center justify-content-center' title={media.isFavourite ? 'Unfavourite' : 'Favourite'}>
-                        <Heart color={media.isFavourite ? 'var(--tertiary-color)' : 'currentColor'} fill={media.isFavourite ? 'var(--tertiary-color)' : 'transparent'} size='1.7rem' />
+                    <button type='button' class='btn bg-dark-light btn-lg btn-square d-flex align-items-center justify-content-center shadow-none border-0 mr-10' data-toggle='tooltip' data-placement='top' data-target-breakpoint='md' data-title={isFavourite ? 'Unfavourite' : 'Favourite'} use:click={toggleFavourite} disabled={!alToken}>
+                      <div class='favourite d-flex align-items-center justify-content-center' title={isFavourite ? 'Unfavourite' : 'Favourite'}>
+                        <Heart color={isFavourite ? 'var(--tertiary-color)' : 'currentColor'} fill={isFavourite ? 'var(--tertiary-color)' : 'transparent'} size='1.7rem' />
                       </div>
                     </button>
                   {/if}
                   <TrailerModal {staticMedia} />
-                  <button type='button' class='btn bg-dark-light btn-lg btn-square d-none align-items-center justify-content-center shadow-none border-0 mr-10' class:d-flex={staticMedia.id} data-toggle='tooltip' data-placement='top' data-target-breakpoint='md' data-title='Share to Clipboard' use:click={() => copyToClipboard(`https://anilist.co/anime/${staticMedia.id}`, 'share URL')} on:contextmenu|preventDefault={() => COMMON.openURI(`https://anilist.co/anime/${staticMedia.id}`)}>
-                    <img class='rounded w-20' src='./anilist_icon.png' alt='Anilist'>
+                  <button type='button' class='btn bg-dark-light btn-lg btn-square d-none align-items-center justify-content-center shadow-none border-0 mr-10' class:d-flex={staticMedia.id} data-toggle='tooltip' data-placement='top' data-target-breakpoint='md' data-title='Share to Clipboard' use:click={() => copyToClipboard(`https://anilist.co/anime/${staticMedia.id}`, 'share URL')} oncontextmenu={event => {
+                    event.preventDefault()
+                    COMMON.openURI(`https://anilist.co/anime/${staticMedia.id}`)
+                  }}>
+                    <img class='rounded w-20' src='anilist_icon.png' alt='Anilist'>
                   </button>
-                  <button type='button' class='btn bg-dark-light btn-lg btn-square d-none align-items-center justify-content-center shadow-none border-0' class:d-flex={staticMedia.idMal} data-toggle='tooltip' data-placement='top' data-target-breakpoint='md' data-title='Share to Clipboard' use:click={() => copyToClipboard(`https://myanimelist.net/anime/${staticMedia.idMal}`, 'share URL')} on:contextmenu|preventDefault={() => COMMON.openURI(`https://myanimelist.net/anime/${staticMedia.idMal}`)}>
-                    <img class='rounded w-20' src='./myanimelist_icon.png' alt='MyAnimeList'>
+                  <button type='button' class='btn bg-dark-light btn-lg btn-square d-none align-items-center justify-content-center shadow-none border-0' class:d-flex={staticMedia.idMal} data-toggle='tooltip' data-placement='top' data-target-breakpoint='md' data-title='Share to Clipboard' use:click={() => copyToClipboard(`https://myanimelist.net/anime/${staticMedia.idMal}`, 'share URL')} oncontextmenu={event => {
+                    event.preventDefault()
+                    COMMON.openURI(`https://myanimelist.net/anime/${staticMedia.idMal}`)
+                  }}>
+                    <img class='rounded w-20' src='myanimelist_icon.png' alt='MyAnimeList'>
                   </button>
                 </div>
               </div>
@@ -263,7 +269,8 @@
           </div>
           <div use:resetScroll={staticMedia?.id} class='m-0 px-20 pb-0 pt-10 d-flex flex-row text-nowrap overflow-x-scroll text-capitalize align-items-start'>
             {#each staticMedia.genres as genre (genre)}
-              <div class='bg-dark-light px-20 py-10 mr-10 rounded text-nowrap d-flex align-items-center select-text'><svelte:component this={genreIcons[genre]} class='mr-5' size='1.8rem' /> {genre}</div>
+              {const GenreIcon = $derived(genreIcons[genre])}
+              <div class='bg-dark-light px-20 py-10 mr-10 rounded text-nowrap d-flex align-items-center select-text'><GenreIcon class='mr-5' size='1.8rem' /> {genre}</div>
             {/each}
           </div>
           {#if staticMedia.description}
@@ -286,37 +293,41 @@
             </div>
           {/if}
           <div class='col-lg-5 col-12 d-lg-none flex-column mt-20'>
-            <EpisodeList bind:episodeList={episodeList} mobileList={true} media={staticMedia} {episodeOrder} {userProgress} {watched} {hasSpoiler} episodeCount={getMediaMaxEp(media)} {play} class='h-600' />
+            <EpisodeList {episodeList} {episodeLoad} mobileList={true} media={staticMedia} {episodeOrder} {userProgress} {watched} {hasSpoiler} episodeCount={getMediaMaxEp(media)} {play} class='h-600' />
           </div>
           <div class='d-lg-block'>
-            <ToggleList list={ staticMedia.relations?.edges?.filter(({ node, relationType }) => relationType !== 'CHARACTER' && node.type === 'ANIME' && node.format !== 'MUSIC' && !(settings.value.adult === 'none' && node.isAdult) && !(settings.value.adult !== 'hentai' && node.genres?.includes('Hentai')) && !$missingIds.includes(node.id)).sort((a, b) => (a.node.seasonYear || Infinity) - (b.node.seasonYear || Infinity)) } promise={searchIDS} let:item let:promise title='Relations'>
-              {#await promise}
-                <div class='small-card'>
-                  <SmallCardSk />
-                </div>
-              {:then res}
-                {#if res}
+            <ToggleList list={ staticMedia.relations?.edges?.filter(({ node, relationType }) => relationType !== 'CHARACTER' && node.type === 'ANIME' && node.format !== 'MUSIC' && !(settings.value.adult === 'none' && node.isAdult) && !(settings.value.adult !== 'hentai' && node.genres?.includes('Hentai')) && !$missingIds.includes(node.id)).sort((a, b) => (a.node.seasonYear || Infinity) - (b.node.seasonYear || Infinity)) } promise={searchIDS}   title='Relations'>
+              {#snippet children({ item, promise })}
+                {#await promise}
                   <div class='small-card'>
-                    <SmallCard data={item.node} type={item.relationType.replace(/_/g, ' ').toLowerCase()} />
+                    <SmallCardSk />
                   </div>
-                {/if}
-              {/await}
+                {:then res}
+                  {#if res}
+                    <div class='small-card'>
+                      <SmallCard data={item.node} type={item.relationType.replace(/_/g, ' ').toLowerCase()} />
+                    </div>
+                  {/if}
+                {/await}
+              {/snippet}
             </ToggleList>
             {#await recommendations then res}
-              {@const media = res?.data?.Media}
+              {const media = $derived(res?.data?.Media)}
               {#if media}
-                <ToggleList list={ media.recommendations?.edges?.filter(({ node }) => node.mediaRecommendation && !(settings.value.adult === 'none' && node.mediaRecommendation.isAdult) && !(settings.value.adult !== 'hentai' && node.mediaRecommendation.genres?.includes('Hentai')) && !$missingIds.includes(node.mediaRecommendation.id)).sort((a, b) => b.node.rating - a.node.rating) } promise={searchIDS} let:item let:promise title='Recommendations'>
-                  {#await promise}
-                    <div class='small-card'>
-                      <SmallCardSk />
-                    </div>
-                  {:then res}
-                    {#if res}
+                <ToggleList list={ media.recommendations?.edges?.filter(({ node }) => node.mediaRecommendation && !(settings.value.adult === 'none' && node.mediaRecommendation.isAdult) && !(settings.value.adult !== 'hentai' && node.mediaRecommendation.genres?.includes('Hentai')) && !$missingIds.includes(node.mediaRecommendation.id)).sort((a, b) => b.node.rating - a.node.rating) } promise={searchIDS}   title='Recommendations'>
+                  {#snippet children({ item, promise })}
+                    {#await promise}
                       <div class='small-card'>
-                        <SmallCard data={item.node.mediaRecommendation} type={item.node.rating} />
+                        <SmallCardSk />
                       </div>
-                    {/if}
-                  {/await}
+                    {:then res}
+                      {#if res}
+                        <div class='small-card'>
+                          <SmallCard data={item.node.mediaRecommendation} type={item.node.rating} />
+                        </div>
+                      {/if}
+                    {/await}
+                  {/snippet}
                 </ToggleList>
               {/if}
             {/await}
@@ -325,9 +336,9 @@
       </div>
       <div class='col-lg-5 col-12 d-none d-lg-flex flex-column pl-lg-20' bind:this={rightColumn}>
         <button type='button' class='btn btn-square rounded-circle w-40 h-40 order pointer z-30 bg-dark-very-light position-absolute d-flex align-items-center justify-content-center text-white' class:d-none={!episodeList?.length} data-toggle='tooltip' data-placement='top' data-target-breakpoint='md' data-title='Reverse Episodes' use:click={()=> { episodeOrder = !episodeOrder }}>
-          <svelte:component this={episodeOrder ? ArrowDown01 : ArrowUp10} size='2rem' />
+          <EpisodeOrderIcon size='2rem' />
         </button>
-        <EpisodeList bind:episodeLoad={episodeLoad} media={staticMedia} {episodeOrder} {userProgress} {watched} {hasSpoiler} episodeCount={getMediaMaxEp(media)} {play} />
+        <EpisodeList bind:episodeLoad bind:episodeList media={staticMedia} {episodeOrder} {userProgress} {watched} {hasSpoiler} episodeCount={getMediaMaxEp(media)} {play} />
       </div>
     </div>
   </div>

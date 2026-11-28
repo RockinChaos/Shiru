@@ -2,19 +2,21 @@
   import { click } from '@/modules/lib/click.js'
   import User from '@/routes/w2g/components/User.svelte'
   import Message from '@/routes/w2g/components/Message.svelte'
-  import { SendHorizontal, DoorOpen, UserPlus } from 'lucide-svelte'
-  export let invite
+  import { SendHorizontal, DoorOpen, UserPlus } from '@/modules/lib/icons.js'
 
-  /** @type {import('simple-store-svelte').Writable<import('./w2g.js').W2GClient | null>} */
-  export let state
+  /** @type {{
+   *   invite: any,
+   *   lobbyState: import('simple-store-svelte').Writable<import('@/routes/w2g/components/w2g.js').W2GClient | null>
+   * }} */
+  let { invite, lobbyState = $bindable() } = $props()
 
   function cleanup () {
-    state.value?.destroy()
-    state.value = null
+    lobbyState.value?.destroy()
+    lobbyState.value = null
   }
 
-  $: peers = $state?.peers
-  $: messages = $state?.messages
+  const peers = $derived($lobbyState?.peers)
+  const messageStore = $derived($lobbyState?.messages)
 
   /**
    * @param {{ message: string, user: import('@/modules/providers/anilist/al.d.ts').Viewer | {id: string }, type: 'incoming' | 'outgoing', date: Date }[]} messages
@@ -33,12 +35,12 @@
     return grouped
   }
 
-  let message = ''
-  let rows = 1
+  let message = $state('')
+  let rows = $state(1)
 
   function sendMessage () {
     if (message.trim()) {
-      state.value.message(message.trim())
+      lobbyState.value.message(message.trim())
       message = ''
       rows = 1
     }
@@ -57,7 +59,7 @@
 <div class='d-flex flex-column root w-full position-relative px-md-20 h-full overflow-hidden'>
   <div class='d-flex flex-md-row flex-column-reverse w-full h-full pt-20 pb-transition'>
     <div class='d-flex flex-column justify-content-end overflow-hidden flex-grow-1 px-20 pb-md-20'>
-      {#each groupMessages($messages) as { user, messages, type, date }, groupIndex (groupIndex)}
+      {#each groupMessages($messageStore) as { user, messages, type, date }, groupIndex (groupIndex)}
         <Message time={date} {user} {messages} {type} />
       {/each}
       <div class='d-flex my-10'>
@@ -74,7 +76,7 @@
           style='resize: none; min-height: 0 !important'
           autocomplete='off'
           maxlength='2048'
-          placeholder='Message' on:keydown={checkInput} />
+          placeholder='Message' onkeydown={checkInput}></textarea>
         <button class='btn d-flex mt-auto align-items-center justify-content-center ml-20 border-0 px-0 shadow-none' title='Send' type='button' use:click={sendMessage} style='height: 3.75rem !important; width: 3.75rem !important;'>
           <SendHorizontal size='1.8rem' strokeWidth={2.5} />
         </button>
@@ -85,7 +87,7 @@
         <div class='font-size-20 font-weight-bold pl-5 pb-10'>
           {Object.values($peers).length} Member(s)
         </div>
-        {#each Object.values($peers) as { user }, peerIndex (user?.id ?? peerIndex)}
+        {#each Object.entries($peers) as [peerId, { user }] (peerId)}
           <User {user} />
         {/each}
       {/if}

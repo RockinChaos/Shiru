@@ -1,4 +1,4 @@
-<script context='module'>
+<script module>
   import { writable } from 'simple-store-svelte'
 
   export const stats = writable(null)
@@ -12,14 +12,16 @@
 <script>
   import { click } from '@/modules/lib/click.js'
   import { onDestroy } from 'svelte'
-  import { X } from 'lucide-svelte'
+  import { X } from '@/modules/lib/icons.js'
 
-  export let video
-  export let paused
-  export let miniplayer
-  export let current
-  export let playableFiles
-  export let playFile
+  const {
+    video,
+    paused,
+    miniplayer,
+    current,
+    playableFiles,
+    playFile
+  } = $props()
 
   let requestCallback = null
   let statsTimeout

@@ -9,31 +9,30 @@
   import { writable } from 'simple-store-svelte'
   import ErrorCard from '@/components/cards/ErrorCard.svelte'
 
-  /** @type {any} Reactive key, changing this triggers a fresh search */
-  export let key
-  /** @type {import('simple-store-svelte').Writable} Search state including filters, load function, and flags */
-  export let search
-  /** @type {import('simple-store-svelte').Writable<boolean>} Whether to clear the search */
-  export let clearNow = writable(false)
+  /** @type {{
+   *   key: any,
+   *   search: import('simple-store-svelte').Writable
+   * }} */
+  const {
+    key, // Reactive key, changing this triggers a fresh search
+    search // Search state including filters, load function, and flags
+  } = $props()
 
   /** @type {number} Current page index for pagination */
   let page = 0
   /** @type {boolean} Whether scroll-triggered loading is allowed */
   let canScroll = true
   /** @type {HTMLElement} The scrollable container element */
-  let container = null
+  let container = $state(null)
   /** @type {HTMLElement} The key container element */
-  let keyContainer = null
+  let keyContainer = $state(null)
   /** @type {boolean} Skips the initial resize observer fire */
   let initialResize = true
   /** @type {import('simple-store-svelte').Writable<Array>} List of loaded card data items */
   const items = writable([])
+  let pageError = $state(null)
   /** @type {number} Distance from bottom (px) at which the next page load is triggered */
   const scrollThreshold = 500
-
-  $: if ($key) $items = []
-  $: $clearNow = $search.clearNow
-  $: loadTillFull($key)
 
   /** Recalculates and applies first-in-row / last-in-row classes to all loaded cards */
   function updateRowMarkers() {
@@ -42,7 +41,9 @@
     const containerRect = container.getBoundingClientRect()
     const isGrid = getComputedStyle(keyContainer).display === 'grid'
     const cardPositions = cards.map(card => ({ card, top: card.getBoundingClientRect().top - containerRect.top + container.scrollTop }))
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity
     const firstInRow = new Set()
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity
     const lastInRow = new Set()
     let currentRow = []
     let prevTop = null
@@ -76,14 +77,25 @@
 
   /**
    * Loads the next page of results and appends them to items.
-   * @returns {Promise|null} The last item's data promise, or null if no more pages
+   * @returns {Promise<void>} Resolves when the page succeeds or its error is displayed.
    */
-  function loadSearchData() {
-    if (!$hasNextPage) return null
+  async function loadSearchData() {
+    if (!$hasNextPage) return
+    const cachedKey = $key
     const load = $search.load || SectionsManager.createFallbackLoad()
-    const nextData = load(++page, undefined, searchCleanup($search))
-    $items = [...$items, ...nextData]
-    return nextData[nextData.length - 1].data
+    try {
+      const nextData = load(++page, undefined, searchCleanup($search))
+      if (!nextData?.length) {
+        $hasNextPage = false
+        return
+      }
+      $items = [...$items, ...nextData]
+      await nextData.at(-1).data
+    } catch (error) {
+      if (cachedKey !== $key) return
+      $hasNextPage = false
+      pageError = { errors: [{ message: String(error?.message || error) }] }
+    }
   }
   /**
    * Determines if more pages should be loaded based on scroll position and search key
@@ -118,7 +130,7 @@
         await tick()
       }
     } finally {
-      canScroll = true
+      if (cachedKey === $key) canScroll = true
     }
   }
   /** Debounced fillViewport, collapses duplicate calls from the reactive statement and onMount */
@@ -141,7 +153,7 @@
           await tick()
         }
       } finally {
-        canScroll = true
+        if (cachedKey === $key) canScroll = true
       }
     }
   }
@@ -164,17 +176,24 @@
   onDestroy(() => {
     if ($search.disableSearch) $search = { format: [], format_not: [], status: [], status_not: [] }
   })
+  $effect(() => {
+    if ($key) {
+      $items = []
+      pageError = null
+    }
+  })
+  $effect(() => loadTillFull($key))
 </script>
 
-<div bind:this={container} class='bg-dark h-full w-full overflow-y-scroll d-flex flex-wrap flex-row root overflow-x-hidden justify-content-center align-content-start' class:search-safe-area={!$search.fileEdit && $status === 'online'} class:bg-very-dark={$search.fileEdit} use:trackResize use:trackMutations on:scroll={handleScroll}>
-  <SearchBar bind:search={$search} clearNow={$clearNow} on:input={update} />
+<div bind:this={container} class='bg-dark h-full w-full overflow-y-scroll d-flex flex-wrap flex-row root overflow-x-hidden justify-content-center align-content-start' class:search-safe-area={!$search.fileEdit && $status === 'online'} class:bg-very-dark={$search.fileEdit} use:trackResize use:trackMutations onscroll={handleScroll}>
+  <SearchBar bind:search={$search} oninput={update} />
   <div bind:this={keyContainer} class='w-full d-grid d-md-flex flex-wrap flex-row px-20 px-md-40 justify-content-center align-content-start pt-10'>
     {#key $key}
       {#each $items as card, cardIndex (cardIndex)}
         <Card {card} variables={{...$search}} />
       {/each}
-      {#if $items?.length}
-        <ErrorCard promise={$items[0].data} />
+      {#if pageError || $items?.length}
+        <ErrorCard promise={pageError || $items[0].data} />
       {/if}
     {/key}
   </div>
@@ -185,13 +204,13 @@
     height: calc(100% - var(--safe-area-top)) !important;
     margin-top: var(--safe-area-top) !important;
   }
-  .d-grid:has(.item.small-card) {
+  .d-grid:has(:global(.item.small-card)) {
     grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)) !important;
   }
-  .d-grid:has(.card.full-card) :global(.full-card) {
+  .d-grid:has(:global(.card.full-card)) :global(.full-card) {
     width: min(52rem, 95vw) !important;
   }
-  .d-grid:has(.card.full-card) {
+  .d-grid:has(:global(.card.full-card)) {
     grid-template-columns: repeat(auto-fill, minmax(min(52rem, 95vw), 1fr)) !important;
   }
   .d-grid {

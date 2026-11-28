@@ -169,6 +169,16 @@ export function click(node, cb = noop) {
   })
 }
 
+/** @param {HTMLElement} node */
+export function blockPointerEvents(node) {
+  for (const type of ['click', 'pointerup', 'pointerleave']) {
+    node.addEventListener(type, event => {
+      event.stopPropagation()
+      if (event.type === 'click') navigator.vibrate(15)
+    })
+  }
+}
+
 /**
  * Adds blur (focus lost) event listener to the specified node.
  * @param {HTMLElement} node - The node to attach the blur event listener to.

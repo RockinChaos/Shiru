@@ -7,40 +7,32 @@
   import FullCardSk from '@/components/skeletons/FullCardSk.svelte'
   import { settings } from '@/modules/settings.js'
 
-  export let card
-
-  export let variables = null
-  const type = card.type || $settings.cards
+  /** @type {{ card: any, variables?: any }} */
+  const { card, variables = null } = $props()
+  const type = $derived(card.type || $settings.cards)
+  const dataPromise = $derived(card.data)
 </script>
 
-{#if type === 'episode'}
-
-  {#await card.data}
-    <EpisodeCardSk section={variables?.section} />
+{#key dataPromise}
+  {#await dataPromise}
+    {#if type === 'episode'}
+      <EpisodeCardSk section={variables?.section} />
+    {:else if type === 'full'}
+      <FullCardSk />
+    {:else}
+      <SmallCardSk {variables} />
+    {/if}
   {:then data}
     {#if data}
-      <EpisodeCard {data} section={variables?.section} />
+      {#if type === 'episode'}
+        <EpisodeCard {data} section={variables?.section} />
+      {:else if type === 'full'}
+        <FullCard {data} {variables} />
+      {:else} <!-- type === 'small'  -->
+        <SmallCard {data} {variables} />
+      {/if}
     {/if}
+  {:catch}
+    <!-- The section's ErrorCard displays the request failure. -->
   {/await}
-
-{:else if type === 'full'}
-
-  {#await card.data}
-    <FullCardSk />
-  {:then data}
-    {#if data}
-      <FullCard {data} {variables} />
-    {/if}
-  {/await}
-
-{:else} <!-- type === 'small'  -->
-
-  {#await card.data}
-    <SmallCardSk {variables} />
-  {:then data}
-    {#if data}
-      <SmallCard {data} {variables} />
-    {/if}
-  {/await}
-
-{/if}
+{/key}

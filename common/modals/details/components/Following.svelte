@@ -4,13 +4,13 @@
   import User from '@/modals/details/components/User.svelte'
   import Helper from '@/modules/providers/helper.js'
 
-  /** @type {import('@/modules/providers/anilist/al.d.ts').Media} */
-  export let media
-  $: following = anilistClient.userID?.viewer?.data?.Viewer && anilistClient.following({ id: media.id })
+  /** @type {{ media: import('@/modules/providers/anilist/al.d.ts').Media }} */
+  const { media } = $props()
+  const following = $derived(anilistClient.userID?.viewer?.data?.Viewer && anilistClient.following({ id: media.id }))
 </script>
 
 {#await following then res}
-  {@const following = [...new Map(res?.data?.Page?.mediaList.filter(item => !isAuthorized() || item.user.id !== Helper.getUser().id).map(item => [item.user.name, item])).values()]}
+  {const following = $derived([...new Map(res?.data?.Page?.mediaList.filter(item => !isAuthorized() || item.user.id !== Helper.getUser().id).map(item => [item.user.name, item])).values()])}
   {#if following?.length}
     <div class='position-relative mt-10 d-flex flex-wrap align-items-center justify-content-center justify-content-sm-start'>
       {#each following.slice(0, 11) as user, index (user.user.id ?? index)}
@@ -32,7 +32,7 @@
     will-change: z-index;
     transition: z-index .05s;
   }
-  .avatar:has(*:focus) {
+  .avatar:focus-within {
     z-index: 10 !important;
   }
   .avatar:global(:has(.popover.active)) {

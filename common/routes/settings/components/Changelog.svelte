@@ -1,4 +1,4 @@
-<script context='module'>
+<script module>
   import { SUPPORTS } from '@/modules/support.js'
   import { COMMON } from '@/modules/bridge.js'
   import { writable } from 'simple-store-svelte'
@@ -139,7 +139,8 @@
   import { marked } from 'marked'
   import DOMPurify from 'dompurify'
   import { click } from '@/modules/lib/click.js'
-  export let body = ''
+  /** @type {{ body?: string } & { [key: string]: any }} */
+  const { body = '', ...rest } = $props()
 
   /**
    * Sanitizes markdown content by parsing and cleaning HTML.
@@ -191,7 +192,7 @@
   }
 </script>
 <!-- eslint-disable-next-line svelte/no-at-html-tags -->
-<div class='changelog select-text {$$restProps.class}' tabindex='-1' use:click={hrefListener}>{@html sanitize(body)}</div>
+<div class='changelog select-text {rest.class}' tabindex='-1' use:click={hrefListener}>{@html sanitize(body)}</div>
 
 <style>
   .changelog :global(a) {

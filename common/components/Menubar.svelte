@@ -4,12 +4,15 @@
   import { SUPPORTS } from '@/modules/support.js'
   import { onMount } from 'svelte'
 
-  export let primary = true
+  /** @type {{ primary?: boolean }} */
+  const { primary = true } = $props()
 
   const debug = persisted('debug', '', { serializer: { parse: e => e, stringify: e => e } })
-  let fullScreen = false
+  let fullScreen = $state(false)
   let scrollbarUpdateFrame
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity
   let pendingScrollbarElements = new Set()
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity
   let pendingScrollbarRoots = new Set()
   const scrollableSelector = '[class*="overflow"], [style*="overflow"]'
   const maxScrollbarOffsetsPerFrame = 25
@@ -106,7 +109,7 @@
 </script>
 
 <div class='w-full z-101 navbar bg-transparent border-0 p-0 d-none draggable' class:d-flex={!SUPPORTS.isAndroid && !fullScreen} class:position-absolute={!primary} class:ml-sb={!SUPPORTS.isAndroid && primary && (COMMON.getPlatformInfo().platform !== 'darwin' || fullScreen)}>
-  <div class='controls-container d-none position-absolute top-0 {COMMON.getPlatformInfo().platform !== `darwin` ? `right-0 ${COMMON.getPlatformInfo().platform === `win32` ? `right-width-win` : `right-width-linux`}` : `left-0 left-width`} h-full' class:mr-sb={!SUPPORTS.isAndroid && primary && COMMON.getPlatformInfo().platform !== 'darwin'} class:d-flex={!SUPPORTS.isAndroid && !fullScreen}/>
+  <div class='controls-container d-none position-absolute top-0 {COMMON.getPlatformInfo().platform !== `darwin` ? `right-0 ${COMMON.getPlatformInfo().platform === `win32` ? `right-width-win` : `right-width-linux`}` : `left-0 left-width`} h-full' class:mr-sb={!SUPPORTS.isAndroid && primary && COMMON.getPlatformInfo().platform !== 'darwin'} class:d-flex={!SUPPORTS.isAndroid && !fullScreen}></div>
 </div>
 <div class='z-100 position-absolute pointer-events-none' style="inset: 0 var(--safe-area-navigation-right) auto auto; overflow: hidden; width: 18rem; height: 18rem;">
   <div class='ribbon text-center font-size-16 font-weight-bold' class:d-none={!$debug}>DEBUG</div>

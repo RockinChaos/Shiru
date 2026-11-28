@@ -1,11 +1,15 @@
 <script>
   import { COMMON } from '@/modules/bridge.js'
   import { migrationStatus } from '@/modules/cache.js'
-  import { Database } from 'lucide-svelte'
+  import { Database } from '@/modules/lib/icons.js'
   import { onMount } from 'svelte'
   import Menubar from '@/components/Menubar.svelte'
 
-  export let done = false
+  let done = $state(false)
+
+  export function dismiss() {
+    done = true
+  }
 
   onMount(() => COMMON.windowReady())
 </script>
@@ -17,23 +21,23 @@
     <span class='font-size-34 font-weight-bold text-white mt-10'>Migrating Your Data</span>
     <span class='font-size-22 text-muted'>Shiru is reorganizing your cached data, this only happens once.</span>
     <div class='migration-status-row d-flex align-items-center gap-10 mb-10 mt-30'>
-      <span class='migration-dot rounded-circle flex-shrink-0 bg-septenary' />
+      <span class='migration-dot rounded-circle flex-shrink-0 bg-septenary'></span>
       <span class='font-size-18 text-muted mt-2'>{$migrationStatus ?? 'Preparing your data for migration...'}</span>
     </div>
     <div class='migration-bar w-full rounded-5 h-10 bg-dark-light overflow-hidden'>
-      <div class='migration-bar-fill h-full rounded-5 bg-septenary' />
+      <div class='migration-bar-fill h-full rounded-5 bg-septenary'></div>
     </div>
     <div class='particles position-absolute inset-0 pointer-events-none overflow-hidden'>
-      <span class='particle position-absolute rounded-circle bg-septenary' style='--x: 15%; --delay: 0s; --duration: 3.2s;' />
-      <span class='particle position-absolute rounded-circle bg-septenary' style='--x: 28%; --delay: .8s; --duration: 2.8s;' />
-      <span class='particle position-absolute rounded-circle bg-septenary' style='--x: 42%; --delay: 1.6s; --duration: 3.5s;' />
-      <span class='particle position-absolute rounded-circle bg-septenary' style='--x: 57%; --delay: .3s; --duration: 2.6s;' />
-      <span class='particle position-absolute rounded-circle bg-septenary' style='--x: 70%; --delay: 1.2s; --duration: 3.8s;' />
-      <span class='particle position-absolute rounded-circle bg-septenary' style='--x: 83%; --delay: 2.1s; --duration: 3s;' />
-      <span class='particle position-absolute rounded-circle bg-septenary' style='--x: 22%; --delay: 2.5s; --duration: 2.9s;' />
-      <span class='particle position-absolute rounded-circle bg-septenary' style='--x: 65%; --delay: .6s; --duration: 3.3s;' />
-      <span class='particle position-absolute rounded-circle bg-septenary' style='--x: 48%; --delay: 1.9s; --duration: 2.7s;' />
-      <span class='particle position-absolute rounded-circle bg-septenary' style='--x: 35%; --delay: 3s; --duration: 3.6s;' />
+      <span class='particle position-absolute rounded-circle bg-septenary' style='--x: 15%; --delay: 0s; --duration: 3.2s;'></span>
+      <span class='particle position-absolute rounded-circle bg-septenary' style='--x: 28%; --delay: .8s; --duration: 2.8s;'></span>
+      <span class='particle position-absolute rounded-circle bg-septenary' style='--x: 42%; --delay: 1.6s; --duration: 3.5s;'></span>
+      <span class='particle position-absolute rounded-circle bg-septenary' style='--x: 57%; --delay: .3s; --duration: 2.6s;'></span>
+      <span class='particle position-absolute rounded-circle bg-septenary' style='--x: 70%; --delay: 1.2s; --duration: 3.8s;'></span>
+      <span class='particle position-absolute rounded-circle bg-septenary' style='--x: 83%; --delay: 2.1s; --duration: 3s;'></span>
+      <span class='particle position-absolute rounded-circle bg-septenary' style='--x: 22%; --delay: 2.5s; --duration: 2.9s;'></span>
+      <span class='particle position-absolute rounded-circle bg-septenary' style='--x: 65%; --delay: .6s; --duration: 3.3s;'></span>
+      <span class='particle position-absolute rounded-circle bg-septenary' style='--x: 48%; --delay: 1.9s; --duration: 2.7s;'></span>
+      <span class='particle position-absolute rounded-circle bg-septenary' style='--x: 35%; --delay: 3s; --duration: 3.6s;'></span>
     </div>
   </div>
 </div>

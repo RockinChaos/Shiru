@@ -1,7 +1,7 @@
-<script context='module'>
+<script module>
   import { settings } from '@/modules/settings.js'
   import { debounce, matchPhrase, equalsIgnoreCase } from '@/modules/util.js'
-  import { sanitiseTerms } from '@/modals/torrent/components/TorrentCard.svelte'
+  import TorrentCard, { sanitiseTerms } from '@/modals/torrent/components/TorrentCard.svelte'
   import { add, findTorrents, getTorrentMedia } from '@/modules/torrent.js'
   import { nowPlaying as currentMedia } from '@/modules/player/mediahandler.js'
   import { airingSchedule } from '@/modules/anime/airingschedule.js'
@@ -14,13 +14,13 @@
   import { click } from '@/modules/lib/click.js'
   import { toast } from '@/modules/lib/toast.js'
   import NestedDropdown from '@/components/overlays/NestedDropdown.svelte'
-  import { X, Search, EllipsisVertical, Timer, Clapperboard, MonitorCog, ArrowDownWideNarrow, Paintbrush, ListMusic, ChevronUp, ChevronDown, Radio, RefreshCw } from 'lucide-svelte'
+  import { X, Search, EllipsisVertical, Timer, Clapperboard, MonitorCog, ArrowDownWideNarrow, Paintbrush, ListMusic, ChevronUp, ChevronDown, Radio, RefreshCw } from '@/modules/lib/icons.js'
   import Debug from 'debug'
   const debug = Debug('ui:torrents')
 
   /** @typedef {import('@/modules/providers/anilist/al.d.ts').Media} Media */
   /** @typedef {import('anitomyscript').AnitomyResult} AnitomyResult */
-  /** @typedef {import('../../../../extensions').TorrentResult} Result */
+  /** @typedef {import('@extensions/index.d.ts').TorrentResult} Result */
 
   /** @param {Media} media */
   function isMovie (media) {
@@ -86,10 +86,7 @@
    */
   function sortResults(results, sort, batch) {
     if (!results) return { results: [], hiddenResults: [] }
-    const deduped = Array.from(dedupe(results)).map(result => {
-      if (!(result.parseObject?.release_group && result.parseObject.release_group.length < 20)) result.parseObject = { ...result.parseObject, release_group: 'No Group' }
-      return result
-    })
+    const deduped = dedupe(results)
     return {
       results: deduped.filter(entry => entry.seeders > 0 || entry.source?.managed).sort((a, b) => {
         switch (sort) {
@@ -150,69 +147,45 @@
 </script>
 
 <script>
-  import TorrentCard from '@/modals/torrent/components/TorrentCard.svelte'
+  import { untrack, onDestroy } from 'svelte'
   import TorrentCardSk from '@/components/skeletons/TorrentCardSk.svelte'
   import SmartImage from '@/components/visual/SmartImage.svelte'
   import ErrorCard from '@/components/cards/ErrorCard.svelte'
-  import { onDestroy } from 'svelte'
   import { writable } from 'simple-store-svelte'
 
-  /** @type {{ media: Media, episode?: number }} */
-  export let search
-  export let close
+  /** @type {{ search: { media: Media, episode?: number }, close: any }} */
+  let { search, close } = $props()
 
-  let container
-  let containerEl
-  let countdown = 5
-  let timeoutHandle
+  let container = $state()
+  let containerEl = $state()
+  let countdown = $state(5)
   const maxEpisode = 10_000
-  const updateEpisode = debounce((value) => { if (search.episode !== value) search.episode = value }, 500)
-  let episodeSearch = search?.episode
-
-  /**
-   * @param {ReturnType<typeof getBest>} promise
-   * @param {boolean} ready
-   */
-  async function autoPlay (promise, ready) {
-    const best = await promise
-    if (!search || !best || !ready) return
-    if ($settings.rssAutoplay) {
-      clearTimeout(timeoutHandle)
-      const decrement = () => {
-        countdown--
-        if (countdown === 0) {
-          play(best)
-        } else {
-          timeoutHandle = setTimeout(decrement, 1000)
-        }
-      }
-      timeoutHandle = setTimeout(decrement, 1000)
-    }
-  }
+  const updateEpisode = debounce((value) => { if (search && search.episode !== value) search = { ...search, episode: value } }, 500)
+  let episodeSearch = $state(untrack(() => search?.episode))
 
   function dubFinished() {
     const airingMedia = airingSchedule.dubAiring.value?.find(entry => entry.media?.media?.id === search.media.id)
     return !airingMedia || (airingMedia.episodeNumber === search.media.episodes && (new Date().getTime() >= new Date(airingMedia.episodeDate).getTime())) || ((search.media.mediaListEntry?.progress ?? 0) > airingMedia.episodeNumber)
   }
 
-  const movie = isMovie(search.media)
-  const batch = search.media.status === 'FINISHED' && (!settings.value.preferDubs || dubFinished()) && (!movie || getMediaMaxEp(search.media) > 1)
+  const movie = $derived(isMovie(search?.media))
+  const batch = $derived(search?.media?.status === 'FINISHED' && (!$settings.preferDubs || dubFinished()) && (!movie || getMediaMaxEp(search.media) > 1))
 
   const results = writable({})
   function addResults(newItems, source) {
-    if (!newItems?.length) return ''
-    results.update(r => ({ ...r, torrents: [...(r?.torrents ?? []), ...newItems.map(item => ({ ...item, source }))] }))
-    return ''
+    if (!newItems?.length) return
+    const torrents = newItems.map(item => {
+      const group = item.parseObject?.release_group
+      const parseObject = group && group.length < 20 ? item.parseObject : { ...item.parseObject, release_group: 'No Group' }
+      return { ...item, parseObject, source: source ?? item.source }
+    })
+    results.update(r => ({ ...r, torrents: [...(r?.torrents ?? []), ...torrents] }))
   }
 
-  const errorCardOnly = writable(false)
-  $: if (search) $errorCardOnly = false
-  function hideErrors() {
-    $errorCardOnly = true
-    return ''
-  }
+  let errorResult = $state.raw(null)
+  const errorCardOnly = $derived(errorResult?.errorCardOnly && $results?.resolved && !$results?.torrents?.length)
 
-  async function addCachedTorrents(torrents) {
+  async function addCachedTorrents(torrents, isCurrent) {
     if (!torrents?.length) return
     const cachedTorrents = []
     for (const torrent of torrents) {
@@ -235,38 +208,48 @@
         source: { managed: true, name: `Local (${torrent.staging ? 'Staging' : torrent.seeding ? 'Seeding' : torrent.current ? 'Now Playing' : 'Completed'})` }
       })
     }
-    if (cachedTorrents.length) results.update(result => ({ ...result, torrents: [...(result?.torrents ?? []), ...cachedTorrents] }))
+    if (isCurrent()) addResults(cachedTorrents)
   }
 
-  async function queryExtensions(request, resolution) {
+  async function queryExtensions(request, resolution, isCurrent) {
     scrollTop()
     $results = {}
-    await addCachedTorrents(findTorrents(search?.media?.id, search?.episode))
+    await addCachedTorrents(findTorrents(request.media?.id, request.episode), isCurrent)
+    if (!isCurrent()) return []
     debug(`Querying extensions for torrent sources for ${search?.media?.id}`)
     let promises
     try {
       promises = await getTorrentResults({ ...request, batch, movie, resolution })
     } catch (error) {
-      if (search != null && search.media?.id === request?.media?.id && search.episode === request?.episode) {
-        $errors = Promise.resolve({ errors: [error] })
+      if (isCurrent()) {
+        errorResult = { errors: [error], errorCardOnly: true }
         results.update(r => ({...r, resolved: true}))
       }
     }
-    if (search == null || search.media?.id !== request?.media?.id) return null
+    if (!isCurrent()) return []
     debug(`Query promises from extensions have been accepted for ${search?.media?.id}`)
     return promises
   }
 
-  async function getErrors(request, promises) {
+  async function getErrors(promises, isCurrent) {
     const queries = await promises
     if (!queries) return null
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity
     const uniqueErrors = new Set()
-    await (async () => {
-      (await Promise.all(Array.from(queries, ([_, extension]) => extension.promise))).forEach((result) => {
-        if (result.errors && result.errors.length > 0) result.errors.forEach((error) => uniqueErrors.add(error.message))
-      })
-    })()
-    if (search == null || search.media?.id !== request?.media?.id || search.episode !== request?.episode) return null
+    await Promise.all(Array.from(queries, async ([, extension]) => {
+      try {
+        const result = await extension.promise
+        if (!isCurrent()) return
+        if (result?.errors?.length) result.errors.forEach(error => uniqueErrors.add(error.message))
+        else {
+          const name = `${(extension.name).slice(0, 25)}${extension?.name?.length > 25 ? '...' : ''}`
+          addResults(result, { name, icon: extension.icon })
+        }
+      } catch (error) {
+        uniqueErrors.add(error.message)
+      }
+    }))
+    if (!isCurrent()) return null
     results.update(r => ({ ...r, resolved: true }))
     debug(`All query promises have successfully been resolved for ${search?.media?.id}:E${search?.episode}`, JSON.stringify(Array.from(uniqueErrors)))
     const errorsArray = Array.from(uniqueErrors)
@@ -277,7 +260,7 @@
     return { errors: Array.from(uniqueErrors).map((message) => ({ message })) }
   }
 
-  let scraping = false
+  let scraping = $state(false)
   async function handleScrape() {
     scrollTop()
     if (!$results?.resolved || !$results?.torrents?.length || scraping) return
@@ -308,37 +291,22 @@
     )
   }
 
-  $: resolution = $settings.rssQuality
   const queries = writable(null)
-  const errors = writable(null)
-  $: $queries = queryExtensions({...search}, resolution)
-  $: $errors = getErrors({...search}, $queries)
-  $: queryResults = sortResults($results?.torrents, $settings.torrentSort, batch)
-  $: lookup = queryResults?.results
-  $: (episodeSearch || resolution || $settings.torrentSort || $settings.audioLanguage) && scrollTop()
 
-  let best = null
-  let current = 0
-  let bestPromiseId = current
-  $: {
-    bestPromiseId = ++current
-    resolveBest(search, lookup, $settings.audioLanguage, $settings.torrentProvider)
-  }
+  let best = $state.raw(null)
+  let bestPromiseId = 0
   async function resolveBest(search, lookup, audioLanguage, torrentProvider = []) {
+    const requestId = ++bestPromiseId
     const result = await getBest(search, lookup, audioLanguage, torrentProvider)
-    if (bestPromiseId === current) best = result
+    if (requestId === bestPromiseId) best = result
   }
 
-  $: lookupHidden = queryResults?.hiddenResults
-  let viewHidden = false
+  let viewHidden = $state(false)
+  const UnseededToggleIcon = $derived(viewHidden ? ChevronUp : ChevronDown)
 
-  $: if (!$settings.rssAutoplay) clearTimeout(timeoutHandle)
-  $: autoPlay(best, $results?.resolved)
-  $: lastMagnet = cache.getEntry(caches.HISTORY, 'lastMagnet')?.[`${search?.media?.id}`]?.[`${search?.episode}`] || cache.getEntry(caches.HISTORY, 'lastMagnet')?.[`${search?.media?.id}`]?.batch
+  let searchText = $state('')
 
-  let searchText = ''
-
-  /** @param {import('../../../../extensions').TorrentResult} result */
+  /** @param {import('@extensions/index.d.ts').TorrentResult} result */
   function play (result) {
     $currentMedia = search
     $currentMedia.accuracy = result.accuracy
@@ -362,26 +330,56 @@
     }
   }
 
-  function autoPlayToggle() {
-    $settings.rssAutoplay = !$settings.rssAutoplay
-    if ($settings.rssAutoplay) countdown = 5
-  }
-
   function scrollTop() {
     container?.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   onDestroy(() => {
-    clearTimeout(timeoutHandle)
     viewHidden = false
     $results = {}
     search = null
     best = null
-    current = 0
-    bestPromiseId = 0
+    bestPromiseId++
     scraping = false
-    $errorCardOnly = false
   })
+  const resolution = $derived($settings.rssQuality)
+  $effect(() => {
+    const request = { ...search }
+    const quality = resolution
+    let active = true
+    const isCurrent = () => active
+    errorResult = null
+    const pending = untrack(() => queryExtensions(request, quality, isCurrent))
+    $queries = pending
+    getErrors(pending, isCurrent).then(result => {
+      if (active && result) errorResult = result
+    })
+    return () => { active = false }
+  })
+  const queryResults = $derived(sortResults($results?.torrents, $settings.torrentSort, batch))
+  const lookup = $derived(queryResults?.results)
+  $effect(() => {
+    const scrollInputs = [episodeSearch, resolution, $settings.torrentSort, $settings.audioLanguage]
+    if (scrollInputs.some(Boolean)) scrollTop()
+  })
+  $effect(() => resolveBest(search, lookup, $settings.audioLanguage, $settings.torrentProvider))
+  const lookupHidden = $derived(queryResults?.hiddenResults)
+  const autoplayResult = $derived(search && $settings.rssAutoplay && $results?.resolved ? best : null)
+  $effect(() => {
+    const result = autoplayResult
+    if (!result) {
+      countdown = 5
+      return
+    }
+    const timer = setInterval(() => {
+      if (--countdown === 0) {
+        clearInterval(timer)
+        play(result)
+      }
+    }, 1000)
+    return () => clearInterval(timer)
+  })
+  const lastMagnet = $derived(cache.getEntry(caches.HISTORY, 'lastMagnet')?.[`${search?.media?.id}`]?.[`${search?.episode}`] || cache.getEntry(caches.HISTORY, 'lastMagnet')?.[`${search?.media?.id}`]?.batch)
 </script>
 
 <div class='h-full overflow-hidden d-flex flex-column' bind:this={containerEl}>
@@ -405,7 +403,7 @@
             search.media.coverImage?.extraLarge]}
           />
         </div>
-        <div class='position-absolute top-0 left-0 w-full h-full' style='background: var(--torrent-banner-gradient)' />
+        <div class='position-absolute top-0 left-0 w-full h-full' style='background: var(--torrent-banner-gradient)'></div>
       </div>
     </div>
     <div class='input-group mt-20 h-40 long-input z-11'>
@@ -447,7 +445,7 @@
       <div class='col-12 col-sm-6 d-flex align-items-center justify-content-center justify-content-sm-start'>
         <div class='d-flex align-items-center mr-5' title='Toggle Autoplay'>
           <Timer size='2.75rem' class='position-absolute z-10 text-dark-light pl-10 pointer-events-none' />
-          <button type='button' class='form-control w-full bg-dark-very-light pointer control text-nowrap {!$settings.rssAutoplay ? `pl-15` : `px-25`}' use:click={() => autoPlayToggle()}>
+          <button type='button' class='form-control w-full bg-dark-very-light pointer control text-nowrap {!$settings.rssAutoplay ? `pl-15` : `px-25`}' use:click={() => ($settings.rssAutoplay = !$settings.rssAutoplay)}>
           <span class:ml-20={!$settings.rssAutoplay} class:ml-10={$settings.rssAutoplay}>
             {#if $settings.rssAutoplay}
               Autoplay [{countdown}]
@@ -459,7 +457,7 @@
         </div>
         <div class='d-flex align-items-center mr-5' style='width: calc(5.2rem + {(String(episodeSearch).length <= 10 ? String(episodeSearch).length : 10) * 1}rem) !important' title='Episode'>
           <Clapperboard size='2.75rem' class='position-absolute z-10 text-dark-light pl-10 pointer-events-none' />
-          <input type='number' inputmode='numeric' pattern='[0-9]*' max={maxEpisode} class='form-control bg-dark-very-light pl-40 control' placeholder='5' step='1' value={episodeSearch} on:input={episodeInput} disabled={(!search.episode && search.episode !== 0) || movie} />
+          <input type='number' inputmode='numeric' pattern='[0-9]*' max={maxEpisode} class='form-control bg-dark-very-light pl-40 control' placeholder='5' step='1' value={episodeSearch} oninput={episodeInput} disabled={(!search.episode && search.episode !== 0) || movie} />
         </div>
       </div>
       <div class='col-12 col-sm-6 d-flex align-items-center mt-5 justify-content-center mt-sm-0 justify-content-sm-end'>
@@ -467,7 +465,7 @@
           <button type='button' class='btn btn-square bg-dark-very-light ml-auto d-flex align-items-center justify-content-center rounded-2 flex-shrink-0' use:click={handleScrape} disabled={!$results?.resolved || !$results?.torrents?.length || scraping}><Radio size='1.8rem' class={scraping ? 'pulsing' : ''} /></button>
         </div>
         <div class='d-flex align-items-center mr-5' data-toggle='tooltip' data-placement='top' data-title='Refresh Search Results'>
-          <button type='button' class='btn btn-square bg-dark-very-light ml-auto d-flex align-items-center justify-content-center rounded-2 flex-shrink-0' use:click={() => ($queries = queryExtensions({...search}, resolution))} disabled={!$results?.resolved}><RefreshCw size='1.8rem' class={!$results?.resolved ? 'spinning' : ''} /></button>
+          <button type='button' class='btn btn-square bg-dark-very-light ml-auto d-flex align-items-center justify-content-center rounded-2 flex-shrink-0' use:click={() => { search = { ...search } }} disabled={!$results?.resolved}><RefreshCw size='1.8rem' class={!$results?.resolved ? 'spinning' : ''} /></button>
         </div>
         <div class='d-flex align-items-center pr-5' title='Sorting Preference'>
           <ArrowDownWideNarrow size='2.75rem' class='position-absolute z-10 text-dark-light pl-10 pointer-events-none' />
@@ -494,21 +492,18 @@
     </div>
   </div>
   <div bind:this={container} class='scroll-container h-full px-30 overflow-y-scroll'>
-    {#await $errors then errorResult}
-      {#if errorResult?.errorCardOnly && $results?.resolved && !$results?.torrents?.length}
-        <div class='mt-80'>
-          {hideErrors()}
-          <ErrorCard promise={Promise.resolve(errorResult)} />
-        </div>
-      {/if}
-    {/await}
+    {#if errorCardOnly}
+      <div class='mt-80'>
+        <ErrorCard promise={Promise.resolve(errorResult)} />
+      </div>
+    {/if}
     {#if $results?.torrents?.length && !$results?.resolved && ($results?.torrents?.length !== lookupHidden?.length) && (!best || !Object.values(best)?.length)}
       <TorrentCardSk />
     {:else if $results?.torrents?.length}
       {#if best}<TorrentCard type='best' countdown={$settings.rssAutoplay && $results?.resolved ? countdown : -1} result={best} {play} media={search.media} episode={search.episode} />{/if}
       {#if lastMagnet}
         {#each filterResults(lookup, searchText) as result (result)}
-          {#if (equalsIgnoreCase(result.link, lastMagnet.link) || equalsIgnoreCase(result.hash, lastMagnet.hash)) && (result.seeders ?? 0) > 1 && (!equalsIgnoreCase(best?.link, lastMagnet.link) && !equalsIgnoreCase(best?.hash, lastMagnet.hash)) }
+          {#if (equalsIgnoreCase(result.link, lastMagnet.link) || equalsIgnoreCase(result.hash, lastMagnet.hash)) && (result.seeders ?? 0) > 1 && (!equalsIgnoreCase(best?.link, lastMagnet.link) && !equalsIgnoreCase(best?.hash, lastMagnet.hash))}
             <TorrentCard type='magnet' result={result} {play} media={search.media} episode={search.episode} />
           {/if}
         {/each}
@@ -522,13 +517,9 @@
     {#if $queries}
       {#await $queries then queries}
         {#each queries as [key, extension] (key)}
-          {@const extensionName = `${(extension.name).slice(0, 25)}${extension?.name?.length > 25 ? '...' : ''}`}
-          {#await extension.promise}
+          {const extensionName = $derived(`${(extension.name).slice(0, 25)}${extension?.name?.length > 25 ? '...' : ''}`)}
+          {#await extension.promise.catch(() => {})}
             <TorrentCardSk name={extensionName} icon={extension.icon || 'none'} />
-          {:then resolved}
-            {#if !resolved?.errors?.length}
-              {addResults(resolved, { name: extensionName, icon: extension.icon })}
-            {/if}
           {/await}
         {/each}
       {/await}
@@ -541,7 +532,7 @@
     {#if lookupHidden?.length && $results?.torrents?.length && filterResults(lookupHidden, searchText)?.length}
       <button type='button' class='long-button mb-10 control bd-highlight h-50 btn w-full p-5 rounded-3 d-flex align-items-center font-size-16 font-weight-semi-bold overflow-hidden' class:bg-dark={!viewHidden} class:bg-primary={viewHidden} use:click={()=> { viewHidden = !viewHidden }}>
         <span class='ml-20'>{lookupHidden?.length} Unseeded Result{lookupHidden?.length > 1 ? 's' : ''} (Unavailable)</span>
-        <svelte:component this={ viewHidden ? ChevronUp : ChevronDown } class='ml-auto mr-10' size='2.2rem' />
+        <UnseededToggleIcon class='ml-auto mr-10' size='2.2rem' />
       </button>
       {#if viewHidden}
         {#each filterResults(lookupHidden, searchText) as result (result)}
@@ -551,10 +542,10 @@
         {/each}
       {/if}
     {/if}
-    {#if $queries && !$errorCardOnly}
+    {#if $queries && !errorCardOnly}
       {#await $queries then queries}
         {#each queries as [key, extension] (key)}
-          {@const extensionName = `${(extension.name).slice(0, 25)}${extension?.name?.length > 25 ? '...' : ''}`}
+          {const extensionName = $derived(`${(extension.name).slice(0, 25)}${extension?.name?.length > 25 ? '...' : ''}`)}
           {#await extension.promise then resolved}
             {#if resolved?.errors?.length}
               <TorrentCard type='error' result={{ title: cleanErrorMessage(resolved.errors[0].message), source: { name: extensionName, icon: extension.icon } }} media={search.media} episode={search.episode} />

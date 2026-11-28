@@ -1,6 +1,7 @@
 <script>
+  import { untrack as untrackState, onDestroy, onMount } from 'svelte'
   import { add, stage, unload, untrack, complete, reannounce, getTorrentMedia } from '@/modules/torrent.js'
-  import { Database, Clapperboard, Film, EllipsisVertical, Check } from 'lucide-svelte'
+  import { Database, Clapperboard, Film, EllipsisVertical, Check } from '@/modules/lib/icons.js'
   import { eta, createListener, fastPrettyBytes } from '@/modules/util.js'
   import NestedDropdown from '@/components/overlays/NestedDropdown.svelte'
   import { anilistClient } from '@/modules/providers/anilist/anilist.js'
@@ -11,44 +12,30 @@
   import { modal } from '@/modules/navigation.js'
   import { mediaCache } from '@/modules/cache.js'
   import { click } from '@/modules/lib/click.js'
-  import { onDestroy, onMount } from 'svelte'
-  /** @type {import('@/types').Torrent} */
-  export let data
-  /** @type {boolean} */
-  export let current = false
-  /** @type {boolean} */
-  export let completed = false
-  /** @type {boolean} */
-  export let disableRescan = false
-  /** @type {HTMLElement} Container used to constrain the dropdown panel. */
-  export let container
+
+  /** @type {{
+   *   data: import('@/types').Torrent,
+   *   current?: boolean,
+   *   completed?: boolean,
+   *   disableRescan?: boolean,
+   *   container: HTMLElement
+   * }} */
+  const {
+    data,
+    current = false,
+    completed = false,
+    disableRescan = false,
+    container // Container used to constrain the dropdown panel.
+  } = $props()
 
   /** @type {string} */
-  const infoHash = data.infoHash
+  const infoHash = untrackState(() => data.infoHash)
   /** @type {{ reactive: import('simple-store-svelte').Writable<boolean>, init: (create: boolean, boundary?: boolean) => void }} */
   const { reactive, init } = createListener([`react-${infoHash}`])
   /** @type {boolean} */
-  let viewOptions = false
+  let viewOptions = $state(false)
   /** @type {boolean} */
-  let showLoadIn = true
-
-  $: mediaData = getTorrentMedia(data)
-  $: mediaId = mediaData?.anilist_id
-  $: cleanName = data.name && AnimeResolver.cleanFileName(data.name)
-  $: episode = mediaData?.files?.length <= 1 ? !mediaData?.files?.length ? mediaData?.episode : (mediaData?.files?.[0]?.episode != null && Number.isFinite(Number(mediaData.files[0].episode)) ? Number(mediaData?.files?.[0]?.episode) : mediaData?.episode) : null
-  $: episodeRange = mediaData?.files?.length <= 1 ? !mediaData?.files?.length ? (mediaData?.episodeRange && `${mediaData.episodeRange.first} ~ ${mediaData.episodeRange.last}`)
-      : (mediaData?.files?.[0]?.episodeRange && `${mediaData?.files?.[0].episodeRange.first} ~ ${mediaData?.files?.[0].episodeRange.last}`) || (mediaData?.episodeRange && `${mediaData.episodeRange.first} ~ ${mediaData.episodeRange.last}`)
-        : null
-  $: search = mediaId && $mediaCache[mediaId] ? { media: $mediaCache[mediaId], episode, episodeRange } : null
-  $: watched = isWatched(search, mediaData)
-  $: progressPct = data.size && (!data.missing_pieces || (data.progress && data.progress < 1)) ? ((data.progress * 100) || 0).toFixed(1) : (data.missing_pieces ? null : '0')
-  $: statusLabel = completed ? (data.incomplete ? ((data.missing_pieces && !(data.progress && data.progress < 1)) ? 'Missing Pieces' : 'Incomplete') : 'Completed')
-    : data.resolving ? 'Resolving'
-      : data.verifying ? 'Verifying'
-        : data.progress === 1 ? 'Seeding'
-          : data.size && (data.downloadSpeed || data.uploadSpeed) ? 'Downloading'
-            : !(data.downloadSpeed || data.uploadSpeed) && data.eta > 1000 && data.eta < Infinity && data.progress < 1 && !settings.value.torrentStreamedDownload ? 'Scanning'
-              : data.name ? 'Stalled' : '—'
+  let showLoadIn = $state(true)
 
   /**
    * Determines whether the media in this torrent has been fully watched.
@@ -111,6 +98,23 @@
   onDestroy(() => {
     init(false, true)
   })
+  const mediaData = $derived(getTorrentMedia(data))
+  const mediaId = $derived(mediaData?.anilist_id)
+  const cleanName = $derived(data.name && AnimeResolver.cleanFileName(data.name))
+  const episode = $derived(mediaData?.files?.length <= 1 ? !mediaData?.files?.length ? mediaData?.episode : (mediaData?.files?.[0]?.episode != null && Number.isFinite(Number(mediaData.files[0].episode)) ? Number(mediaData?.files?.[0]?.episode) : mediaData?.episode) : null)
+  const episodeRange = $derived(mediaData?.files?.length <= 1 ? !mediaData?.files?.length ? (mediaData?.episodeRange && `${mediaData.episodeRange.first} ~ ${mediaData.episodeRange.last}`)
+      : (mediaData?.files?.[0]?.episodeRange && `${mediaData?.files?.[0].episodeRange.first} ~ ${mediaData?.files?.[0].episodeRange.last}`) || (mediaData?.episodeRange && `${mediaData.episodeRange.first} ~ ${mediaData.episodeRange.last}`)
+        : null)
+  const search = $derived(mediaId && $mediaCache[mediaId] ? { media: $mediaCache[mediaId], episode, episodeRange } : null)
+  const watched = $derived(isWatched(search, mediaData))
+  const progressPct = $derived(data.size && (!data.missing_pieces || (data.progress && data.progress < 1)) ? ((data.progress * 100) || 0).toFixed(1) : (data.missing_pieces ? null : '0'))
+  const statusLabel = $derived(completed ? (data.incomplete ? ((data.missing_pieces && !(data.progress && data.progress < 1)) ? 'Missing Pieces' : 'Incomplete') : 'Completed')
+    : data.resolving ? 'Resolving'
+      : data.verifying ? 'Verifying'
+        : data.progress === 1 ? 'Seeding'
+          : data.size && (data.downloadSpeed || data.uploadSpeed) ? 'Downloading'
+            : !(data.downloadSpeed || data.uploadSpeed) && data.eta > 1000 && data.eta < Infinity && data.progress < 1 && !settings.value.torrentStreamedDownload ? 'Scanning'
+              : data.name ? 'Stalled' : '—')
 </script>
 
 <div class='torrent-row' class:current class:incomplete={completed && data.incomplete}>
@@ -123,12 +127,15 @@
       aria-label={!current ? 'Play Torrent' : 'Currently Playing'}
       title={!current ? 'Play Torrent' : 'Currently Playing'}
       use:click={() => { if (!current) add(infoHash, search, infoHash) }}
-      on:contextmenu|preventDefault={altClick}>
-    <div class='t-grid w-full' class:load-in={showLoadIn} on:animationend={() => (showLoadIn = false)}>
+      oncontextmenu={event => {
+        event.preventDefault()
+        altClick(event)
+      }}>
+    <div class='t-grid w-full' class:load-in={showLoadIn} onanimationend={() => (showLoadIn = false)}>
 
       <div class='d-flex ml-15 align-items-center' class:watched>
         <div class='rounded-5 d-flex justify-content-center align-items-center overflow-hidden z-10 icon-container position-relative flex-shrink-0'>
-          <SmartImage class='rounded-5 w-auto' images={[$mediaCache[mediaId]?.coverImage?.extraLarge, $mediaCache[mediaId]?.coverImage?.medium, (!$mediaCache[mediaId] ? './404_cover.jpg' : './no_image_cover.jpg')]} color='var(--status-color)' style='height: 100%; object-fit: cover; object-position: center;'/>
+          <SmartImage class='rounded-5 w-auto' images={[$mediaCache[mediaId]?.coverImage?.extraLarge, $mediaCache[mediaId]?.coverImage?.medium, (!$mediaCache[mediaId] ? '404_cover.jpg' : 'no_image_cover.jpg')]} color='var(--status-color)' style='height: 100%; object-fit: cover; object-position: center;'/>
           <div class='overlay position-absolute inset-0 d-none align-items-center justify-content-center text-white rounded' class:d-flex={watched} aria-hidden='true'>
             <Check size='3rem' strokeWidth={3} />
           </div>
@@ -164,7 +171,7 @@
                 statusLabel === 'Completed' ? 'var(--slateblue-color)' :
                 'var(--error-color-light)'
               }
-        />
+></span>
         <span class='d-none d-sm-inline'>{statusLabel}</span>
       </div>
       <div class='p-5 d-none d-md-block font-weight-semi-bold align-self-center' class:watched>

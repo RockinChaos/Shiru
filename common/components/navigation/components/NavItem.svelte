@@ -1,5 +1,5 @@
 <script>
-  import { Home, Search, Users, Download, CalendarSearch, Settings, Bell, BellDot, ListVideo, LogIn, CloudDownload, Heart, TvMinimalPlay, History } from 'lucide-svelte'
+  import { Home, Search, Users, Download, CalendarSearch, Settings, Bell, BellDot, ListVideo, LogIn, CloudDownload, Heart, TvMinimalPlay, History } from '@/modules/lib/icons.js'
   import NavLink from '@/components/navigation/components/NavLink.svelte'
   import { page, modal, playPage } from '@/modules/navigation.js'
   import { unreadCount } from '@/modules/notification/manager.js'
@@ -10,21 +10,27 @@
   import { toast } from '@/modules/lib/toast.js'
   import { COMMON } from '@/modules/bridge.js'
 
-  /** @type {string} */
-  export let item
-  /** @type {boolean} */
-  export let drawer = false
-  /** @type {boolean} */
-  export let sidebar = false
-  /** @type {string} */
-  export let size = '3.6rem'
-  /** @type {() => void} */
-  export let closeDrawer = () => {}
+  /** @type {{
+   *   item: string,
+   *   drawer?: boolean,
+   *   sidebar?: boolean,
+   *   size?: string,
+   *   closeDrawer?: () => void
+   * } & { [key: string]: any }} */
+  const {
+    item,
+    drawer = false,
+    sidebar = false,
+    size = '3.6rem',
+    closeDrawer = () => {},
+    ...rest
+  } = $props()
 
   /** @type {string} */
-  $: iconCss = drawer ? '' : 'flex-shrink-0 p-5 m-5 rounded'
+  const iconCss = $derived(drawer ? '' : 'flex-shrink-0 p-5 m-5 rounded')
+  const PlaybackIcon = $derived($playPage ? TvMinimalPlay : $nowPlaying?.display ? History : ListVideo)
   /** @type {boolean} */
-  $: expandableSidebar = sidebar && $settings.expandingSidebar
+  const expandableSidebar = $derived(sidebar && $settings.expandingSidebar)
 
   /**
    * Returns the click handler for a given nav item
@@ -69,15 +75,15 @@
 </script>
 
 {#if item === page.HOME}
-  <NavLink click={getClick(item)} page={page.HOME} text='Home' class={$$restProps.class} {drawer} {sidebar}>
+  <NavLink click={getClick(item)} page={page.HOME} text='Home' class={rest.class} {drawer} {sidebar}>
     <Home class={iconCss} style='height: {size}; width: {size};' strokeWidth='2.5' />
   </NavLink>
 {:else if item === page.SEARCH}
-  <NavLink click={getClick(item)} page={page.SEARCH} text='Search' class={$$restProps.class} {drawer} {sidebar}>
+  <NavLink click={getClick(item)} page={page.SEARCH} text='Search' class={rest.class} {drawer} {sidebar}>
     <Search class={iconCss} style='height: {size}; width: {size};' strokeWidth='2.5' />
   </NavLink>
 {:else if item === page.SCHEDULE}
-  <NavLink click={getClick(item)} page={page.SCHEDULE} text='Schedule' class={$$restProps.class} {drawer} {sidebar}>
+  <NavLink click={getClick(item)} page={page.SCHEDULE} text='Schedule' class={rest.class} {drawer} {sidebar}>
     <CalendarSearch class={iconCss} style='height: {size}; width: {size};' strokeWidth='2.5' />
   </NavLink>
 {:else if item === modal.ANIME_DETAILS}
@@ -87,52 +93,62 @@
       page={$playPage ? page.PLAYER : null}
       modal={modal.ANIME_DETAILS}
       text={$nowPlaying?.display ? `${drawer || expandableSidebar ? 'Last ' : ''}Watched` : `${drawer || expandableSidebar ? 'Now ' : ''}Playing`}
-      class={$$restProps.class} {drawer} {sidebar}>
-    <svelte:component this={$playPage ? TvMinimalPlay : $nowPlaying?.display ? History : ListVideo} class={iconCss} style='height: {size}; width: {size};' strokeWidth='2.5' />
+      class={rest.class} {drawer} {sidebar}>
+    <PlaybackIcon class={iconCss} style='height: {size}; width: {size};' strokeWidth='2.5' />
   </NavLink>
 {:else if item === page.WATCH_TOGETHER}
-  <NavLink click={getClick(item)} page={page.WATCH_TOGETHER} text={drawer || expandableSidebar ? 'Watch Together' : 'Lobby'} class={$$restProps.class} {drawer} {sidebar}>
+  <NavLink click={getClick(item)} page={page.WATCH_TOGETHER} text={drawer || expandableSidebar ? 'Watch Together' : 'Lobby'} class={rest.class} {drawer} {sidebar}>
     <Users class={iconCss} style='height: {size}; width: {size};' strokeWidth='2.5' />
   </NavLink>
 {:else if item === page.TORRENT_MANAGER}
-  <NavLink click={getClick(item)} page={page.TORRENT_MANAGER} text='Manager' class={$$restProps.class} {drawer} {sidebar}>
+  <NavLink click={getClick(item)} page={page.TORRENT_MANAGER} text='Manager' class={rest.class} {drawer} {sidebar}>
     <Download class={iconCss} style='height: {size}; width: {size};' strokeWidth='2.5' />
   </NavLink>
 {:else if item === 'UPDATE_DOWNLOADING'}
-  <NavLink click={getClick(item)} modal={modal.UPDATE_PROMPT} text='Updating' class={$$restProps.class} {drawer} {sidebar} let:hovering>
-    <CloudDownload class='{iconCss} fill-1' strokeWidth='2.5' style='height: {size}; width: {size}; --fill-button-color: { hovering ? `var(--gray-color-very-dim)` : `var(--tertiary-color-light)` }' />
+  <NavLink click={getClick(item)} modal={modal.UPDATE_PROMPT} text='Updating' class={rest.class} {drawer} {sidebar} >
+    {#snippet children({ hovering })}
+      <CloudDownload class='{iconCss} fill-1' strokeWidth='2.5' style='height: {size}; width: {size}; --fill-button-color: { hovering ? `var(--gray-color-very-dim)` : `var(--tertiary-color-light)` }' />
+    {/snippet}
   </NavLink>
 {:else if item === 'UPDATE_READY'}
-  <NavLink click={getClick(item)} modal={modal.UPDATE_PROMPT} text='Upgrade' class={$$restProps.class} {drawer} {sidebar} let:hovering>
-    <CloudDownload class='{iconCss} fill-1' strokeWidth='2.5' style='height: {size}; width: {size}; --fill-button-color: { hovering ? `var(--gray-color-very-dim)` : `var(--success-color-light)` }' />
+  <NavLink click={getClick(item)} modal={modal.UPDATE_PROMPT} text='Upgrade' class={rest.class} {drawer} {sidebar} >
+    {#snippet children({ hovering })}
+      <CloudDownload class='{iconCss} fill-1' strokeWidth='2.5' style='height: {size}; width: {size}; --fill-button-color: { hovering ? `var(--gray-color-very-dim)` : `var(--success-color-light)` }' />
+    {/snippet}
   </NavLink>
 {:else if item === modal.NOTIFICATIONS}
-  <NavLink click={getClick(item)} modal={modal.NOTIFICATIONS} text={drawer || expandableSidebar ? 'Notifications' : 'Inbox'} class={$$restProps.class} {drawer} {sidebar} let:hovering let:active>
-    {#if $unreadCount && $unreadCount > 0}
-      <div class='d-flex align-items-center noselect-transition' class:noselect={!active}>
-        <BellDot class='{iconCss} fill-1 notify' strokeWidth='2.5' style='height: {size}; width: {size}; --fill-button-color: { hovering ? `var(--gray-color-very-dim)` : `var(--notify-color)` }' />
-      </div>
-    {:else}
-      <Bell class={iconCss} style='height: {size}; width: {size};' strokeWidth='2.5' />
-    {/if}
+  <NavLink click={getClick(item)} modal={modal.NOTIFICATIONS} text={drawer || expandableSidebar ? 'Notifications' : 'Inbox'} class={rest.class} {drawer} {sidebar}  >
+    {#snippet children({ hovering, active })}
+      {#if $unreadCount && $unreadCount > 0}
+        <div class='d-flex align-items-center noselect-transition' class:noselect={!active}>
+          <BellDot class='{iconCss} fill-1 notify' strokeWidth='2.5' style='height: {size}; width: {size}; --fill-button-color: { hovering ? `var(--gray-color-very-dim)` : `var(--notify-color)` }' />
+        </div>
+      {:else}
+        <Bell class={iconCss} style='height: {size}; width: {size};' strokeWidth='2.5' />
+      {/if}
+    {/snippet}
   </NavLink>
 {:else if item === page.SETTINGS}
-  <NavLink click={getClick(item)} page={page.SETTINGS} text='Settings' class={$$restProps.class} {drawer} {sidebar}>
+  <NavLink click={getClick(item)} page={page.SETTINGS} text='Settings' class={rest.class} {drawer} {sidebar}>
     <Settings class={iconCss} style='height: {size}; width: {size};' strokeWidth='2.5' />
   </NavLink>
 {:else if item === modal.PROFILE}
-  <NavLink click={getClick(item)} modal={modal.PROFILE} text={Helper.getUser() ? 'Profiles' : 'Login'} class={$$restProps.class} {drawer} {sidebar} let:active>
-    {#if Helper.getUserAvatar()}
-      <img src={Helper.getUserAvatar()} class={`${drawer ? '' : 'p-3 m-5'} noselect-transition rounded-2`} style='height: {size}; width: {size};' class:noselect={!active} alt='profile' />
-    {:else}
-      <LogIn class={iconCss} style='height: {size}; width: {size};' strokeWidth='2.5' />
-    {/if}
+  <NavLink click={getClick(item)} modal={modal.PROFILE} text={Helper.getUser() ? 'Profiles' : 'Login'} class={rest.class} {drawer} {sidebar} >
+    {#snippet children({ active })}
+      {#if Helper.getUserAvatar()}
+        <img src={Helper.getUserAvatar()} class={`${drawer ? '' : 'p-3 m-5'} noselect-transition rounded-2`} style='height: {size}; width: {size};' class:noselect={!active} alt='profile' />
+      {:else}
+        <LogIn class={iconCss} style='height: {size}; width: {size};' strokeWidth='2.5' />
+      {/if}
+    {/snippet}
   </NavLink>
 {:else if item === 'DONATE'}
-  <NavLink click={getClick(item)} text='Donate' class={$$restProps.class} {drawer} {sidebar} let:hovering>
-    <div class='d-flex align-items-center noselect'>
-      <Heart class='{iconCss} fill-1 donate' strokeWidth='2.5' fill='currentColor' style='height: {size}; width: {size}; --fill-button-color: { hovering ? `var(--gray-color-very-dim)` : `var(--quattuordenary-color)` }' />
-    </div>
+  <NavLink click={getClick(item)} text='Donate' class={rest.class} {drawer} {sidebar} >
+    {#snippet children({ hovering })}
+      <div class='d-flex align-items-center noselect'>
+        <Heart class='{iconCss} fill-1 donate' strokeWidth='2.5' fill='currentColor' style='height: {size}; width: {size}; --fill-button-color: { hovering ? `var(--gray-color-very-dim)` : `var(--quattuordenary-color)` }' />
+      </div>
+    {/snippet}
   </NavLink>
 {/if}
 

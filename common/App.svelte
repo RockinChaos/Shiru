@@ -1,4 +1,4 @@
-<script context='module'>
+<script module>
   import { COMMON } from '@/modules/bridge.js'
   import { writable } from 'simple-store-svelte'
   import { page, modal, destroyHistory, enableHistory } from '@/modules/navigation.js'
@@ -34,7 +34,7 @@
     }
   })
 
-  let isFullscreen = !!document.fullscreenElement
+  let isFullscreen = $state(!!document.fullscreenElement)
   function updateFullscreen() {
     isFullscreen = !!document.fullscreenElement
   }
@@ -66,7 +66,7 @@
     <TorrentModal />
     <NotificationModal />
     <ProfilesModal />
-    <Router bind:statusTransition={$statusTransition} />
+    <Router statusTransition={$statusTransition} />
   </div>
 </div>
 

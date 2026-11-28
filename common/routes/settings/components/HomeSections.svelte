@@ -1,27 +1,19 @@
 <script>
   import CustomDropdown from '@/components/CustomDropdown.svelte'
-  import { ArrowDownUp, Trash2 } from 'lucide-svelte'
+  import { ArrowDownUp, Trash2 } from '@/modules/lib/icons.js'
   import { sections } from '@/modules/sections.js'
   import { SUPPORTS } from '@/modules/support.js'
   import { click } from '@/modules/lib/click.js'
 
-  $: allowedHomeSections = $sections.map(({ title, sort, format }) => [title, sort, format])
-  export let homeSections
+  let { homeSections = $bindable() } = $props()
 
-  let isDraggingTouch = false
-  let mouseYCoordinate = null
-  let controlDragging = false
-  let draggingItem = null
-  let draggingItemIndex = null
-  let hoveredItemIndex = null
-  let distanceTopGrabbedVsPointer = null
-
-  $: {
-    if (draggingItemIndex != null && hoveredItemIndex != null && draggingItemIndex !== hoveredItemIndex) {
-      swapItem(draggingItemIndex, hoveredItemIndex)
-      draggingItemIndex = hoveredItemIndex
-    }
-  }
+  let isDraggingTouch = $state(false)
+  let mouseYCoordinate = $state(null)
+  let controlDragging = $state(false)
+  let draggingItem = $state.raw(null)
+  let draggingItemIndex = $state(null)
+  let hoveredItemIndex = $state(null)
+  let distanceTopGrabbedVsPointer = $state(null)
 
   function swapItem(fromIndex, toIndex) {
     toIndex = Math.min(homeSections.length - 1, Math.max(0, toIndex))
@@ -127,6 +119,19 @@
     if (!bounds) return y
     return Math.max(bounds.top, Math.min(bounds.bottom, y + distanceTopGrabbedVsPointer)) - distanceTopGrabbedVsPointer
   }
+  const allowedHomeSections = $derived($sections.map(({ title, sort, format }) => [title, sort, format]))
+  $effect(() => {
+    homeSections.forEach(([, sort], index) => {
+      // hack because shit be weird sometimes
+      if (sort !== 'N/A' && sort?.includes('N/A')) homeSections[index][1] = 'N/A'
+    })
+  })
+  $effect(() => {
+    if (draggingItemIndex != null && hoveredItemIndex != null && draggingItemIndex !== hoveredItemIndex) {
+      swapItem(draggingItemIndex, hoveredItemIndex)
+      draggingItemIndex = hoveredItemIndex
+    }
+  })
 </script>
 
 {#if mouseYCoordinate || controlDragging}
@@ -148,25 +153,25 @@
       <div class='flex-shrink-1 w-150 font-size-16 text-center font-weight-bold' style='margin-left: 2.5rem'>Section</div>
       <div class='flex-shrink-1 w-150 font-size-16 text-center font-weight-bold'>Sort</div>
       <div class='flex-shrink-1 w-150 ml-10 font-size-16 text-center font-weight-bold'>Format</div>
-      <div class='flex-shrink-1 font-size-16 text-center font-weight-bold' style='width: 3rem'>&nbsp;</div>
+      <div class='flex-shrink-1 font-size-16 text-center font-weight-bold' style='width: 3rem'></div>
     </div>
   {/if}
   <div class='d-flex mb-10 w-509 mw-full not-reactive' class:tp={draggingItem === item} role='menuitem' tabindex='-1'>
     <div class='input-group-prepend grab touch-none' class:tp={draggingItem === item} draggable='true' role='button' tabindex='0' data-drag-index={index} aria-label={controlDragging && draggingItemIndex === index ? 'Dragging. Use arrow keys to move, Space or Enter to drop, Escape to cancel' : 'Press Space or Enter to start dragging'}
-         on:dragstart={({ clientY, target }) => { if (!SUPPORTS.isAndroid) { mouseYCoordinate = clientY; draggingItem = item; draggingItemIndex = index; distanceTopGrabbedVsPointer = target.offsetTop - clientY } }}
-         on:drag={e => { if (e.clientY !== 0 && !SUPPORTS.isAndroid) { mouseYCoordinate = clampYCoordinate(e.clientY); hoveredItemIndex = calculateHoverIndexFromY(e.clientY) } }}
-         on:dragend={() => { if (!SUPPORTS.isAndroid) { mouseYCoordinate = null; draggingItem = null; hoveredItemIndex = null } }}
-         on:touchstart={e => { const touch = e.touches[0]; isDraggingTouch = true; mouseYCoordinate = touch.clientY; draggingItem = item; draggingItemIndex = index; distanceTopGrabbedVsPointer = e.currentTarget.offsetTop - touch.clientY }}
-         on:touchmove={e => { if (!isDraggingTouch) return; const touch = e.touches[0]; mouseYCoordinate = clampYCoordinate(touch.clientY); hoveredItemIndex = calculateHoverIndexFromY(touch.clientY) }}
-         on:touchend={handleTouchEnd}
-         on:touchcancel={handleTouchEnd}
-         on:keydown={e => handleKeyDown(e, index, item)}>
+         ondragstart={({ clientY, target }) => { if (!SUPPORTS.isAndroid) { mouseYCoordinate = clientY; draggingItem = item; draggingItemIndex = index; distanceTopGrabbedVsPointer = target.offsetTop - clientY } }}
+         ondrag={e => { if (e.clientY !== 0 && !SUPPORTS.isAndroid) { mouseYCoordinate = clampYCoordinate(e.clientY); hoveredItemIndex = calculateHoverIndexFromY(e.clientY) } }}
+         ondragend={() => { if (!SUPPORTS.isAndroid) { mouseYCoordinate = null; draggingItem = null; hoveredItemIndex = null } }}
+         ontouchstart={e => { const touch = e.touches[0]; isDraggingTouch = true; mouseYCoordinate = touch.clientY; draggingItem = item; draggingItemIndex = index; distanceTopGrabbedVsPointer = e.currentTarget.offsetTop - touch.clientY }}
+         ontouchmove={e => { if (!isDraggingTouch) return; const touch = e.touches[0]; mouseYCoordinate = clampYCoordinate(touch.clientY); hoveredItemIndex = calculateHoverIndexFromY(touch.clientY) }}
+         ontouchend={handleTouchEnd}
+         ontouchcancel={handleTouchEnd}
+         onkeydown={e => handleKeyDown(e, index, item)}>
       <span class='input-group-text d-flex align-items-center px-5'>
         <ArrowDownUp size='1.8rem' />
       </span>
     </div>
     <div class='position-relative flex-shrink-1 w-170 mw-full'>
-      <select class='form-control flex-shrink-1 bg-dark fix-border text-truncate w-full' on:change={(event) => { if (event.target.value !== homeSections[index][0]) homeSections[index] = allowedHomeSections.find(([title]) => title === event.target.value) }} bind:value={homeSections[index][0]}>
+      <select class='form-control flex-shrink-1 bg-dark fix-border text-truncate w-full' onchange={(event) => { if (event.target.value !== homeSections[index][0]) homeSections[index] = allowedHomeSections.find(([title]) => title === event.target.value) }} value={homeSections[index][0]}>
         {#each allowedHomeSections as section, sectionIndex (sectionIndex)}
           {#if !homeSections.some(([title]) => title === section[0]) || homeSections[index][0] === section[0]}
             <option>{section[0]}</option>
@@ -175,7 +180,6 @@
       </select>
     </div>
     <div class='position-relative flex-shrink-1 w-150 bg-dark mw-full'>
-      {(homeSections[index][1]?.includes('N/A') && homeSections[index][1] !== 'N/A') ? (homeSections[index][1] = 'N/A') : ''} <!-- hack because shit be weird sometimes -->
       <select class='form-control bg-dark fix-border text-truncate' bind:value={homeSections[index][1]} disabled={homeSections[index][1]?.includes('N/A')}>
         <option value='N/A' selected hidden>N/A</option>
         <option value='TRENDING_DESC'>Trending</option>

@@ -9,7 +9,7 @@ import { getEpisodeMetadataForMedia, nextAiring } from '@/modules/episodes.js'
 import { settings } from '@/modules/settings.js'
 import { ELECTRON } from '@/modules/bridge.js'
 import { derived } from 'simple-store-svelte'
-import { Drama, BookHeart, MountainSnow, Laugh, Adult, Droplets, FlaskConical, Ghost, Skull, HeartPulse, Volleyball, Car, Brain, Footprints, Guitar, Bot, Sparkles, WandSparkles, Activity } from 'lucide-svelte'
+import { Drama, BookHeart, MountainSnow, Laugh, Droplets, FlaskConical, Ghost, Skull, HeartPulse, Volleyball, Car, Brain, Footprints, Guitar, Bot, Sparkles, WandSparkles, Activity, Adult } from '@/modules/lib/icons.js'
 
 const imageRx = /\.(jpeg|jpg|gif|png|webp)/i
 

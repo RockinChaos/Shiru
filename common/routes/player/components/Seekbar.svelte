@@ -1,41 +1,39 @@
 <script>
   import { toTS, clamp } from '@/modules/util.js'
-  import { createEventDispatcher } from 'svelte'
 
   /** @type {HTMLDivElement} */
-  let seekbar = null
+  let seekbar = $state(null)
   /** @type {boolean} Whether a seek interaction is currently in progress. */
-  let seeking = false
-  /** @type {{ size: number, text: string }[]} Array of chapter objects with `size` (percentage width 0–100) and `text`. */
-  export let chapters = []
-  /** @type {number} Current playback progress as a percentage (0–100). */
-  export let progress = 0
-  /** @type {number} Buffered amount as a percentage (0–100). */
-  export let buffer = 0
-  /** @type {number} Hover/seek-preview position as a percentage (0–100). */
-  export let seek = 0
-  /** @type {number} Total media length in seconds. Used for timestamp preview. */
-  export let length = 0
-  /** @type {string} CSS color value used as the accent/progress-bar color. */
-  export let accentColor = 'var(--accent-color)'
-  /**
-   * Optional async function for fetching seek-preview thumbnails.
-   *
-   * @type {((seekPercent: number) => Promise<string|null|undefined>) | null}
-   * @param {number} seekPercent The hover position as a percentage (0–100).
-   * @returns {Promise<string|null|undefined>} A thumbnail URL, or null/undefined if unavailable.
-   */
-  export let getThumbnail = null
+  let seeking = $state(false)
+
+  /** @type {{
+   *   chapters?: { size: number, text: string }[],
+   *   progress?: number,
+   *   onseeking?: (progress: number) => void,
+   *   onseeked?: (progress: number) => void,
+   *   buffer?: number,
+   *   seek?: number,
+   *   length?: number,
+   *   accentColor?: string,
+   *   getThumbnail?: ((seekPercent: number) => Promise<string|null|undefined>) | null
+   * } & { [key: string]: any }} */
+  let {
+    chapters = [], // Array of chapter objects with `size` (percentage width 0–100) and `text`.
+    progress = $bindable(0), // Current playback progress as a percentage (0–100).
+    buffer = 0, // Buffered amount as a percentage (0–100).
+    seek = $bindable(0), // Hover/seek-preview position as a percentage (0–100).
+    length = 0, // Total media length in seconds. Used for timestamp preview.
+    accentColor = 'var(--accent-color)', // CSS color value used as the accent/progress-bar color.
+    getThumbnail = null, // Optional async function for fetching seek-preview thumbnails.
+    onseeking,
+    onseeked,
+    ...rest
+  } = $props()
 
   /** @type {string} URL of the currently displayed preview thumbnail. */
-  let thumbnail = ''
+  let thumbnail = $state('')
   /** @type {number} Monotonically incrementing counter used to invalidate stale thumbnail fetch requests. */
   let thumbnailRequestId = 1
-  /** @type {import('svelte').EventDispatcher<{ seeking: number, seeked: number }>} */
-  const dispatch = createEventDispatcher()
-
-  $: if (getThumbnail) fetchThumbnail(seek)
-  $: processedChapters = getAndProcessChapters(chapters, length)
 
   /**
    * Filters out negligibly small chapters, then normalizes sizes to sum to 100 %
@@ -88,19 +86,19 @@
   }
 
   /**
-   * Releases pointer capture and dispatches a `seeked` event with the final progress value.
+   * Releases pointer capture and calls the seek callback with the final progress value.
    *
    * @param {PointerEvent} event The pointerup event.
    */
   function stopSeeking(event) {
     seeking = false
     seekbar?.releasePointerCapture(event.pointerId)
-    dispatch('seeked', progress)
+    onseeked?.(progress)
   }
 
   /**
    * Calculates the seek position from a pointer event and updates `seek`.
-   * When `seeking` is active it also updates `progress` and dispatches a `seeking` event with the new percentage.
+   * When `seeking` is active it also updates `progress` and calls the seeking callback with the new percentage.
    *
    * @param {PointerEvent} event
    */
@@ -111,7 +109,7 @@
     seek = percent
     if (seeking) {
       progress = percent
-      dispatch('seeking', percent)
+      onseeking?.(percent)
     }
   }
 
@@ -141,6 +139,10 @@
     }
     return ''
   }
+  $effect(() => {
+    if (getThumbnail) fetchThumbnail(seek)
+  })
+  const processedChapters = $derived(getAndProcessChapters(chapters, length))
 </script>
 
 <div
@@ -151,38 +153,38 @@
     aria-valuemax={100}
     aria-valuenow={Math.round(progress)}
     aria-valuetext={length ? toTS(length * (progress / 100)) : `${Math.round(progress)}%`}
-    class='seekbar position-relative d-flex flex-row align-items-end h-25px w-full pointer font-size-14 text-white {$$restProps.class}'
+    class='seekbar position-relative d-flex flex-row align-items-end h-25px w-full pointer font-size-14 text-white {rest.class}'
     class:chapters={processedChapters?.length}
     bind:this={seekbar}
-    on:pointerdown={startSeeking}
-    on:pointerup={stopSeeking}
-    on:pointermove={updateSeekPosition}
-    on:pointerleave={() => { if (!seeking) seek = 0 }}
+    onpointerdown={startSeeking}
+    onpointerup={stopSeeking}
+    onpointermove={updateSeekPosition}
+    onpointerleave={() => { if (!seeking) seek = 0 }}
     style:--accent={accentColor}>
   {#each processedChapters as { size, offset, scale }, index (offset)}
-    {@const seekPercent = clamp((seek - offset) * scale)}
-    {@const isFirst = index === 0}
-    {@const isLast = index === processedChapters.length - 1}
+    {const seekPercent = $derived(clamp((seek - offset) * scale))}
+    {const isFirst = $derived(index === 0)}
+    {const isLast = $derived(index === processedChapters.length - 1)}
     <div style:width='{size}%' class='chapter-wrapper position-relative d-flex align-items-end overflow-hidden h-25px'>
       <div class='chapter position-absolute d-flex align-items-center w-full left-0 overflow-hidden' class:active={seekPercent > 0 && seekPercent < 100}>
-        <div class='base-bar w-full' class:rounded-left={isFirst} class:rounded-right={isLast} />
-        <div class='base-bar buffered' class:rounded-left={isFirst} class:rounded-right={isLast} style:width='{clamp((buffer - offset) * scale)}%' />
-        <div class='base-bar hovered' class:rounded-left={isFirst} class:rounded-right={isLast} style:width='{seekPercent}%' />
-        <div class='progress-bar' class:rounded-left={isFirst} class:rounded-right={isLast} style:width='{clamp((progress - offset) * scale)}%' />
+        <div class='base-bar w-full' class:rounded-left={isFirst} class:rounded-right={isLast}></div>
+        <div class='base-bar buffered' class:rounded-left={isFirst} class:rounded-right={isLast} style:width='{clamp((buffer - offset) * scale)}%'></div>
+        <div class='base-bar hovered' class:rounded-left={isFirst} class:rounded-right={isLast} style:width='{seekPercent}%'></div>
+        <div class='progress-bar' class:rounded-left={isFirst} class:rounded-right={isLast} style:width='{clamp((progress - offset) * scale)}%'></div>
       </div>
     </div>
   {:else}
     <div class='chapter-wrapper position-relative d-flex align-items-end overflow-hidden h-25px w-full'>
       <div class='chapter position-absolute d-flex align-items-center w-full left-0 overflow-hidden'>
-        <div class='base-bar w-full rounded-left rounded-right' />
-        <div class='base-bar buffered rounded-left rounded-right' style:width='{clamp(buffer)}%' />
-        <div class='base-bar hovered rounded-left rounded-right' style:width='{clamp(seek)}%' />
-        <div class='progress-bar rounded-left rounded-right' style:width='{clamp(progress)}%' />
+        <div class='base-bar w-full rounded-left rounded-right'></div>
+        <div class='base-bar buffered rounded-left rounded-right' style:width='{clamp(buffer)}%'></div>
+        <div class='base-bar hovered rounded-left rounded-right' style:width='{clamp(seek)}%'></div>
+        <div class='progress-bar rounded-left rounded-right' style:width='{clamp(progress)}%'></div>
       </div>
     </div>
   {/each}
   <div class='thumb-container position-absolute d-flex justify-content-center align-items-center pointer-events-none' style:left='{progress}%'>
-    <div class='thumb position-absolute w-0 h-0 rounded-circle' class:active={isThumbActive(progress, seek)} />
+    <div class='thumb position-absolute w-0 h-0 rounded-circle' class:active={isThumbActive(progress, seek)}></div>
   </div>
   <div class='hover-container position-absolute d-none justify-content-center align-items-center pointer-events-none text-nowrap' style:--progress='{seek}%' style:--padding={getThumbnail && thumbnail ? '11rem' : '3rem'} aria-hidden='true'>
     <div class='tooltip-inner position-absolute d-flex flex-column align-items-center'>

@@ -7,24 +7,28 @@
   import { click } from '@/modules/lib/click.js'
   import { writable } from 'simple-store-svelte'
   import { toast } from '@/modules/lib/toast.js'
-  import { X, Bookmark, PencilLine } from 'lucide-svelte'
+  import { X, Bookmark, PencilLine } from '@/modules/lib/icons.js'
   import Helper from '@/modules/providers/helper.js'
   import Debug from 'debug'
   const debug = Debug('ui:scoring')
 
-  /** @type {import('@/modules/providers/anilist/al.d.ts').Media} */
-  export let media
-  export let viewAnime = false
-  export let previewAnime = false
+  /** @type {{
+   *   media: import('@/modules/providers/anilist/al.d.ts').Media,
+   *   viewAnime?: boolean,
+   *   previewAnime?: boolean
+   * } & { [key: string]: any }} */
+  const { media, viewAnime = false, previewAnime = false, ...rest } = $props()
 
-  let scoringModal
+  let scoringModal = $state()
   const showModal = writable(false)
-  $: setTimeout(() => $showModal && scoringModal?.focus())
+  $effect(() => {
+    if ($showModal) scoringModal?.focus()
+  })
 
-  let score = 0
-  let status = 'NOT IN LIST'
-  let episode = 0
-  let totalEpisodes = '?'
+  let score = $state(0)
+  let status = $state('NOT IN LIST')
+  let episode = $state(0)
+  let totalEpisodes = $state('?')
 
   const scoreName = {
     10: '(Masterpiece)',
@@ -175,7 +179,7 @@
     }
   }
 
-  $: {
+  $effect(() => {
     if ($showModal) {
       const { reactive, init } = createListener([`scoring`, `scoring-btn`])
       init(true, true)
@@ -187,11 +191,10 @@
         }
       })
     }
-  }
+  })
 </script>
 
-
-<div class='score-dropdown {viewAnime ? `z-10` : `z-1`} {$$restProps.class}' class:ml-10={!$$restProps.class}>
+<div class='score-dropdown {viewAnime ? `z-10` : `z-1`} {rest.class}' class:ml-10={!rest.class}>
   <button type='button' id='list-btn' data-toggle='tooltip' data-placement={previewAnime ? 'top-right' : 'top'} data-target-breakpoint='md' data-title='List Editor' class='btn scoring-btn font-size-{viewAnime ? `20 btn-lg` : `16`} btn-square shadow-none border-0 d-flex align-items-center justify-content-center' class:bg-dark-light={!previewAnime} use:click={() => toggleModal({ toggle: !$showModal })} disabled={!isAuthorized()}>
     {#if media?.mediaListEntry}
       <PencilLine size='1.7rem' />
@@ -221,7 +224,7 @@
         <div class='form-group'>
           <label class='d-block mb-5' for='episode'>Episode</label>
           <div class='d-flex'>
-            <input class='form-control bg-dark-light w-full' type='number' id='episode' bind:value={episode} on:input={handleEpisodes} />
+            <input class='form-control bg-dark-light w-full' type='number' id='episode' bind:value={episode} oninput={handleEpisodes} />
             <div>
               <span class='total-episodes position-absolute text-right pointer-events-none'>/ {totalEpisodes}</span>
             </div>

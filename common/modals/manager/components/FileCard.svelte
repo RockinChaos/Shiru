@@ -1,11 +1,12 @@
-<script context='module'>
+<script module>
     import { isAuthorized } from '@/modules/settings.js'
     import { mediaCache } from '@/modules/cache.js'
-    import { click, hoverExit, blurExit } from '@/modules/lib/click.js'
-    import { SquarePen, SquareCheckBig, Play } from 'lucide-svelte'
+    import { click, hoverExit, blurExit, blockPointerEvents } from '@/modules/lib/click.js'
+    import { SquarePen, SquareCheckBig, Play } from '@/modules/lib/icons.js'
     import { SUPPORTS } from '@/modules/support.js'
     import { createListener, isValidNumber } from '@/modules/util.js'
     import { setTorrentMedia } from '@/modules/torrent.js'
+    import { trackFileEdits } from '@/modules/player/mediahandler.js'
     import { anilistClient } from '@/modules/providers/anilist/anilist.js'
     import SmartImage from '@/components/visual/SmartImage.svelte'
     import { modal } from '@/modules/navigation.js'
@@ -15,77 +16,97 @@
     init(true)
 </script>
 <script>
-    export let file
-    export let files
-    export let playing = false
-    export let fileEdit
-    export let playFile
+    import { on } from 'svelte/events'
 
-    $: repeating = $mediaCache[file?.media?.media?.id]?.mediaListEntry?.status === 'REPEATING'
-    $: notWatching = ((!$mediaCache[file?.media?.media?.id]?.mediaListEntry?.progress) || ($mediaCache[file?.media?.media?.id]?.mediaListEntry?.progress === 0 && (($mediaCache[file?.media?.media?.id]?.mediaListEntry?.status !== 'CURRENT' || !repeating) && $mediaCache[file?.media?.media?.id]?.mediaListEntry?.status !== 'COMPLETED')))
-    $: behind = isAuthorized() && file?.media?.episode && !Array.isArray(file?.media?.episode) && (file?.media?.episode - 1) >= 1 && ($mediaCache[file?.media?.media?.id]?.mediaListEntry?.status !== 'COMPLETED' && (($mediaCache[file?.media?.media?.id]?.mediaListEntry?.progress || -1) < (file?.media?.episode - 1)))
-    $: completed = !notWatching && !behind && file?.media?.episode && ($mediaCache[file?.media?.media?.id]?.mediaListEntry?.status === 'COMPLETED' || ($mediaCache[file?.media?.media?.id]?.mediaListEntry?.progress >= file?.media?.episode))
-    $: failed = file?.failed || file?.media?.failed
+    /** @type {{
+     *   file: any,
+     *   files: any,
+     *   playing?: boolean,
+     *   fileEdit: any,
+     *   playFile: any
+     * } & { [key: string]: any }} */
+    let {
+        file: editableFile = $bindable(),
+        files,
+        playing = false,
+        fileEdit,
+        playFile,
+        ...rest
+    } = $props()
 
-    let prompt = false
+    // Keep the shared descriptor for playback and refresh its view after in-place edits.
+    let file = $derived.by(() => {
+        trackFileEdits()
+        return editableFile && { ...editableFile }
+    })
+
+    const repeating = $derived($mediaCache[file?.media?.media?.id]?.mediaListEntry?.status === 'REPEATING')
+    const notWatching = ($derived((!$mediaCache[file?.media?.media?.id]?.mediaListEntry?.progress) || ($mediaCache[file?.media?.media?.id]?.mediaListEntry?.progress === 0 && (($mediaCache[file?.media?.media?.id]?.mediaListEntry?.status !== 'CURRENT' || !repeating) && $mediaCache[file?.media?.media?.id]?.mediaListEntry?.status !== 'COMPLETED'))))
+    const behind = $derived(isAuthorized() && file?.media?.episode && !Array.isArray(file?.media?.episode) && (file?.media?.episode - 1) >= 1 && ($mediaCache[file?.media?.media?.id]?.mediaListEntry?.status !== 'COMPLETED' && (($mediaCache[file?.media?.media?.id]?.mediaListEntry?.progress || -1) < (file?.media?.episode - 1))))
+    const completed = $derived(!notWatching && !behind && file?.media?.episode && ($mediaCache[file?.media?.media?.id]?.mediaListEntry?.status === 'COMPLETED' || ($mediaCache[file?.media?.media?.id]?.mediaListEntry?.progress >= file?.media?.episode)))
+    const failed = $derived(file?.failed || file?.media?.failed)
+
+    let prompt = $state(false)
     let editTimer = null
     let updateTimer = null
-    let episode = getEpisode()
+    let episode = $state(getEpisode())
     function getEpisode() {
         const currentEpisode = (file?.media?.episodeRange && `${file.media.episodeRange.first}~${file.media.episodeRange.last}`) || (file?.media?.episode && (Array.isArray(file.media.episode) ? `${file.media.episode?.[0]}~${file.media.episode?.[1]}` : (file?.media?.episode || file?.media?.episode === 0) ? `${file?.media?.episode}` : null))
         return /^\d+$/.test(currentEpisode) ? Number(currentEpisode) : currentEpisode
     }
-    function updateEpisode(file, event) {
+    function updateEpisode(editedFile, event) {
         clearTimeout(editTimer)
         clearTimeout(updateTimer)
         updateTimer = setTimeout(() => {
-            const currentEpisode = file.media?.episode
-            const currentEpisodeRange = file.media?.episodeRange
+            const currentEpisode = editedFile.media?.episode
+            const currentEpisodeRange = editedFile.media?.episodeRange
             const value = event.target.value.trim().replace(/\s+/g, '').replace(/-+/g, '~')
             if (value.includes('~')) {
                 const parts = value.split('~').map(Number).filter(number => isValidNumber(number))
-                if (parts[1]) file.media.episodeRange = { first: parts[0], last: parts[1] }
+                if (parts[1]) editedFile.media.episodeRange = { first: parts[0], last: parts[1] }
                 episode = getEpisode()
             } else {
                 const number = Number(value)
-                if (file.media?.episodeRange) delete file.media.episodeRange
-                file.media.episode = isValidNumber(number) ? number : null
+                if (editedFile.media?.episodeRange) delete editedFile.media.episodeRange
+                editedFile.media.episode = isValidNumber(number) ? number : null
                 episode = getEpisode()
             }
-            if (file.media?.episodeRange ? `${currentEpisodeRange.first}~${currentEpisodeRange.last}` !== episode : currentEpisode !== episode) {
-                file.locked = true
-                file.media.failed = false
-                file.media.parseObject.failed = false
-                setTorrentMedia(file.infoHash, { ...file.media, locked: true, failed: false }, file.path)
+            if (editedFile.media?.episodeRange ? `${currentEpisodeRange.first}~${currentEpisodeRange.last}` !== episode : currentEpisode !== episode) {
+                editedFile.locked = true
+                editedFile.media.failed = false
+                editedFile.media.parseObject.failed = false
+                if (editedFile === editableFile) file = { ...editedFile }
+                setTorrentMedia(editedFile.infoHash, { ...editedFile.media, locked: true, failed: false }, editedFile.path)
             }
-            debug(`Updated ${file.media?.media?.id} with Episode ${file.media.episode || file.media.parseObject.episode_number} and file:`, JSON.stringify(file))
+            debug(`Updated ${editedFile.media?.media?.id} with Episode ${editedFile.media.episode || editedFile.media.parseObject.episode_number} and file:`, JSON.stringify(editedFile))
             editTimer = setTimeout(() => window.dispatchEvent(new CustomEvent('fileEdit')), 1500)
         }, 200)
     }
     function verifySeries() {
-        file.locked = true
-        file.media.failed = false
-        file.media.parseObject.failed = false
-        setTorrentMedia(file.infoHash, { ...file.media, locked: true, failed: false }, file.path)
+        editableFile.locked = true
+        editableFile.media.failed = false
+        editableFile.media.parseObject.failed = false
+        file = { ...editableFile }
+        setTorrentMedia(editableFile.infoHash, { ...editableFile.media, locked: true, failed: false }, editableFile.path)
         debug(`Verified ${file.media?.media?.id} with Episode ${file.media.episode || file.media.parseObject.episode_number} and file:`, JSON.stringify(file))
         editTimer = setTimeout(() => window.dispatchEvent(new CustomEvent('fileEdit')), 1500)
     }
 </script>
 
-<div class='file-item shadow-lg position-relative d-flex align-items-center mx-20 my-5 p-5 scale {$$restProps.class}' class:pointer={!playing} role='button' tabindex='0' title={file?.name} use:blurExit={ () => { if (prompt) setTimeout(() => { prompt = false }) }} use:hoverExit={() => { if (prompt) setTimeout(() => { prompt = false }) }} use:click={() => { if (!behind || prompt || (!playing && !file?.media?.media)) { prompt = false; if (!playing) { modal.close(modal.FILE_MANAGER); playFile(file) } } else if (!playing) { prompt = true } } } class:not-reactive={!$reactive || playing} class:behind={(behind && !notWatching)} class:current={!behind && !notWatching && !repeating} class:repeating={!behind && !notWatching && repeating} class:not-watching={notWatching} class:completed={completed}>
+<div class='file-item shadow-lg position-relative d-flex align-items-center mx-20 my-5 p-5 scale {rest.class}' class:pointer={!playing} role='button' tabindex='0' title={file?.name} use:blurExit={ () => { if (prompt) setTimeout(() => { prompt = false }) }} use:hoverExit={() => { if (prompt) setTimeout(() => { prompt = false }) }} use:click={() => { if (!behind || prompt || (!playing && !file?.media?.media)) { prompt = false; if (!playing) { modal.close(modal.FILE_MANAGER); playFile(editableFile) } } else if (!playing) { prompt = true } } } class:not-reactive={!$reactive || playing} class:behind={(behind && !notWatching)} class:current={!behind && !notWatching && !repeating} class:repeating={!behind && !notWatching && repeating} class:not-watching={notWatching} class:completed={completed}>
     <div class='position-absolute top-0 left-0 w-full h-full'>
         <SmartImage class='img-cover w-full h-full' images={[file?.media?.media?.bannerImage]} style='border-radius: .75rem;'/>
-        <div class='position-absolute rounded-5 opacity-transition-hack' style='background: var(--notification-card-gradient)' />
+        <div class='position-absolute rounded-5 opacity-transition-hack' style='background: var(--notification-card-gradient)'></div>
     </div>
     <div class='rounded-5 d-flex justify-content-center align-items-center overflow-hidden mr-10 z-10 file-icon-container'>
-        <SmartImage class='rounded-5 w-auto' images={[file?.media?.media?.coverImage?.medium, file?.media?.media?.coverImage?.extraLarge, (!file?.media?.media ? './404_cover.jpg' : './no_image_cover.jpg')]} color={file?.media?.media?.coverImage?.color || 'var(--tertiary-color)'} style='height: 100%; object-fit: cover; object-position: center;'/>
+        <SmartImage class='rounded-5 w-auto' images={[file?.media?.media?.coverImage?.medium, file?.media?.media?.coverImage?.extraLarge, (!file?.media?.media ? '404_cover.jpg' : 'no_image_cover.jpg')]} color={file?.media?.media?.coverImage?.color || 'var(--tertiary-color)'} style='height: 100%; object-fit: cover; object-position: center;'/>
     </div>
     <div class='file-content z-10 w-full'>
         <div class='d-flex'>
             <p class='file-title overflow-hidden font-weight-bold my-0 mt-10 mr-10 font-scale-18 {SUPPORTS.isAndroid ? `line-clamp-1` : `line-clamp-2`}'>{#if file?.media?.media}{anilistClient.title(file?.media.media)}{:else}{file?.media?.parseObject?.anime_title || file?.name || 'UNK'}{/if}</p>
-            <button type='button' tabindex='-1' class='position-absolute f-safe-area top-0 right-0 h-50 bg-transparent border-0 shadow-none not-reactive z-1 {file?.locked || file?.media?.locked || !episode?.length ? `w-50` : `w-90`}' use:click={() => {}}/>
+            <div aria-hidden='true' class='position-absolute f-safe-area top-0 right-0 h-50 bg-transparent border-0 shadow-none not-reactive z-1 {file?.locked || file?.media?.locked || !episode?.length ? `w-50` : `w-90`}' use:blockPointerEvents></div>
             <button type='button' class='ml-auto verify-btn btn btn-square d-none align-items-center justify-content-center mr-5 px-5 z-1' class:d-flex={!(file?.locked || file?.media?.locked || (!episode && file?.media?.media?.episodes > 1)) || (failed && (episode || file?.media?.media?.episodes <= 1))} title='Confirm this series as being correct' use:click={() => { prompt = false; verifySeries() } }><SquareCheckBig color='var(--tertiary-color)' size='1.7rem' strokeWidth='3'/></button>
-            <button type='button' class='ml-auto edit-btn btn btn-square d-flex align-items-center justify-content-center px-5 z-1' class:ml-auto={!(!(file?.locked || file?.media?.locked || (!episode && file?.media?.media?.episodes > 1)) || (failed && (episode || file?.media?.media?.episodes <= 1)))} title='Opens a prompt to select the correct series' use:click={() => { prompt = false; fileEdit(file, files, file?.media?.media ? anilistClient.title(file?.media.media) : file?.media?.parseObject?.anime_title || '') } }><SquarePen size='1.7rem' strokeWidth='3'/></button>
+            <button type='button' class='ml-auto edit-btn btn btn-square d-flex align-items-center justify-content-center px-5 z-1' class:ml-auto={!(!(file?.locked || file?.media?.locked || (!episode && file?.media?.media?.episodes > 1)) || (failed && (episode || file?.media?.media?.episodes <= 1)))} title='Opens a prompt to select the correct series' use:click={() => { prompt = false; fileEdit(editableFile, files, file?.media?.media ? anilistClient.title(file?.media.media) : file?.media?.parseObject?.anime_title || '') } }><SquarePen size='1.7rem' strokeWidth='3'/></button>
         </div>
         <p class='font-scale-12 my-5 mr-40 text-muted text-break-word overflow-hidden line-2'>{file?.name || 'UNK'}</p>
         <div class='d-flex align-items-center mt-5'>
@@ -97,34 +118,34 @@
             {:else if episode && (file?.media?.media?.episodes !== 1 || episode !== 1) || episode === 0 || file?.media?.media?.episodes > 1 || (!file?.media?.media && failed)}
                 <span class='badge text-dark bg-undenary mr-5 d-flex align-items-center justify-content-center' class:ml-auto={!failed} title={`Episode ${episode}`}>
                     <span class='mr-5'>Episode</span>
-                    <button type='button' tabindex='-1' class='position-absolute f-safe-area bottom-0 right-0 h-40 bg-transparent border-0 shadow-none not-reactive z-1' style='margin-bottom: -.5rem; margin-right: -1rem; width: calc(5.5rem + {((episode || isValidNumber(episode)) && String(episode).length <= 10 ? String(episode).length : 2) * .7}rem) !important' use:click={() => {}}/>
+                    <div aria-hidden='true' class='position-absolute f-safe-area bottom-0 right-0 h-40 bg-transparent border-0 shadow-none not-reactive z-1' style='margin-bottom: -.5rem; margin-right: -1rem; width: calc(5.5rem + {((episode || isValidNumber(episode)) && String(episode).length <= 10 ? String(episode).length : 2) * .7}rem) !important' use:blockPointerEvents></div>
                     <input
                         type='text'
                         inputmode='text'
                         pattern='[0-9 ~\-]*'
                         bind:value={episode}
-                        use:click|stopPropagation
-                        on:blur={(event) => {
+                        use:click
+                        onblur={(event) => {
                             const targetValue = event.target.value.replace(/[^0-9~-]/g, '')
                             const value = targetValue?.length ? targetValue : getEpisode()
                             event.target.value = value || null
-                            updateEpisode(file, event)
+                            updateEpisode(editableFile, event)
                         }}
-                        on:keydown={(event) => {
+                        {@attach node => on(node, 'keydown', event => {
                           if (event.key === 'Enter') {
                             const targetValue = event.target.value.replace(/[^0-9~-]/g, '')
                             const value = targetValue?.length ? targetValue : getEpisode()
                             event.target.value = value || null
-                            updateEpisode(file, event)
+                            updateEpisode(editableFile, event)
                           }
-                        }}
+                        })}
                         class='episode-input input form-control h-20 text-left text-dark text-truncate font-weight-semi-bold font-size-12 justify-content-center z-1'
                         style='background-color: {failed && !episode && episode !== 0 && file?.media?.media?.episodes > 1 ? `var(--danger-color-dim)` : `var(--undenary-color-dim)`}; width: calc(1.8rem + {((episode || isValidNumber(episode)) && String(episode).length <= 10 ? String(episode).length : 2) * .7}rem) !important'
                         title='Episode Number(s)'/>
                 </span>
             {/if}
         </div>
-      <div class='position-absolute bd-highlight rounded-5 opacity-transition-hack' class:playing={playing} style='left: -.6rem;' />
+      <div class='position-absolute bd-highlight rounded-5 opacity-transition-hack' class:playing={playing} style='left: -.6rem;'></div>
     </div>
     <div class='prompt position-absolute w-full h-full z-40 d-flex flex-column align-items-center' class:visible={prompt} class:invisible={!prompt}>
         <p class='mx-20 font-scale-20 text-white text-center mt-auto mb-0'>
@@ -134,7 +155,7 @@
                 Your Current Progress Is At <b>Episode {$mediaCache[file?.media?.media?.id]?.mediaListEntry?.progress}</b>
             {/if}
         </p>
-        <button type='button' class='cnt-button btn btn-lg btn-secondary w-230 h-33 text-dark font-scale-16 font-weight-bold shadow-none border-0 d-flex align-items-center mt-10 mb-auto' use:click={() => { prompt = false; modal.close(modal.FILE_MANAGER); playFile(file) } }>
+        <button type='button' class='cnt-button btn btn-lg btn-secondary w-230 h-33 text-dark font-scale-16 font-weight-bold shadow-none border-0 d-flex align-items-center mt-10 mb-auto' use:click={() => { prompt = false; modal.close(modal.FILE_MANAGER); playFile(editableFile) } }>
             <Play class='mr-10' fill='currentColor' size='1.4rem' />
             Continue Anyway?
         </button>

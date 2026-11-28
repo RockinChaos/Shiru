@@ -367,7 +367,7 @@ if (malToken) refreshSections(airingSchedule.subAiredLists, continueWatching) //
 refreshSections(airingSchedule.dubAiredLists, continueWatching)
 function refreshSections(list, sections, schedule = false) {
   uniqueStore(list).subscribe(async (_value) => {
-    const value = await _value
+    const value = await Promise.resolve(_value).catch(error => debug('Could not refresh sections', error))
     if (!value) return
     for (const section of manager.sections) {
       // remove preview value, to force UI to re-request data, which updates it once in viewport
@@ -385,7 +385,9 @@ for (const [title, feed] of [
   ['Dubbed Releases', airingSchedule.dubAiredLists],
   ['Hentai Releases', airingSchedule.hentaiAiredLists]
 ]) {
-  uniqueStore(feed).subscribe(() => {
+  uniqueStore(feed).subscribe(async pending => {
+    const value = await Promise.resolve(pending).catch(error => debug(`Could not refresh ${title}`, error))
+    if (!value || pending !== feed.value) return
     for (const section of manager.sections) {
       if (section.isSchedule && section.title === title) section.preview.value = section.load(1, 50, section.variables, true)
     }

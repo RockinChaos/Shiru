@@ -1,15 +1,15 @@
 <script>
+  import { getAbortSignal, untrack, onMount } from 'svelte'
   import { settings } from '@/modules/settings.js'
   import { cache, caches, mediaCache } from '@/modules/cache.js'
   import { page, modal, playPage } from '@/modules/navigation.js'
   import { getAnimeProgress, setAnimeProgress } from '@/modules/anime/animeprogress.js'
   import { playAnime } from '@/modules/player/playback.js'
-  import { updateMedia, handleRanged, registerPlayer, updateCurrent } from '@/modules/player/mediahandler.js'
+  import { updateMedia, handleRanged, registerPlayer, updateCurrent, trackFileEdits } from '@/modules/player/mediahandler.js'
   import { anilistClient } from '@/modules/providers/anilist/anilist.js'
   import { episodesList, getMediaMaxEp } from '@/modules/episodes.js'
   import AnimeResolver from '@/modules/anime/animeresolver.js'
   import { durationMap } from '@/modules/anime/anime.js'
-  import { onMount } from 'svelte'
   import Subtitles from '@/modules/player/subtitles.js'
   import PiP from '@/modules/player/pip.js'
   import HoldSpeed from '@/modules/player/holdspeed.js'
@@ -27,14 +27,14 @@
   import NestedDropdown from '@/components/overlays/NestedDropdown.svelte'
   import Helper from '@/modules/providers/helper.js'
 
-  import { w2gEmitter, state } from '@/routes/w2g/WatchTogetherPage.svelte'
+  import { w2gEmitter, lobbyState } from '@/routes/w2g/WatchTogetherPage.svelte'
   import ManagerModal from '@/modals/manager/ManagerModal.svelte'
   import Keybinds, { loadWithDefaults, condition } from 'svelte-keybinds'
   import { SUPPORTS } from '@/modules/support.js'
   import 'rvfc-polyfill'
   import { ELECTRON, ANDROID, TORRENT } from '@/modules/bridge.js'
   import { unload, currentStats, setTorrentMedia } from '@/modules/torrent.js'
-  import { Settings, Gauge, Timer, X, Minus, Captions, CaptionsOff, CircleHelp, Contrast, FastForward, Keyboard, EllipsisVertical, SquareArrowOutUpRight, List, Eye, FilePlus2, ListMusic, ListVideo, Maximize, Minimize, Pause, PictureInPicture, PictureInPicture2, Play, Proportions, RefreshCcw, Rewind, RotateCcw, RotateCw, ScreenShare, SkipBack, SkipForward, Volume1, Volume2, VolumeX, SlidersVertical, SquarePen, Milestone, ClockArrowDown, ClockArrowUp, Info } from 'lucide-svelte'
+  import { Settings, Gauge, Timer, X, Minus, Captions, CaptionsOff, CircleHelp, Contrast, FastForward, Keyboard, EllipsisVertical, SquareArrowOutUpRight, List, Eye, FilePlus2, ListMusic, ListVideo, Maximize, Minimize, Pause, PictureInPicture, PictureInPicture2, Play, Proportions, RefreshCcw, Rewind, RotateCcw, RotateCw, ScreenShare, SkipBack, SkipForward, Volume1, Volume2, VolumeX, SlidersVertical, SquarePen, Milestone, ClockArrowDown, ClockArrowUp, Info } from '@/modules/lib/icons.js'
   import Debug from 'debug'
   const debug = Debug('ui:player')
 
@@ -56,44 +56,34 @@
     w2gEmitter.dispatchEvent(new CustomEvent('player', { detail: { time: Math.floor(currentTime), paused } }))
   }
 
-  export let miniplayer = false
-  $: viewAnime = $modal[modal.ANIME_DETAILS]
   $condition = () => SUPPORTS.keybinds && $page === page.PLAYER && (((!miniplayer && (!$modal || !modal.length) && !document.querySelector('.modal.show') && (!SUPPORTS.isAndroid || immersed))) || viewAnime)
 
-  export let files = []
-  export let playableFiles = []
-  export let paused = true
-  export let miniplayerShelved = false
-  $: updateFiles(files)
-  let src = null
-  let video = null
-  let container = null
-  let current = null
+  let src = $state(null)
+  let video = $state(null)
+  let audioTracks = $state.raw([])
+  let videoTracks = $state.raw([])
+  let container = $state(null)
+  let current = $state.raw(null)
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity
   const errorToasts = new Set()
-  let subs = null
-  let chapters = null
-  let duration = 0.1
+  let subs = $state(null)
+  let chapters = $state(null)
+  let duration = $state(0.1)
   let wasPaused = null
-  let videos = []
-  let immersed = false
-  let buffering = false
+  let videos = $state.raw([])
+  let immersed = $state(false)
+  let buffering = $state(false)
   let immerseTimeout = null
   let bufferTimeout = null
-  let subHeaders = null
-  let appActive = true
-  let isFullscreen = false
-  let ended = false
-  let playbackRate = 1
+  let subHeaders = $state(null)
+  let appActive = $state(true)
+  let isFullscreen = $state(false)
+  let ended = $state(false)
+  let playbackRate = $state(1)
   let externalPlayerReady = false
-  let launchedExternal = false
-  $: externalPlayback = ($settings.enableExternal || launchedExternal) && (SUPPORTS.isAndroid || $settings.playerPath)
-  $: safeduration = externalPlayback ? ((current?.media?.media?.duration || (current?.media?.media?.format && durationMap[current?.media?.media?.format]) || 24) * 60) : (isFinite(duration) ? duration : currentTime)
-  $: {
-    if (hidden) setDiscordRPC(media, video?.currentTime)
-    else setDiscordRPC(media, (paused && ($page !== page.PLAYER)))
-  }
+  let launchedExternal = $state(false)
   function setDiscordRPC (np = media, browsing) {
-    updateDiscordRPC(np, browsing, { hidden, safeduration, targetTime, paused, w2g: state.value?.code })
+    updateDiscordRPC(np, browsing, { hidden, safeduration, targetTime, paused, w2g: lobbyState.value?.code })
   }
 
   const pictureInPicture = new PiP(resetImmerse)
@@ -113,6 +103,20 @@
   function dismissErrorToasts() {
     for (const id of errorToasts) toast.dismiss(id, { silent: true })
     errorToasts.clear()
+  }
+
+  function watchMediaTracks(element) {
+    const options = { signal: getAbortSignal() }
+    function refresh() {
+      audioTracks = Array.from(element.audioTracks ?? [])
+      videoTracks = Array.from(element.videoTracks ?? [])
+    }
+    for (const tracks of [element.audioTracks, element.videoTracks]) {
+      for (const event of ['addtrack', 'removetrack', 'change']) tracks?.addEventListener(event, refresh, options)
+    }
+    element.addEventListener('loadedmetadata', refresh, options)
+    element.addEventListener('emptied', refresh, options)
+    refresh()
   }
 
   function checkAudio () {
@@ -219,7 +223,7 @@
   /**
    * @type {VideoDeband}
    */
-  let deband
+  let deband = $state()
 
   function loadDeband (load, video) {
     if (!video) return
@@ -233,7 +237,6 @@
       deband = null
     }
   }
-  $: loadDeband($settings.playerDeband, video)
 
   /**
    * Clears the previous playback state and prepares the selected file.
@@ -309,11 +312,25 @@
     })
   }
 
-  export let media
+  /** @type {{
+   *   miniplayer?: boolean,
+   *   files?: any,
+   *   playableFiles?: any,
+   *   paused?: boolean,
+   *   miniplayerShelved?: boolean,
+   *   media: any
+   * }} */
+  let {
+    miniplayer = false,
+    files = [],
+    playableFiles = [],
+    paused = $bindable(true),
+    miniplayerShelved = false,
+    media
+  } = $props()
 
-  $: checkAvail(media, current)
-  let hasNext = false
-  let hasLast = false
+  let hasNext = $state(false)
+  let hasLast = $state(false)
   function checkAvail (media, current) {
     if ((((media?.media?.nextAiringEpisode?.episode - 1 || getMediaMaxEp(media?.media)) - (media?.zeroEpisode ? 1 : 0)) > media?.episode) || ((media?.media && !media.media.nextAiringEpisode?.episode && !media.media.airingSchedule?.nodes?.[0]?.episode && !media.media.episodes))) hasNext = true
     else hasNext = videos.indexOf(current) !== videos.length - 1
@@ -362,11 +379,10 @@
     }
   }
 
-  let subDelay = 0
-  let subDelayText = ''
-  let subDelayVisible = false
+  let subDelay = $state(0)
+  let subDelayText = $state('')
+  let subDelayVisible = $state(false)
   let subDelayTimeout
-  $: updateDelay(subDelay)
   function updateDelay(delay) {
     if (subs?.renderer) {
       subs.renderer.timeOffset = Number(delay)
@@ -381,22 +397,20 @@
     subDelayTimeout = setTimeout(() => (subDelayVisible = false), 600)
   }
 
-  let currentTime = 0
-  let targetTime = 0
-  $: targetTime = (!paused && currentTime) || targetTime
-  function handleMouseDown ({ detail }) {
+  let currentTime = $state(0)
+  let targetTime = $state(0)
+  function handleMouseDown (percent) {
     if (wasPaused == null) {
       wasPaused = paused
       paused = true
     }
-    targetTime = detail / 100 * safeduration
+    targetTime = percent / 100 * safeduration
   }
   function handleMouseUp () {
     paused = wasPaused
     wasPaused = null
     currentTime = targetTime
   }
-  $: pagePause($page, $playPage, $modal)
   let pagePaused = 0
   function pagePause(_page, _playPage, _modal) {
     if (externalPlayback) return
@@ -472,7 +486,7 @@
     resetImmerse()
     updateSubs()
   }
-  let hidden = false
+  let hidden = $state(false)
   let visibilityPaused = true
   const handleVisibility = visible => {
     if ($settings.playerPause && !$pictureInPicture) {
@@ -492,7 +506,7 @@
   })
   function tryPlayNext () {
     currentSkippable = null
-    if ($settings.playerAutoplay && !state.value) playNext()
+    if ($settings.playerAutoplay && !lobbyState.value) playNext()
   }
   function playNext () {
     if (hasNext) {
@@ -576,7 +590,7 @@
       updateSubs()
     }
   }
-  let fitWidth = settings.value.playerCoverVideo ?? false
+  let fitWidth = $state(settings.value.playerCoverVideo ?? false)
   function toggleFitWidth(value = fitWidth) {
     fitWidth = !value
     $settings.playerCoverVideo = fitWidth
@@ -599,7 +613,7 @@
     page.navigateTo(page.PLAYER)
   }
 
-  let showKeybinds = false
+  let showKeybinds = $state(false)
   loadWithDefaults({
     KeyX: {
       fn: () => !viewAnime && screenshot(video, subs),
@@ -832,7 +846,7 @@
     }
   }
 
-  let canPlay = !!src
+  let canPlay = $state(false)
   function hideBuffering () {
     canPlay = !!src
     if (bufferTimeout) {
@@ -851,25 +865,21 @@
       }
     }, 150)
   }
-  $: navigator.mediaSession?.setPositionState({
-    duration: Math.max(0, safeduration || 0),
-    playbackRate: 1,
-    position: Math.max(0, Math.min(safeduration || 0, currentTime || 0))
-  })
-  $: updateAndroidMediaSession(media, !!src && !externalPlayback && (((!$playPage || $page === page.PLAYER) && appActive) || $pictureInPicture), paused, safeduration, playbackRate, hasLast, hasNext)
 
-  function updateAndroidMediaSession(np = media, active = !!src && !externalPlayback && (((!$playPage || $page === page.PLAYER) && appActive) || $pictureInPicture), isPaused = paused, mediaDuration = safeduration, rate = playbackRate, last = hasLast, next = hasNext) {
+  function updateAndroidMediaSession() {
+    const active = !!src && !externalPlayback && (((!$playPage || $page === page.PLAYER) && appActive) || $pictureInPicture)
+    const mediaDuration = externalPlayback ? safeduration : duration
     ANDROID.setMediaSession?.({
       active,
-      playing: active && !isPaused,
-      title: np?.title || 'Shiru',
-      subtitle: np?.media?.format === 'MOVIE' && (np.media?.episodes ?? 0) <= 1 ? 'The Movie' : [np?.episode === 0 || np?.episode ? `Episode ${np.episode}${np.media?.episodes ? ` of ${np.media.episodes}` : ''}` : '', np?.episodeTitle].filter(Boolean).join(' - ') || 'Streaming the Universe',
-      artwork: np?.artwork || np?.thumbnail || '',
-      position: currentTime,
-      duration: mediaDuration,
-      playbackRate: rate || 1,
-      hasLast: last,
-      hasNext: next
+      playing: active && !paused,
+      title: media?.title || 'Shiru',
+      subtitle: media?.media?.format === 'MOVIE' && (media.media?.episodes ?? 0) <= 1 ? 'The Movie' : [media?.episode === 0 || media?.episode ? `Episode ${media.episode}${media.media?.episodes ? ` of ${media.media.episodes}` : ''}` : '', media?.episodeTitle].filter(Boolean).join(' - ') || 'Streaming the Universe',
+      artwork: media?.artwork || media?.thumbnail || '',
+      position: untrack(() => currentTime),
+      duration: Number.isFinite(mediaDuration) ? mediaDuration : 0,
+      playbackRate: playbackRate || 1,
+      hasLast,
+      hasNext
     })
   }
 
@@ -881,31 +891,30 @@
     navigator.mediaSession.setActionHandler('seekforward', forward)
     navigator.mediaSession.setActionHandler('seekbackward', rewind)
   }
-  let filler = null
-  let recap = null
-  let skipPrompt = false
+  let filler = $state(null)
+  let recap = $state(null)
+  let skipPrompt = $state(false)
   function skipResponse (skip) {
     skipPrompt = false
     if (skip) playNext()
     else autoPlay(true)
   }
-  let resolvePrompt = false
+  let resolvePrompt = $state(false)
   function resolveResponse (resolve) {
     resolvePrompt = false
     if (resolve) modal.open(modal.FILE_MANAGER)
     else autoPlay(true)
   }
-  let buffer = 0
-  $: buffer = $currentStats.fileProgress * 100
+  const buffer = $derived($currentStats.fileProgress * 100)
 
-  let currentSkippable = null
+  let currentSkippable = $state(null)
   function checkSkippableChapters () {
     const current = chapters?.findChapter(currentTime)
     currentSkippable = current ? chapters?.isChapterSkippable(current) : null
     if (currentSkippable && $settings.playerAutoSkip) skip()
   }
 
-  let completed = false
+  let completed = $state(false)
   function checkCompletion () {
     if (!completed && $settings.playerAutocomplete) {
       checkCompletionByTime(currentTime, safeduration)
@@ -1000,7 +1009,7 @@
     }
   }
 
-  let fileInput
+  let fileInput = $state()
   function handleFile(event) {
     const file = event.target.files[0]
     if (!file) return
@@ -1041,6 +1050,54 @@
       ANDROID.setMediaSession?.({ active: false })
     }
   })
+  const viewAnime = $derived($modal[modal.ANIME_DETAILS])
+  $effect(() => {
+    const nextFiles = files
+    untrack(() => updateFiles(nextFiles))
+  })
+  const externalPlayback = $derived(($settings.enableExternal || launchedExternal) && (SUPPORTS.isAndroid || $settings.playerPath))
+  const safeduration = $derived.by(() => {
+    if (!externalPlayback) return isFinite(duration) ? duration : currentTime
+    trackFileEdits()
+    const fileMedia = current?.media?.media
+    return (fileMedia?.duration || (fileMedia?.format && durationMap[fileMedia.format]) || 24) * 60
+  })
+  $effect(() => {
+    const playing = media
+    const browsing = hidden ? video?.currentTime : paused && $page !== page.PLAYER
+    untrack(() => setDiscordRPC(playing, browsing))
+  })
+  $effect(() => {
+    const enabled = $settings.playerDeband
+    const element = video
+    untrack(() => loadDeband(enabled, element))
+  })
+  $effect(() => {
+    const playing = media
+    const file = current
+    untrack(() => checkAvail(playing, file))
+  })
+  $effect(() => {
+    const delay = subDelay
+    untrack(() => updateDelay(delay))
+  })
+  $effect(() => {
+    if (!paused && currentTime) targetTime = currentTime
+  })
+  $effect(() => {
+    const activePage = $page
+    const playerOpen = $playPage
+    const activeModal = $modal
+    untrack(() => pagePause(activePage, playerOpen, activeModal))
+  })
+  $effect(() => {
+    navigator.mediaSession?.setPositionState({
+      duration: Math.max(0, safeduration || 0),
+      playbackRate: 1,
+      position: Math.max(0, Math.min(safeduration || 0, currentTime || 0))
+    })
+  })
+  $effect(updateAndroidMediaSession)
 </script>
 
 <div
@@ -1055,24 +1112,29 @@
   class:fitWidth
   bind:this={container}
   role='none'
-  on:mousemove={resetImmerse}
-  on:touchmove={resetImmerse}
-  on:keypress={resetImmerse}
-  on:keydown={resetImmerse}
-  on:mouseleave={immersePlayer}
-  on:wheel={handleWheel}>
+  onmousemove={resetImmerse}
+  ontouchmove={resetImmerse}
+  onkeypress={resetImmerse}
+  onkeydown={resetImmerse}
+  onmouseleave={immersePlayer}
+  onwheel={handleWheel}>
   {#if showKeybinds && !miniplayer}
-    <div class='position-absolute bg-tp w-full h-full z-10 font-size-12 p-20 d-flex align-items-center justify-content-center' on:pointerup|self={() => (showKeybinds = false)} tabindex='-1' role='button'>
-      <Keybinds let:prop={item} autosave={true} clickable={true}>
-        {#if item?.type}
-          <div class='bind icon' title={item?.desc} style='pointer-events: all !important;'>
-            {#if item?.icon}
-              <svelte:component this={item.icon} size='2rem' />
-            {/if}
-          </div>
-        {:else}
-          <div class='bind font-weight-normal' title={item?.desc} style='pointer-events: all !important;'>{item?.id || ''}</div>
-        {/if}
+    <div class='position-absolute bg-tp w-full h-full z-10 font-size-12 p-20 d-flex align-items-center justify-content-center' onpointerup={event => {
+      if (event.target !== event.currentTarget) return
+      showKeybinds = false
+    }} tabindex='-1' role='button'>
+      <Keybinds  autosave={true} clickable={true}>
+        {#snippet children({ prop: item })}
+          {#if item?.type}
+            <div class='bind icon' title={item?.desc} style='pointer-events: all !important;'>
+              {#if item?.icon}
+                <item.icon size='2rem' />
+              {/if}
+            </div>
+          {:else}
+            <div class='bind font-weight-normal' title={item?.desc} style='pointer-events: all !important;'>{item?.id || ''}</div>
+          {/if}
+        {/snippet}
       </Keybinds>
     </div>
   {/if}
@@ -1082,6 +1144,7 @@
     preload='auto'
     {src}
     bind:this={video}
+    {@attach watchMediaTracks}
     use:pictureInPicture={{ subs, deband, container, paused }}
     use:holdSpeed={{ src, externalPlayback, miniplayer }}
     use:thumbnails={{ current, safeduration, externalPlayback, buffer }}
@@ -1092,32 +1155,42 @@
     bind:ended
     bind:muted={$volume.muted}
     bind:playbackRate
-    on:error={checkError}
-    on:pause={updatew2g}
-    on:pause={holdSpeed.stopHold}
-    on:play={updatew2g}
-    on:seeked={updatew2g}
-    on:seeked={() => updateAndroidMediaSession()}
-    on:timeupdate={() => thumbnails.capture()}
-    on:timeupdate={checkCompletion}
-    on:timeupdate={checkSkippableChapters}
-    on:waiting={showBuffering}
-    on:loadeddata={hideBuffering}
-    on:pause={() => { immersed = false }}
-    on:canplay={hideBuffering}
-    on:playing={hideBuffering}
-    on:loadedmetadata={hideBuffering}
-    on:ended={holdSpeed.stopHold}
-    on:ended={tryPlayNext}
-    on:loadedmetadata={thumbnails.start}
-    on:loadedmetadata={() => chapters?.load(current, safeduration)}
-    on:loadedmetadata={() => autoPlay()}
-    on:loadedmetadata={checkAudio}
-    on:loadedmetadata={checkSubtitle}
-    on:loadedmetadata={loadAnimeProgress}
+    onerror={checkError}
+    onpause={event => {
+      updatew2g(event)
+      holdSpeed.stopHold(event)
+      immersed = false
+    }}
+    onplay={updatew2g}
+      onseeked={event => {
+      updatew2g(event)
+      updateAndroidMediaSession()
+    }}
+    ontimeupdate={event => {
+      thumbnails.capture()
+      checkCompletion(event)
+      checkSkippableChapters(event)
+    }}
+    onwaiting={showBuffering}
+      onloadeddata={hideBuffering}
+      oncanplay={hideBuffering}
+      onplaying={hideBuffering}
+      onloadedmetadata={event => {
+    hideBuffering(event)
+      thumbnails.start(event)
+      chapters?.load(current, safeduration)
+      autoPlay()
+      checkAudio(event)
+      checkSubtitle(event)
+      loadAnimeProgress(event)
+    }}
+    onended={event => {
+      holdSpeed.stopHold(event)
+      tryPlayNext(event)
+    }}
   ><track kind='captions' src='' srclang='en' label='English'/></video>
   <div class='buffering-position position-absolute top-0 left-0 w-full h-full d-none align-items-center justify-content-center pointer-events-none z-10' class:d-flex={SUPPORTS.isAndroid && $pictureInPicture}>
-    <div class='bufferingDisplay'/>
+    <div class='bufferingDisplay'></div>
   </div>
   <Stats {video} {paused} {miniplayer} {current} {playableFiles} {playFile} />
   <ManagerModal playing={current} files={playableFiles} {playFile} />
@@ -1135,7 +1208,7 @@
         </div>
         <div class='font-weight-normal overflow-hidden text-truncate text-muted font-scale-16'>
           {#if (media?.episode === 0 || media?.episode) && media?.media?.episodes !== 1 && media?.media?.format !== 'MOVIE' && (!media?.episodeTitle || !new RegExp(`(?<![\\d.])${media.episode}(?![\\d.])`).test(media.episodeTitle))}
-            {@const maxEpisodes = getMediaMaxEp(media.media) - (media.zeroEpisode ? 1 : 0)}
+            {const maxEpisodes = $derived(getMediaMaxEp(media.media) - (media.zeroEpisode ? 1 : 0))}
             Episode {media.episodeRange ? `${media.episodeRange.first} ~ ${media.episodeRange.last}` : media.episode}
             {#if maxEpisodes && (Number(maxEpisodes) > 1)} of {maxEpisodes}{:else if !maxEpisodes && videos && (videos.length > 1)} of {videos.length}{/if} <!-- for when the media fails to resolve, we can predict that the file length is likely the episode count. -->
           {:else if current && (videos?.length > 1)}
@@ -1180,10 +1253,19 @@
     </div>
   </div>
   <div class='middle d-flex align-items-center justify-content-center flex-grow-1 position-relative'>
-    <div aria-hidden='true' class='w-full h-full position-absolute toggle-fullscreen' on:dblclick={toggleFullscreen} use:holdSpeed on:click|self={handlePlayerClick} />
-    <div aria-hidden='true' class='w-full h-full position-absolute toggle-immerse d-none' on:dblclick={toggleFullscreen} use:holdSpeed on:click|self={handleMobilePlayerClick} />
-    <div aria-hidden='true' class='w-full h-full position-absolute mobile-focus-target d-none' use:holdSpeed on:click|self={handleMiniplayerClick} />
-    <span aria-hidden='true' class='icon ctrl align-items-center justify-content-end w-150 mw-full mr-auto' class:hidden={externalPlayback || (SUPPORTS.isAndroid && $pictureInPicture)} class:mb-50={!miniplayer} on:click={rewind}><Rewind size='3rem' /></span>
+    <div aria-hidden='true' class='w-full h-full position-absolute toggle-fullscreen' ondblclick={toggleFullscreen} use:holdSpeed onclick={event => {
+      if (event.target !== event.currentTarget) return
+      handlePlayerClick(event)
+    }}></div>
+    <div aria-hidden='true' class='w-full h-full position-absolute toggle-immerse d-none' ondblclick={toggleFullscreen} use:holdSpeed onclick={event => {
+      if (event.target !== event.currentTarget) return
+      handleMobilePlayerClick(event)
+    }}></div>
+    <div aria-hidden='true' class='w-full h-full position-absolute mobile-focus-target d-none' use:holdSpeed onclick={event => {
+      if (event.target !== event.currentTarget) return
+      handleMiniplayerClick(event)
+    }}></div>
+    <span aria-hidden='true' class='icon ctrl align-items-center justify-content-end w-150 mw-full mr-auto' class:hidden={externalPlayback || (SUPPORTS.isAndroid && $pictureInPicture)} class:mb-50={!miniplayer} onclick={rewind}><Rewind size='3rem' /></span>
     <!-- miniplayer buttons -->
     {#if miniplayer && !miniplayerShelved}
       <span class='position-absolute rounded-10 top-0 right-0 m-10 btn-shadow button' class:ctrl={!SUPPORTS.isAndroid} class:mr-40={!SUPPORTS.isAndroid} class:mr-50={SUPPORTS.isAndroid} title='Minimize' data-name='playPause' use:click={() => (playPage.set(!playPage.value))}>
@@ -1195,7 +1277,7 @@
     {/if}
     {#if !miniplayer || !miniplayerShelved}
       <div class='d-flex align-items-center position-relative' class:mb-50={!miniplayer} style='width: 100%;' title='Play/Pause'>
-        <div class='position-absolute bufferingDisplay pointer-events-none' style='left: 50%; margin-left: -2.5rem;' class:d-none={SUPPORTS.isAndroid && $pictureInPicture}/>
+        <div class='position-absolute bufferingDisplay pointer-events-none' style='left: 50%; margin-left: -2.5rem;' class:d-none={SUPPORTS.isAndroid && $pictureInPicture}></div>
         <span class='icon ctrl position-absolute rounded-10 text-white' style={externalPlayback ? `left: 5%` : `left: 15%`} title='{hasLast ? `Last` : `No Previous Episode`}' data-name='playPause' disabled={!hasLast} class:not-allowed={!hasLast} class:text-very-muted={!hasLast} class:hidden={SUPPORTS.isAndroid && $pictureInPicture} use:click={playLast}>
           <SkipBack size='3rem' fill='currentColor' />
         </span>
@@ -1219,7 +1301,7 @@
             <SkipForward size='3rem' fill='currentColor' />
           </span>
       </div>
-      <span aria-hidden='true' class='icon ctrl align-items-center w-150 mw-full ml-auto' class:hidden={externalPlayback || (SUPPORTS.isAndroid && $pictureInPicture)} class:mb-50={!miniplayer} on:click={forward}><FastForward size='3rem' /></span>
+      <span aria-hidden='true' class='icon ctrl align-items-center w-150 mw-full ml-auto' class:hidden={externalPlayback || (SUPPORTS.isAndroid && $pictureInPicture)} class:mb-50={!miniplayer} onclick={forward}><FastForward size='3rem' /></span>
       {#if currentSkippable}
         <button type='button' class='skip btn text-dark position-absolute bottom-0 right-0 mr-20 mb-5 font-weight-bold z-30 d-flex align-items-center justify-content-center' class:hidden={SUPPORTS.isAndroid && $pictureInPicture} use:click={skip}>
           <FastForward size='1.8rem' fill='currentColor' /><span class='ml-5'>Skip {currentSkippable}</span>
@@ -1241,7 +1323,7 @@
         </div>
         <div class='font-weight-normal overflow-hidden text-truncate text-muted font-scale-16'>
           {#if (media?.episode === 0 || media?.episode) && media?.media?.episodes !== 1 && media?.media?.format !== 'MOVIE' && (!media?.episodeTitle || !new RegExp(`(?<![\\d.])${media.episode}(?![\\d.])`).test(media.episodeTitle))}
-            {@const maxEpisodes = getMediaMaxEp(media.media) - (media.zeroEpisode ? 1 : 0)}
+            {const maxEpisodes = $derived(getMediaMaxEp(media.media) - (media.zeroEpisode ? 1 : 0))}
             Episode {media.episodeRange ? `${media.episodeRange.first} ~ ${media.episodeRange.last}` : media.episode}
             {#if maxEpisodes && (Number(maxEpisodes) > 1)} of {maxEpisodes}{:else if !maxEpisodes && videos && (videos.length > 1)} of {videos.length}{/if} <!-- for when the media fails to resolve, we can predict that the file length is likely the episode count. -->
           {:else if current && (videos?.length > 1)}
@@ -1252,15 +1334,15 @@
         </div>
       </div>
     {/if}
-    <div class='w-full d-flex align-items-center h-20 mb-5 seekbar' tabindex='0' role='button' on:keydown={handleSeekbarKey}>
+    <div class='w-full d-flex align-items-center h-20 mb-5 seekbar' tabindex='0' role='button' onkeydown={handleSeekbarKey}>
       <Seekbar
-        accentColor='{completed || (media?.media && ((($mediaCache[media.media.id] || media.media)?.mediaListEntry?.progress - (media?.zeroEpisode ? 1 : 0)) >= (media.episodeRange ? media.episodeRange.last : media.episode))) ? `var(--completed-color-dim)` : `var(--accent-color)`}'
+        accentColor={completed || (media?.media && ((($mediaCache[media.media.id] || media.media)?.mediaListEntry?.progress - (media?.zeroEpisode ? 1 : 0)) >= (media.episodeRange ? media.episodeRange.last : media.episode))) ? `var(--completed-color-dim)` : `var(--accent-color)`}
         class='font-size-20'
         length={safeduration}
         {buffer}
         progress={currentTime / safeduration * 100}
-        on:seeking={handleMouseDown}
-        on:seeked={handleMouseUp}
+        onseeking={handleMouseDown}
+        onseeked={handleMouseUp}
         chapters={chapters?.sanitise($chapters, safeduration) || []}
         getThumbnail={thumbnails.get}
       />
@@ -1294,7 +1376,7 @@
         {#if !$volume.boosted}
           <input class='ctrl h-full custom-range' tabindex='-1' type='range' min='0' max='1' step='any' data-name='setVolume' bind:value={$volume.level} />
         {:else}
-          <input class='ctrl h-full custom-range' class:boost-color={$volume.gain > 1} tabindex='-1' type='range' min='0' max='3' step='any' data-name='setVolume' bind:value={$volume.gain} on:input={event => volume.setGain(event, media)}/>
+          <input class='ctrl h-full custom-range' class:boost-color={$volume.gain > 1} tabindex='-1' type='range' min='0' max='3' step='any' data-name='setVolume' bind:value={$volume.gain} oninput={event => volume.setGain(event, media)}/>
         {/if}
         {#if ($volume.level === 1) || $volume.boosted}
           <span class='icon ctrl boost p-0 mt-15 d-flex align-items-center justify-content-center text-white' class:boost-color={$volume.boosted} title='Increase Volume Limit [V]' data-name='toggleGain' use:click={() => volume.toggleGain(video, media)}>
@@ -1306,7 +1388,11 @@
       {#if playbackRate !== 1}
         <div class='ts mr-auto font-scale-20'>{playbackRate.toFixed(1)}x</div>
       {/if}
-      <input type='file' class='d-none' id='search-subtitle' accept='.srt,.vtt,.ass,.ssa,.sub,.txt' on:input|preventDefault|stopPropagation={handleFile} bind:this={fileInput}/>
+      <input type='file' class='d-none' id='search-subtitle' accept='.srt,.vtt,.ass,.ssa,.sub,.txt' oninput={event => {
+        event.stopPropagation()
+        event.preventDefault()
+        handleFile(event)
+      }} bind:this={fileInput}/>
       <NestedDropdown direction='top' panelHeightPadding={6} panelColor='var(--dark-color-glass)' containerEl={container} items={[
           ...(!externalPlayback ? [{
             icon: Gauge,
@@ -1411,8 +1497,8 @@
           <Eye size='2.5rem' strokeWidth={2.5} />
         </span>
       {/if}
-      {#if 'audioTracks' in HTMLVideoElement.prototype && video?.audioTracks?.length > 1 && !externalPlayback}
-        <NestedDropdown title='Audio Tracks' direction='top' panelWidth={25} panelHeightPadding={6} panelColor='var(--dark-color-glass)' containerEl={container} items={Object.values(video.audioTracks).map((track, _, allTracks) => ({
+      {#if audioTracks.length > 1 && !externalPlayback}
+        <NestedDropdown title='Audio Tracks' direction='top' panelWidth={25} panelHeightPadding={6} panelColor='var(--dark-color-glass)' containerEl={container} items={audioTracks.map((track, _, allTracks) => ({
           label: trackLabel(track, allTracks, 'label'),
           value: track.enabled ? '✓' : undefined,
           valueCSS: 'text-primary font-size-18 font-weight-very-bold',
@@ -1423,8 +1509,8 @@
           </span>
         </NestedDropdown>
       {/if}
-      {#if 'videoTracks' in HTMLVideoElement.prototype && video?.videoTracks?.length > 1 && !externalPlayback}
-        <NestedDropdown title='Video Tracks' direction='top' panelWidth={25} panelHeightPadding={6} panelColor='var(--dark-color-glass)' containerEl={container} items={Object.values(video.videoTracks).map((track, _, allTracks) => ({
+      {#if videoTracks.length > 1 && !externalPlayback}
+        <NestedDropdown title='Video Tracks' direction='top' panelWidth={25} panelHeightPadding={6} panelColor='var(--dark-color-glass)' containerEl={container} items={videoTracks.map((track, _, allTracks) => ({
           label: trackLabel(track, allTracks, 'label'),
           value: track.selected ? '✓' : undefined,
           valueCSS: 'text-primary font-size-18 font-weight-very-bold',
@@ -1526,7 +1612,7 @@
     pointer-events: none;
     object-fit: contain;
   }
-  :global(.deband-canvas) ~ video {
+  .player > :global(.deband-canvas ~ video) {
     opacity: 0;
   }
   .fitWidth video, .fitWidth :global(.deband-canvas) {
@@ -1557,7 +1643,7 @@
   .custom-range::-webkit-slider-runnable-track {
     height: var(--target-height);
     position: relative;
-        background: linear-gradient(var(--track-color) 0 0) scroll no-repeat center /
+    background: linear-gradient(var(--track-color) 0 0) scroll no-repeat center /
       100% calc(var(--track-height));
   }
 
@@ -1571,7 +1657,7 @@
     --clip-bottom: calc(var(--target-height) - var(--clip-top));
     --clip-further: calc(100% + 1px);
     --box-fill: calc(-100vmax - var(--thumb-width, var(--thumb-height))) 0 0
-      100vmax currentColor;
+    100vmax currentColor;
 
     background: linear-gradient(currentColor 0 0) scroll no-repeat left center /
       50% calc(var(--track-height) + 1px);
@@ -1581,14 +1667,14 @@
 
     filter: brightness(100%);
     clip-path: polygon(
-      100% -1px,
-      var(--clip-edges) -1px,
-      0 var(--clip-top),
-      -100vmax var(--clip-top),
-      -100vmax var(--clip-bottom),
-      0 var(--clip-bottom),
-      var(--clip-edges) 100%,
-      var(--clip-further) var(--clip-further)
+        100% -1px,
+        var(--clip-edges) -1px,
+        0 var(--clip-top),
+        -100vmax var(--clip-top),
+        -100vmax var(--clip-bottom),
+        0 var(--clip-bottom),
+        var(--clip-edges) 100%,
+        var(--clip-further) var(--clip-further)
     );
   }
 
@@ -1747,7 +1833,7 @@
   .middle .ctrl,
   .bottom .ctrl:hover,
   .bottom .ts:hover,
-  .bottom .hover .ts {
+  .bottom :global(.hover .ts) {
     filter: drop-shadow(0 0 8px var(--black-color));
   }
   .skip {
@@ -1782,7 +1868,7 @@
   }
 
   .bottom .volume:hover .boost,
-  .bottom .volume:focus-within .boost{
+  .bottom .volume:focus-within .boost {
     width: 3rem;
     height: 3rem;
   }

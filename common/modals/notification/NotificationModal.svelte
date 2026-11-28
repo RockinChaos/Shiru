@@ -1,4 +1,6 @@
 <script>
+  import { untrack } from 'svelte'
+
   import NotificationCard from '@/modals/notification/components/NotificationCard.svelte'
   import { localNotifications, unreadCount } from '@/modules/notification/manager.js'
   import NotificationCardSk from '@/components/skeletons/NotificationCardSk.svelte'
@@ -8,32 +10,18 @@
   import SoftModal from '@/components/modals/SoftModal.svelte'
   import ErrorCard from '@/components/cards/ErrorCard.svelte'
   import { handleAnime } from '@/modules/anime/anime.js'
-  import { Search, MailCheck, X } from 'lucide-svelte'
+  import { Search, MailCheck, X } from '@/modules/lib/icons.js'
   import { modal } from '@/modules/navigation.js'
   import { click } from '@/modules/lib/click.js'
   import { debounce } from '@/modules/util.js'
   import { cache } from '@/modules/cache.js'
 
   const NOTIFICATION_PAGE_SIZE = 25
-  let notificationCount = NOTIFICATION_PAGE_SIZE
-  let cachedNotificationCount = 0
-  let currentNotifications = []
-  let searchText = ''
-  let container
-
-  $: {
-    if (!$modal[modal.NOTIFICATIONS]) onClose()
-    else onOpen()
-  }
-
-  // Auto-refresh if close to top of the list and new notifications arrived
-  $: {
-    if (container && container.scrollTop <= 200 && $localNotifications.length > cachedNotificationCount) {
-      notificationCount = NOTIFICATION_PAGE_SIZE
-      cachedNotificationCount = $localNotifications.length
-      currentNotifications = filter($localNotifications, searchText).slice(0, notificationCount)
-    }
-  }
+  let notificationCount = $state(NOTIFICATION_PAGE_SIZE)
+  let cachedNotificationCount = $state(0)
+  let currentNotifications = $state.raw([])
+  let searchText = $state('')
+  let container = $state()
 
   /** Re-sorts notifications when the modal closes */
   function onClose() {
@@ -110,9 +98,21 @@
       currentNotifications = [...new Set([...currentNotifications, ...nextBatch])]
     }
   }
+  $effect(() => {
+    if (!$modal[modal.NOTIFICATIONS]) untrack(onClose)
+    else untrack(onOpen)
+  })
+  // Auto-refresh if close to top of the list and new notifications arrived
+  $effect(() => {
+    if (container && container.scrollTop <= 200 && $localNotifications.length > cachedNotificationCount) {
+      notificationCount = NOTIFICATION_PAGE_SIZE
+      cachedNotificationCount = $localNotifications.length
+      currentNotifications = filter($localNotifications, searchText).slice(0, notificationCount)
+    }
+  })
 </script>
 
-<SoftModal class='m-0 w-1000 mw-0 mh-full d-flex flex-column rounded bg-very-dark pt-0 pb-20 pl-md-20 pr-md-30 mx-20 scrollbar-none' innerCss='pt-20' bind:showModal={$modal[modal.NOTIFICATIONS]} {close} id={modal.NOTIFICATIONS}>
+<SoftModal class='m-0 w-1000 mw-0 mh-full d-flex flex-column rounded bg-very-dark pt-0 pb-20 pl-md-20 pr-md-30 mx-20 scrollbar-none' innerCss='pt-20' showModal={$modal[modal.NOTIFICATIONS]} {close} id={modal.NOTIFICATIONS}>
   <div class='d-flex' style='margin-top: max(calc(var(--safe-area-top) - 3rem), 1rem)'>
     <h3 class='mb-0 font-weight-bold text-white title mr-5 font-size-24 ml-20'>Notifications</h3>
     <button type='button' class='btn btn-square ml-auto d-flex align-items-center justify-content-center rounded-2 flex-shrink-0 mt-10 mr-20 mr-md-0' use:click={close}>
@@ -129,19 +129,19 @@
         data-option='search'
         placeholder='Filter notifications by their titles'
         bind:value={searchText}
-        on:input={(event) => updateSearch(event.target.value)}/>
+        oninput={(event) => updateSearch(event.target.value)}/>
   </div>
   {#if $localNotifications?.length && !currentNotifications?.length}
     <ErrorCard promise={{ errors: [{ message: 'found no results' }] }} />
   {/if}
-  <div bind:this={container} class='notification-list mt-10 overflow-y-auto' on:scroll={handleScroll}>
+  <div bind:this={container} class='notification-list mt-10 overflow-y-auto' onscroll={handleScroll}>
     {#if $localNotifications?.length && !currentNotifications.length}
       {#each { length: NOTIFICATION_PAGE_SIZE } as _, index (index)}
         <NotificationCardSk {index}/>
       {/each}
     {:else}
       {#each currentNotifications as notification, index (notification.uid ?? index)}
-        {@const media = cache.getMedia(notification?.id)}
+        {const media = $derived(cache.getMedia(notification?.id))}
         {#if !media?.id}
           {#await anilistClient.requestMedia(notification?.id)}
             <NotificationCardSk {index}/>
@@ -160,7 +160,7 @@
           type='button'
           class='read-button btn text-light font-weight-bold shadow-none border-0 d-flex align-items-center mt-20'
           disabled={!!searchText?.length || !$unreadCount}
-          on:click={markAllAsRead}>
+          onclick={markAllAsRead}>
         <MailCheck strokeWidth='3' class='mr-10' size='1.7rem' />
         Mark All As Read
       </button>

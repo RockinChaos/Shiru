@@ -7,31 +7,33 @@
   import SmartImage from '@/components/visual/SmartImage.svelte'
   import AudioLabel from '@/components/AudioLabel.svelte'
   import { anilistClient, currentYear } from '@/modules/providers/anilist/anilist.js'
-  import { CalendarDays, Tv, ThumbsUp, ThumbsDown } from 'lucide-svelte'
+  import { CalendarDays, Tv, ThumbsUp, ThumbsDown } from '@/modules/lib/icons.js'
   import { mediaCache, fromCache } from '@/modules/cache.js'
   import { settings } from '@/modules/settings.js'
   import { modal } from '@/modules/navigation.js'
   import { writable } from 'simple-store-svelte'
 
-  /** @type {import('@/modules/providers/anilist/al.d.ts').Media} */
-  export let data
-  export let type = null
-  export let variables = null
-  const _variables = variables
+  /** @type {{
+   *   data: import('@/modules/providers/anilist/al.d.ts').Media,
+   *   type?: any,
+   *   variables?: any
+   * }} */
+  const { data, type = null, variables = null } = $props()
 
-  let media
-  $: media = fromCache($mediaCache, media ?? mediaCache.value[data?.id])
+  let previousMedia
+  const media = $derived.by(() => {
+    previousMedia = fromCache($mediaCache, previousMedia ?? mediaCache.value[data?.id])
+    return previousMedia
+  })
   function viewMedia() {
     clearTimeouts()
-    if (_variables?.fileEdit) _variables.fileEdit(media)
+    if (variables?.fileEdit) variables.fileEdit(media)
     else modal.open(modal.ANIME_DETAILS, media)
   }
 
   const { reactive, init } = createListener(['btn', 'scoring', 'mute', 'preview-safe-area'])
-  $: init(preview)
-  $: if (preview) clearTimeout(focusTimeout)
 
-  let preview = false
+  let preview = $state(false)
   let ignoreFocus = false
   function setHoverState(state, tapped = false) {
     const focused = document.activeElement
@@ -40,9 +42,9 @@
     else if (state && tapped) viewMedia()
   }
 
-  let container
-  let previewCard
-  let focusTimeout
+  let container = $state()
+  let previewCard = $state()
+  let focusTimeout = $state()
   let blurTimeout
   function handleFocus() {
     if (ignoreFocus || preview || !['keyboard', 'dpad'].includes(getInteractionMethod())) return
@@ -83,10 +85,8 @@
     clearTimeout(blurTimeout)
   }
 
-  let baseWidth
-  let imageWidth
-  $: baseWidth = 19 * $baseFontSize
-  $: scale = Math.max(imageWidth && baseWidth ? Math.min(imageWidth / baseWidth, .9) : .9, .75)
+  const baseWidth = $derived(19 * $baseFontSize)
+  let imageWidth = $state()
   const trackWidth = resizeObserver((_, entry) => {
     const width = entry.contentRect.width
     if (Math.abs(width - imageWidth) < 1) return
@@ -97,7 +97,7 @@
   const airingInfo = writable(null)
   onMount(() => {
     container.addEventListener('focusout', handleBlur)
-    const _airingAt = media && _variables?.scheduleList && airingAt(media, _variables)
+    const _airingAt = media && variables?.scheduleList && airingAt(media, variables)
     if (_airingAt) {
       airingInfo.set(getAiringInfo(_airingAt))
       airingInterval = setInterval(() => (airingInfo.set(getAiringInfo(_airingAt))), 60_000)
@@ -110,25 +110,29 @@
     clearTimeouts()
     clearTimeout(airingInterval)
   })
+  $effect(() => init(preview))
+  $effect(() => {
+    if (preview) clearTimeout(focusTimeout)
+  })
+
+  const scale = $derived(Math.max(imageWidth && baseWidth ? Math.min(imageWidth / baseWidth, .9) : .9, .75))
 </script>
 
-<div bind:this={container} class='d-flex px-md-20 px-sm-10 px-5 py-20 position-relative small-card-ct' class:not-reactive={!$reactive} use:hoverClick={[viewMedia, setHoverState, viewMedia, true]} on:focus={handleFocus}>
+<div bind:this={container} class='d-flex px-md-20 px-sm-10 px-5 py-20 position-relative small-card-ct' class:not-reactive={!$reactive} use:hoverClick={[viewMedia, setHoverState, viewMedia, true]} onfocus={handleFocus}>
   {#if preview}
-    <PreviewCard {media} {type} {_variables} bind:element={previewCard}/>
+    <PreviewCard {media} {type} _variables={variables} bind:element={previewCard}/>
   {/if}
   <div class='item load-in small-card d-flex flex-column pointer' class:airing={$airingInfo?.episode?.match(/out for/i)}>
     {#if $airingInfo}
       <div class='w-full text-center pb-10'>
-        {$airingInfo.episode}&nbsp;
-        <span class='font-weight-bold {$airingInfo.episode.match(/out for/i) ? `text-success` : `text-light`}'>
-            {$airingInfo.time}
-        </span>
+        {$airingInfo.episode}<br />
+        <span class='font-weight-bold {$airingInfo.episode.match(/out for/i) ? `text-success` : `text-light`}'>{$airingInfo.time}</span>
       </div>
     {/if}
     <div use:trackWidth class='d-inline-block position-relative mb-5'>
       <span class='airing-badge rounded-10 font-weight-semi-bold text-light bg-success' class:d-none={!$airingInfo?.episode?.match(/out for/i)}>AIRING</span>
-      <SmartImage class='d-inline-block cover-img cover-ratio w-full h-full rounded' color={media.coverImage?.color || 'var(--tertiary-color)'} images={[media.coverImage.extraLarge, media.coverImage?.medium, './no_image_cover.jpg']}/>
-      {#if !_variables?.scheduleList}
+      <SmartImage class='d-inline-block cover-img cover-ratio w-full h-full rounded' color={media.coverImage?.color || 'var(--tertiary-color)'} images={[media.coverImage.extraLarge, media.coverImage?.medium, 'no_image_cover.jpg']}/>
+      {#if !variables?.scheduleList}
         <AudioLabel {media} style='transform: scaleY(-1) scale({scale}) !important; transform-origin: right !important; width: {100 / scale}% !important; bottom: {.4 * scale}rem !important;' />
       {/if}
     </div>
@@ -144,7 +148,7 @@
     {/if}
     <div class='text-white font-weight-very-bold font-size-16 title overflow-hidden' class:mb-10={type || type === 0}>
       {#if media.mediaListEntry?.status}
-        <div style:--statusColor={statusColorMap[media.mediaListEntry.status]} class='list-status-circle d-inline-flex overflow-hidden mr-5' title={media.mediaListEntry.status} />
+        <div style:--statusColor={statusColorMap[media.mediaListEntry.status]} class='list-status-circle d-inline-flex overflow-hidden mr-5' title={media.mediaListEntry.status}></div>
       {/if}
       {anilistClient.title(media)}
     </div>

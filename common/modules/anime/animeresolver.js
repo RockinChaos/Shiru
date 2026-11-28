@@ -736,8 +736,8 @@ export default new class AnimeResolver {
 
   // note: this doesn't cover anime which uses partially relative and partially absolute episode number, BUT IT COULD!
   /**
-   * @param {{ media: import('@/modules/providers/anilist/al.d.ts').Media , episode?:number, force?:boolean, increment?:boolean, offset?: number, rootMedia?: import('./al.js').Media }} opts
-   * @returns {Promise<{ media: import('@/modules/providers/anilist/al.d.ts').Media, episode: number, offset: number, increment: boolean, rootMedia: import('./al.js').Media, failed?: boolean }>}
+   * @param {{ media: import('@/modules/providers/anilist/al.d.ts').Media , episode?:number, force?:boolean, increment?:boolean, offset?: number, rootMedia?: import('@/modules/providers/anilist/al.d.ts').Media }} opts
+   * @returns {Promise<{ media: import('@/modules/providers/anilist/al.d.ts').Media, episode: number, offset: number, increment: boolean, rootMedia: import('@/modules/providers/anilist/al.d.ts').Media, failed?: boolean }>}
    */
   async resolveSeason (opts) {
     // media, episode, increment, offset, force

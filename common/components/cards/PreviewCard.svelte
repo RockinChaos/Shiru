@@ -4,23 +4,32 @@
   import { anilistClient, currentYear } from '@/modules/providers/anilist/anilist.js'
   import { fadeIn, fadeOut, clampToViewport } from '@/modules/util.js'
   import { episodesList, getMediaMaxEp } from '@/modules/episodes.js'
-  import { click } from '@/modules/lib/click.js'
+  import { click, blockPointerEvents } from '@/modules/lib/click.js'
   import SmartImage from '@/components/visual/SmartImage.svelte'
   import Scoring from '@/components/Scoring.svelte'
-  import { Heart, Play, VolumeX, Volume2, ThumbsUp, ThumbsDown } from 'lucide-svelte'
+  import { Heart, Play, VolumeX, Volume2, ThumbsUp, ThumbsDown } from '@/modules/lib/icons.js'
   import { settings, isAuthorized, alToken } from '@/modules/settings.js'
+  import { mediaCache } from '@/modules/cache.js'
   import { ELECTRON } from '@/modules/bridge.js'
 
-  /** @type {import('@/modules/providers/anilist/al.d.ts').Media} */
-  export let media
-  export let element
-  export let _variables
-  export let type = null
+  /** @type {{
+   *   media: import('@/modules/providers/anilist/al.d.ts').Media,
+   *   element: any,
+   *   _variables: any,
+   *   type?: any
+   * }} */
+  let {
+    media = $bindable(),
+    element = $bindable(),
+    _variables,
+    type = null
+  } = $props()
 
-  $: maxEp = getMediaMaxEp(media)
-  $: hasSpoiler = media?.mediaListEntry?.status && $settings.spoilerStatus.includes(media.mediaListEntry.status ?? 'NOTONLIST')
+  const isFavourite = $derived($mediaCache[media.id]?.isFavourite ?? media.isFavourite)
+  const maxEp = $derived(getMediaMaxEp(media))
+  const hasSpoiler = $derived(media?.mediaListEntry?.status && $settings.spoilerStatus.includes(media.mediaListEntry.status ?? 'NOTONLIST'))
 
-  let hide = true
+  let hide = $state(true)
 
   /** @param {import('@/modules/providers/anilist/al.d.ts').Media} media */
   function getPlayButtonText (media) {
@@ -36,27 +45,27 @@
     }
     return 'Watch Now'
   }
-  const playButtonText = getPlayButtonText(media)
+  const playButtonText = $derived(getPlayButtonText(media))
   function toggleFavourite() {
-    media.isFavourite = anilistClient.favourite({ id: media.id, isFavourite: !media.isFavourite })
+    anilistClient.favourite({ id: media.id, isFavourite: !isFavourite }, media)
   }
   function play() {
     if (media.status === 'NOT_YET_RELEASED') return
     playMedia(media)
   }
-  let muted = true
+  let muted = $state(true)
   function toggleMute() {
     muted = !muted
   }
 </script>
 
-<div class='position-absolute h-full absolute-container top-0 bottom-0 m-auto bg-dark-light z-30 rounded pointer fade-change overflow-hidden clip-0-rounded' use:clampToViewport in:fadeIn out:fadeOut bind:this={element} on:scroll={(e) => (e.target.scrollTop = 0)}>
+<div class='position-absolute h-full absolute-container top-0 bottom-0 m-auto bg-dark-light z-30 rounded pointer fade-change overflow-hidden clip-0-rounded' use:clampToViewport in:fadeIn out:fadeOut bind:this={element} onscroll={(e) => (e.target.scrollTop = 0)}>
   <div class='banner position-relative bg-black'>
     <div class='ratio-16-9 w-full h-full clip-0'>
-      <SmartImage class='img-cover w-full h-full' images={[media.bannerImage, ...(media.trailer?.id ? [`https://i.ytimg.com/vi/${media.trailer.id}/maxresdefault.jpg`, `https://i.ytimg.com/vi/${media.trailer.id}/hqdefault.jpg`] : []), media.coverImage?.extraLarge, './no_image_episode.jpg' ]}/>
+      <SmartImage class='img-cover w-full h-full' images={[media.bannerImage, ...(media.trailer?.id ? [`https://i.ytimg.com/vi/${media.trailer.id}/maxresdefault.jpg`, `https://i.ytimg.com/vi/${media.trailer.id}/hqdefault.jpg`] : []), media.coverImage?.extraLarge, 'no_image_episode.jpg' ]}/>
       {#await (media.trailer?.id && media) || episodesList.getMedia(media.idMal) then trailer}
-        {@const trailerId = trailer?.trailer?.id || trailer?.data?.trailer?.youtube_id}
-        {#if trailerId }
+        {const trailerId = $derived(trailer?.trailer?.id || trailer?.data?.trailer?.youtube_id)}
+        {#if trailerId}
           {#await ELECTRON.getYouTube() then youtubeServer}
             <div style='transition: opacity .3s' class:transparent={hide}>
               <SmartImage class='position-absolute top-0 left-0 w-full h-full img-cover blur-6' images={[`https://i.ytimg.com/vi/${trailerId}/maxresdefault.jpg`, `https://i.ytimg.com/vi/${trailerId}/hqdefault.jpg`]}/>
@@ -74,10 +83,10 @@
                   loading='lazy'
                   allow='autoplay'
                   allowfullscreen
-                  on:load={() => { setTimeout(() => (hide = false), 300).unref?.() }}
+                  onload={() => { setTimeout(() => (hide = false), 300).unref?.() }}
                   referrerpolicy='strict-origin-when-cross-origin'
                   src={`${youtubeServer}/embed/${trailerId}?autoplay=1&controls=0&mute=${muted ? 1 : 0}&disablekb=1&loop=1&vq=medium&playlist=${trailerId}&cc_lang_pref=ja`}
-              />
+              ></iframe>
             </div>
           {/await}
         {/if}
@@ -90,7 +99,7 @@
     </div>
     {#if !_variables?.fileEdit}
       <div class='d-flex flex-row position-relative'>
-        <button type='button' tabindex='-1' class='position-absolute preview-safe-area top-0 left-0 h-50 bg-transparent border-0 shadow-none not-reactive' use:click={() => {}}/>
+        <div aria-hidden='true' class='position-absolute preview-safe-area top-0 left-0 h-50 bg-transparent border-0 shadow-none not-reactive' use:blockPointerEvents></div>
         <button type='button' class='btn btn-secondary flex-grow-1 text-dark font-weight-bold shadow-none border-0 d-flex align-items-center justify-content-center z-1' use:click={play} disabled={media.status === 'NOT_YET_RELEASED'}>
           <Play class='pr-10 z-10' fill='currentColor' size='2.2rem'/>
           {playButtonText}
@@ -99,9 +108,9 @@
           <Scoring {media} previewAnime={true}/>
         {/if}
         {#if alToken}
-          <button type='button' class='btn btn-square ml-10 d-flex align-items-center justify-content-center shadow-none border-0 z-1' data-toggle='tooltip' data-placement='top-right' data-target-breakpoint='md' data-title={media.isFavourite ? 'Unfavourite' : 'Favourite'} use:click={toggleFavourite} disabled={!alToken}>
+          <button type='button' class='btn btn-square ml-10 d-flex align-items-center justify-content-center shadow-none border-0 z-1' data-toggle='tooltip' data-placement='top-right' data-target-breakpoint='md' data-title={isFavourite ? 'Unfavourite' : 'Favourite'} use:click={toggleFavourite} disabled={!alToken}>
             <div class='favourite d-flex align-items-center justify-content-center'>
-              <Heart color={media.isFavourite ? 'var(--tertiary-color)' : 'currentColor'} fill={media.isFavourite ? 'var(--tertiary-color)' : 'transparent'} size='1.7rem'/>
+              <Heart color={isFavourite ? 'var(--tertiary-color)' : 'currentColor'} fill={isFavourite ? 'var(--tertiary-color)' : 'transparent'} size='1.7rem'/>
             </div>
           </button>
         {/if}

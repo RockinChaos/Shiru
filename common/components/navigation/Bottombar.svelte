@@ -21,9 +21,9 @@
   </div>
 </nav>
 
-{#if $drawerOpen}<div class='drawer-backdrop position-fixed inset-0 z-79 pointer-events-none d-md-none' in:fadeIn={{ y: 0, startScale: 1, duration: 200 }} out:fadeOut={{ y: 0, endScale: 1, duration: 150 }} />{/if}
+{#if $drawerOpen}<div class='drawer-backdrop position-fixed inset-0 z-79 pointer-events-none d-md-none' in:fadeIn={{ y: 0, startScale: 1, duration: 200 }} out:fadeOut={{ y: 0, endScale: 1, duration: 150 }}></div>{/if}
 <div class='drawer position-fixed right-0 bottom-0 z-79 bg-very-dark bt-10 bl-10 d-md-none' class:open={$drawerOpen} role='dialog' aria-label='More'>
-  <div class='drawer-handle pointer' tabindex='-1' use:click={closeDrawer} on:pointerdown={closeDrawer} />
+  <div class='drawer-handle pointer' role='button' aria-label='Close navigation drawer' tabindex='-1' use:click={closeDrawer} onpointerdown={closeDrawer}></div>
   <div class='overflow-y-auto vh-60 mx-15 pb-5'>
     {#each $drawerItems as item (item)}
       <NavItem {item} size='2.4rem' drawer={true} {closeDrawer} />

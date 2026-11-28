@@ -34,7 +34,8 @@ module.exports = (parentDir, alias = {}, aliasFields = 'browser', filename = 'ap
           loader: 'svelte-loader',
           options: {
             compilerOptions: {
-              dev: isDev
+              dev: isDev,
+              runes: true
             },
             emitCss: !isDev,
             hotReload: isDev

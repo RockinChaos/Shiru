@@ -19,10 +19,12 @@
       "three": ["./types.d.ts"],
       "rxjs": ["./types.d.ts"],
       "@client/*": ["./client/*"],
+      "@extensions/*": ["./extensions/*"],
       "bridge": ["./types.d.ts"],
       "debug": ["./common/modules/lib/debug.js"],
       "webtorrent-client": ["./client/core/webtorrent.js"],
-      "http-tracker": ["./types.d.ts"]
+      "http-tracker": ["./types.d.ts"],
+      "bittorrent-tracker/lib/client/http-tracker.js": ["./client/node_modules/bittorrent-tracker/lib/client/http-tracker.js"]
     },
     "types": ["node"]
   },

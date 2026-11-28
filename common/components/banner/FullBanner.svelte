@@ -1,4 +1,5 @@
 <script>
+  import { untrack, onDestroy } from 'svelte'
   import { formatMap } from '@/modules/anime/anime.js'
   import { playMedia } from '@/modules/player/playback.js'
   import { anilistClient } from '@/modules/providers/anilist/anilist.js'
@@ -10,21 +11,23 @@
   import AudioLabel from '@/components/AudioLabel.svelte'
   import Scoring from '@/components/Scoring.svelte'
   import { COMMON } from '@/modules/bridge.js'
-  import { Play, Heart } from 'lucide-svelte'
+  import { Play, Heart } from '@/modules/lib/icons.js'
   import { modal } from '@/modules/navigation.js'
   import { writable } from 'simple-store-svelte'
-  import { onDestroy } from 'svelte'
 
-  export let mediaList
+  const { mediaList } = $props()
 
-  const current = writable(mediaList[0])
-  let currentStatic = mediaList[0]
-  $: current.set(fromCache($mediaCache, $current) ?? mediaList[0])
-  $: if ($current !== currentStatic) currentStatic = $current
-  $: hasSpoiler = $settings.spoilerStatus.includes(currentStatic?.mediaListEntry?.status ?? 'NOTONLIST')
+  const current = writable(untrack(() => mediaList[0]))
+  const currentStatic = $derived($current)
+  const isFavourite = $derived($mediaCache[$current?.id]?.isFavourite ?? $current?.isFavourite)
+  $effect(() => {
+    const next = fromCache($mediaCache, $current) ?? mediaList[0]
+    if (next !== $current) current.set(next)
+  })
+  const hasSpoiler = $derived($settings.spoilerStatus.includes(currentStatic?.mediaListEntry?.status ?? 'NOTONLIST'))
 
   function toggleFavourite () {
-    $current.isFavourite = anilistClient.favourite({ id: $current.id, isFavourite: !$current.isFavourite })
+    anilistClient.favourite({ id: $current.id, isFavourite: !isFavourite }, $current)
   }
 
   function currentIndex () {
@@ -35,7 +38,6 @@
   function schedule (index) {
     return setTimeout(() => {
       current.set(mediaCache.value[mediaList[index % mediaList.length]?.id] || mediaList[index % mediaList.length])
-      currentStatic = $current
       timeout = schedule(index + 1)
     }, 15_000)
   }
@@ -44,7 +46,6 @@
     if ($current?.id === media?.id) return
     clearTimeout(timeout)
     current.set(mediaCache.value[media?.id] || media)
-    currentStatic = $current
     timeout = schedule(currentIndex() + 1)
   }
 
@@ -58,12 +59,12 @@
 
 {#key currentStatic}
   <div class='position-absolute h-full w-full overflow-hidden z--1'>
-    <SmartImage class={`img-cover position-absolute h-full w-full ${(!(currentStatic.bannerImage || currentStatic.trailer?.id) && settings.value.adult === 'hentai' && settings.value.hentaiBanner) ? 'banner-rotated' : ''}`} images={[currentStatic.bannerImage, ...(currentStatic.trailer?.id ? [`https://i.ytimg.com/vi/${currentStatic.trailer.id}/maxresdefault.jpg`, `https://i.ytimg.com/vi/${currentStatic.trailer.id}/hqdefault.jpg`] : []), currentStatic.coverImage?.extraLarge, './no_image_banner.jpg']}/>
+    <SmartImage class={`img-cover position-absolute h-full w-full ${(!(currentStatic.bannerImage || currentStatic.trailer?.id) && settings.value.adult === 'hentai' && settings.value.hentaiBanner) ? 'banner-rotated' : ''}`} images={[currentStatic.bannerImage, ...(currentStatic.trailer?.id ? [`https://i.ytimg.com/vi/${currentStatic.trailer.id}/maxresdefault.jpg`, `https://i.ytimg.com/vi/${currentStatic.trailer.id}/hqdefault.jpg`] : []), currentStatic.coverImage?.extraLarge, 'no_image_banner.jpg']}/>
   </div>
 {/key}
-<div class='gradient-bottom z--1 h-full position-absolute top-0 w-full' />
-<div class='gradient-left z--1 h-full position-absolute top-0 w-800' />
-<img src='./icon_filled.png' class='position-absolute z--1 m-10 p-0 {SUPPORTS.isAndroid || COMMON.getPlatformInfo().platform === `darwin` ? `right-0 mr-20 ${!SUPPORTS.isAndroid ? `d-md-none d-sm-h-block` : ``}` : `left-0 ml-20 d-md-none d-sm-h-block`}' style='width: 4rem; height: 4rem' alt='ico' />
+<div class='gradient-bottom z--1 h-full position-absolute top-0 w-full'></div>
+<div class='gradient-left z--1 h-full position-absolute top-0 w-800'></div>
+<img src='icon_filled.png' class='position-absolute z--1 m-10 p-0 {SUPPORTS.isAndroid || COMMON.getPlatformInfo().platform === `darwin` ? `right-0 mr-20 ${!SUPPORTS.isAndroid ? `d-md-none d-sm-h-block` : ``}` : `left-0 ml-20 d-md-none d-sm-h-block`}' style='width: 4rem; height: 4rem' alt='ico' />
 <div class='pl-20 pb-20 justify-content-end d-flex flex-column h-full banner mw-full grab' use:drag={swipeMedia}>
   <div class='text-white font-weight-bold font-scale-40'>
     <span class='cursor-default title overflow-hidden d-inline-block pr-5'>{anilistClient.title(currentStatic)}</span>
@@ -76,7 +77,7 @@
     </span>
     {#if currentStatic.episodes && currentStatic.episodes !== 1}
       <span class='text-nowrap d-flex align-items-center'>
-        {#if $current.mediaListEntry?.status === 'CURRENT' && $current.mediaListEntry?.progress }
+        {#if $current.mediaListEntry?.status === 'CURRENT' && $current.mediaListEntry?.progress}
           {$current.mediaListEntry.progress} / {currentStatic.episodes} Episodes
         {:else}
           {currentStatic.episodes} Episodes
@@ -89,7 +90,7 @@
     {/if}
     {#if settings.value.cardAudio}
       <span class='text-nowrap d-flex align-items-center'>
-        <AudioLabel bind:media={currentStatic} banner={true} />
+        <AudioLabel media={currentStatic} banner={true} />
       </span>
     {/if}
     {#if currentStatic.isAdult}
@@ -127,20 +128,20 @@
       <Scoring media={$current} />
     {/if}
     {#if alToken}
-      <button type='button' class='btn bg-dark-light btn-square ml-10 d-flex align-items-center justify-content-center shadow-none border-0' data-toggle='tooltip' data-placement='top' data-target-breakpoint='md' data-title={$current.isFavourite ? 'Unfavourite' : 'Favourite'} use:click={toggleFavourite} disabled={!alToken}>
+      <button type='button' class='btn bg-dark-light btn-square ml-10 d-flex align-items-center justify-content-center shadow-none border-0' data-toggle='tooltip' data-placement='top' data-target-breakpoint='md' data-title={isFavourite ? 'Unfavourite' : 'Favourite'} use:click={toggleFavourite} disabled={!alToken}>
         <div class='favourite d-flex align-items-center justify-content-center'>
-          <Heart color={$current.isFavourite ? 'var(--tertiary-color)' : 'currentColor'} fill={$current.isFavourite ? 'var(--tertiary-color)' : 'transparent'} size='1.7rem' />
+          <Heart color={isFavourite ? 'var(--tertiary-color)' : 'currentColor'} fill={isFavourite ? 'var(--tertiary-color)' : 'transparent'} size='1.7rem' />
         </div>
       </button>
     {/if}
   </div>
   <div class='d-flex'>
     {#each mediaList as media (media.id)}
-      {@const active = (currentStatic?.id === media?.id)}
-      {@const disabled = active || null}
+      {const active = $derived(currentStatic?.id === media?.id)}
+      {const disabled = $derived(active || null)}
       <div class='pt-10 pb-10 badge-wrapper' aria-hidden='true' {disabled} class:pointer={!active} class:cursor-default={active} use:click={() => setCurrent(media)}>
         <div class='rounded bg-dark-light mr-10 progress-badge overflow-hidden progressive' {disabled} class:active style='height: 3px;' style:width={active ? '5rem' : '2.7rem'}>
-          <div class='progress-content h-full' class:bg-white={active} />
+          <div class='progress-content h-full' class:bg-white={active}></div>
         </div>
       </div>
     {/each}

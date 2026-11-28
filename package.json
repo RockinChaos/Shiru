@@ -11,7 +11,7 @@
     "lint": "eslint . --no-warn-ignored --concurrency off",
     "lint:fix": "eslint . --no-warn-ignored --concurrency off --fix",
     "typecheck": "tsc --noEmit --project jsconfig.json",
-    "check:svelte": "svelte-check --no-tsconfig --threshold error --diagnostic-sources svelte,css",
+    "check:svelte": "svelte-check --no-tsconfig --diagnostic-sources svelte,css",
     "check": "run-s lint typecheck check:svelte"
   },
   "dependencies": {

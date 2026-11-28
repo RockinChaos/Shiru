@@ -1,11 +1,11 @@
-<script context='module'>
+<script module>
   import { writable } from 'simple-store-svelte'
   import SoftModal from '@/components/modals/SoftModal.svelte'
   import SearchPage from '@/routes/search/SearchPage.svelte'
   import { click } from '@/modules/lib/click.js'
   import { setTorrentMedia } from '@/modules/torrent.js'
   import { modal } from '@/modules/navigation.js'
-  import { X } from 'lucide-svelte'
+  import { X } from '@/modules/lib/icons.js'
 
   const key = writable({})
   const searchDefaults = { format: [], format_not: [], genre: [], genre_not: [], tag: [], tag_not: [], status: [], status_not: [] }
@@ -46,7 +46,7 @@
     modal.open(modal.FILE_EDITOR, writable(search))
   }
 </script>
-<SoftModal class='w-full mx-20 h-full rounded scrollbar-none bg-very-dark' innerCss='pt-20' bind:showModal={$modal[modal.FILE_EDITOR]} {close} id={modal.FILE_EDITOR}>
+<SoftModal class='w-full mx-20 h-full rounded scrollbar-none bg-very-dark' innerCss='pt-20' showModal={$modal[modal.FILE_EDITOR]} {close} id={modal.FILE_EDITOR}>
   <div class='d-flex' style='margin-top: max(calc(var(--safe-area-top) - 3rem), 1rem)'>
     <div class='details'>
       <h3 class='mb-0 font-weight-bold text-white title font-size-24 ml-20 line-height-1'>Select a Series</h3>

@@ -21,7 +21,7 @@ export const currentSeason = seasons[Math.floor((date.getMonth() / 12) * 4) % 4]
 export const currentYear = date.getFullYear()
 
 /**
- * @param {import('./al.d.ts').Media & {lavenshtein?: number}} media
+ * @param {import('@/modules/providers/anilist/al.d.ts').Media & {lavenshtein?: number}} media
  * @param {string} name
  */
 export function getDistanceFromTitle(media, name) {
@@ -379,7 +379,7 @@ class AnilistClient {
     return this.handleRequest(options)
   }
 
-  /** @returns {Promise<import('./al.d.ts').Query<{ Viewer: import('./al.d.ts').Viewer }>>} */
+  /** @returns {Promise<import('@/modules/providers/anilist/al.d.ts').Query<{ Viewer: import('@/modules/providers/anilist/al.d.ts').Viewer }>>} */
   viewer (variables = {}) {
     debug('Getting viewer')
     const query = /* js */`
@@ -437,7 +437,7 @@ class AnilistClient {
     }
   }
 
-  /** @returns {Promise<import('./al.d.ts').PagedQuery<{ notifications: { id: number, type: string, createdAt: number, episode: number, media: import('./al.d.ts').Media}[] }>>} */
+  /** @returns {Promise<import('@/modules/providers/anilist/al.d.ts').PagedQuery<{ notifications: { id: number, type: string, createdAt: number, episode: number, media: import('@/modules/providers/anilist/al.d.ts').Media}[] }>>} */
   getNotifications(variables = {}) {
     debug('Getting notifications')
     const cachedEntry = cache.cachedEntry(caches.QUERY_NOTIFICATIONS, 'anilist_related_airing', status.value.match(/offline/i))
@@ -490,7 +490,7 @@ class AnilistClient {
     return cache.cacheEntry(caches.QUERY_NOTIFICATIONS, 'anilist_related_airing', variables, this.alRequest(query, variables), Date.now() + 4 * 60 * 1_000) // expire after 4 minutes as this will be re-cached by our 5-minute interval.
   }
 
-  /** @returns {Promise<import('./al.d.ts').Query<{ MediaListCollection: import('./al.d.ts').MediaListCollection }>>} */
+  /** @returns {Promise<import('@/modules/providers/anilist/al.d.ts').Query<{ MediaListCollection: import('@/modules/providers/anilist/al.d.ts').MediaListCollection }>>} */
   async getUserLists(variables = {}, ignoreExpiry = false, ignoreCache = false) {
     debug('Getting user lists')
     await this.#listPromise
@@ -720,7 +720,7 @@ class AnilistClient {
     // Submit one title at a time so other AniList requests can use the shared queue.
     for (const { key, title, year, isAdult } of flattenedTitles) {
       if (searchResults.has(key)) continue
-      /** @type {import('./al.d.ts').PagedQuery<{media: import('./al.d.ts').Media[]}>} */
+      /** @type {import('@/modules/providers/anilist/al.d.ts').PagedQuery<{media: import('@/modules/providers/anilist/al.d.ts').Media[]}>} */
       const res = await this.alRequest(query, { search: normalizeASCII(title), year: year ? Number(year) : undefined, isAdult: !!isAdult })
       incomplete ||= !res?.data || !!res.errors?.length
       const media = res?.data?.Page?.media
@@ -871,7 +871,7 @@ class AnilistClient {
     return cache.cacheEntry(caches.QUERY_SEARCH_IDS, JSON.stringify(variables), { ...variables, ...(malClient.userID ? { fillLists: malClient.userLists.value } : {}) }, request, Date.now() + getRandomInt(80, 100) * 60 * 1_000)
   }
 
-  /** returns {import('./al.d.ts').PagedQuery<{media: import('./al.d.ts').Media[]}>} */
+  /** returns {import('@/modules/providers/anilist/al.d.ts').PagedQuery<{media: import('@/modules/providers/anilist/al.d.ts').Media[]}>} */
   searchIDS(variables) {
     if (variables?.id?.length === 0) return
     variables.sort = variables.sort || 'OMIT'
@@ -906,7 +906,7 @@ class AnilistClient {
     return cache.cacheEntry(caches.QUERY_SEARCH_IDS, JSON.stringify(variables), { ...variables, ...(malClient.userID ? { fillLists: malClient.userLists.value } : {}) }, request, Date.now() + getRandomInt(24, 30) * 60 * 1_000)
   }
 
-  /** returns {import('./al.d.ts').PagedQuery<{media: import('./al.d.ts').Media[]}>} */
+  /** returns {import('@/modules/providers/anilist/al.d.ts').PagedQuery<{media: import('@/modules/providers/anilist/al.d.ts').Media[]}>} */
   async searchAllIDS(variables) {
     variables.sort = variables.sort || 'OMIT'
     if (settings.value.adult === 'none') variables.isAdult = false
@@ -927,7 +927,7 @@ class AnilistClient {
     return cache.cacheEntry(caches.QUERY_SEARCH_IDS, JSON.stringify(variables), { ...variables, ...(malClient.userID ? { fillLists: malClient.userLists.value } : {}) }, ({ ...(failedRes || failedRes?.errors ? {errors: failedRes?.errors ? failedRes.errors : failedRes} : {}), data: { Page: {  pageInfo: { hasNextPage: false }, media: fetchedIDS } } }), Date.now() + getRandomInt(34, 46) * 60 * 1_000)
   }
 
-  /** @returns {Promise<import('./al.d.ts').PagedQuery<{ airingSchedules: { airingAt: number, episode: number }[]}>>} */
+  /** @returns {Promise<import('@/modules/providers/anilist/al.d.ts').PagedQuery<{ airingSchedules: { airingAt: number, episode: number }[]}>>} */
   episodes(variables = {}) {
     debug(`Getting episodes for ${variables.id}`)
     const cachedEntry = cache.cachedEntry(caches.QUERY_EPISODES, variables.id, status.value.match(/offline/i))
@@ -944,7 +944,7 @@ class AnilistClient {
     return cache.cacheEntry(caches.QUERY_EPISODES, variables.id, variables, this.alRequest(query, variables), Date.now() + getRandomInt(75, 100) * 60 * 1_000)
   }
 
-  /** @returns {Promise<import('./al.d.ts').Query<{ AiringSchedule: { airingAt: number }}>>} */
+  /** @returns {Promise<import('@/modules/providers/anilist/al.d.ts').Query<{ AiringSchedule: { airingAt: number }}>>} */
   episodeDate(variables) {
     debug(`Searching for episode date: ${variables.id}, ${variables.ep}`)
     const cachedEntry = cache.cachedEntry(caches.QUERY_EPISODES, JSON.stringify(variables), status.value.match(/offline/i))
@@ -958,7 +958,7 @@ class AnilistClient {
     return cache.cacheEntry(caches.QUERY_EPISODES, JSON.stringify(variables), variables, this.alRequest(query, variables), Date.now() + getRandomInt(90, 100) * 60 * 1_000)
   }
 
-  /** @returns {Promise<import('./al.d.ts').PagedQuery<{ mediaList: import('./al.d.ts').Following[]}>>} */
+  /** @returns {Promise<import('@/modules/providers/anilist/al.d.ts').PagedQuery<{ mediaList: import('@/modules/providers/anilist/al.d.ts').Following[]}>>} */
   following(variables) {
     debug('Getting following')
     const cachedEntry = cache.cachedEntry(caches.QUERY_FOLLOWING, JSON.stringify(variables), status.value.match(/offline/i))
@@ -1004,7 +1004,7 @@ class AnilistClient {
     return cache.cacheEntry(caches.QUERY_FOLLOWING, JSON.stringify(variables), variables, this.alRequest(query, variables), Date.now() + getRandomInt(200, 300) * 60 * 1_000)
   }
 
-  /** @returns {Promise<import('./al.d.ts').Query<{Media: import('./al.d.ts').Media}>>} */
+  /** @returns {Promise<import('@/modules/providers/anilist/al.d.ts').Query<{Media: import('@/modules/providers/anilist/al.d.ts').Media}>>} */
   async recommendations(variables) {
     debug(`Getting recommendations for ${variables.id}`)
     const media = settings.value.queryComplexity === 'Complex' && await this.requestMedia(variables.id)
@@ -1026,10 +1026,16 @@ class AnilistClient {
     return cache.cacheEntry(caches.QUERY_RECOMMENDATIONS, variables.id, variables, this.alRequest(query, variables), Date.now() + getRandomInt(1_500, 2_000) * 60 * 1_000)
   }
 
-  favourite(variables) {
+  favourite(variables, media) {
     debug(`Toggling favourite for ${variables.id}`)
-    const cachedMedia = cache.getMedia(variables.id)
-    if (cachedMedia) cachedMedia.isFavourite = variables.isFavourite
+    if (mediaCache.value[variables.id]) {
+      mediaCache.update(current => {
+        current[variables.id].isFavourite = variables.isFavourite
+        return current
+      })
+    } else if (media) {
+      cache.updateMedia([{ ...media, isFavourite: variables.isFavourite }])
+    }
     if (status.value.match(/offline/i) && settings.value.offlineSync) {
       debug(`We are offline and offline syncing is enabled, queuing favourite for media ${variables.id}`)
       this.mutationQueue.enqueue('favourite', variables.id, variables, null, null, false)
@@ -1049,7 +1055,7 @@ class AnilistClient {
     this.mutationQueue.enqueue('favourite', variables.id, variables, variables.isFavourite)
   }
 
-  /** @param {import('./al.d.ts').Media} media */
+  /** @param {import('@/modules/providers/anilist/al.d.ts').Media} media */
   title(media) {
     const cachedMedia = mediaCache.value[media?.id || media] || media
     const preferredTitle = cachedMedia?.title?.userPreferred
@@ -1058,7 +1064,7 @@ class AnilistClient {
     else return cachedMedia?.title?.english || preferredTitle
   }
 
-  /** @param {import('./al.d.ts').Media} media */
+  /** @param {import('@/modules/providers/anilist/al.d.ts').Media} media */
   reviews(media) {
     const totalReviewers = media.stats?.scoreDistribution?.reduce((total, score) => total + score.amount, 0)
     return media.averageScore && totalReviewers ? totalReviewers.toLocaleString() : '?'
@@ -1177,7 +1183,7 @@ class AnilistClient {
    * Returns a Promise for a given AniList media ID.
    * Deduplicates multiple requests for the same ID, returning the same promise.
    * @param {number} id AniList media ID
-   * @returns {Promise<import('./al.d.ts').Media | null>}
+   * @returns {Promise<import('@/modules/providers/anilist/al.d.ts').Media | null>}
    */
   requestMediaID(id) {
     debug(`Requesting media ID: ${id}`, `Current queue: ${Array.from(this.queuedMediaIDs)}`)
@@ -1195,7 +1201,7 @@ class AnilistClient {
    * Filter and fuzzy-match cached media for search candidates or offline results.
    * @param {object} variables The query variables.
    * @param {boolean} [single=false] Whether to return a single media object or a paged result.
-   * @returns {Promise<import('./al.d.ts').Media | { data: { Page: { pageInfo: { hasNextPage: boolean }, media: import('./al.d.ts').Media[] } } }>}
+   * @returns {Promise<import('@/modules/providers/anilist/al.d.ts').Media | { data: { Page: { pageInfo: { hasNextPage: boolean }, media: import('@/modules/providers/anilist/al.d.ts').Media[] } } }>}
    */
   fallbackSearch(variables, single = false) {
     debug('Searching the mediaCache...')
@@ -1394,7 +1400,7 @@ class AnilistClient {
   //
   //   variables.isAdult = variables.isAdult ?? false
   //
-  //   /** @type {import('./al.d.ts').PagedQuery<{media: import('./al.d.ts').Media[]}>} */
+  //   /** @type {import('@/modules/providers/anilist/al.d.ts').PagedQuery<{media: import('@/modules/providers/anilist/al.d.ts').Media[]}>} */
   //   const res = await this.alRequest(query, variables)
   //   cache.updateMedia(res?.data?.Page?.media)
   //
@@ -1428,7 +1434,7 @@ class AnilistClient {
   //     }
   //   }`
   //
-  //   /** @type {import('./al.d.ts').PagedQuery<{ airingSchedules: { timeUntilAiring: number, airingAt: number, episode: number, media: import('./al.d.ts').Media}[]}>} */
+  //   /** @type {import('@/modules/providers/anilist/al.d.ts').PagedQuery<{ airingSchedules: { timeUntilAiring: number, airingAt: number, episode: number, media: import('@/modules/providers/anilist/al.d.ts').Media}[]}>} */
   //   const res = await this.alRequest(query, variables)
   //
   //   cache.updateMedia(res?.data?.Page?.airingSchedules?.map(({media}) => media))
@@ -1449,7 +1455,7 @@ class AnilistClient {
   //   return this.alRequest(query, variables)
   // }
 
-  // /** @returns {Promise<import('./al.d.ts').Query<{ MediaList: { status: string, progress: number, repeat: number }}>>} */
+  // /** @returns {Promise<import('@/modules/providers/anilist/al.d.ts').Query<{ MediaList: { status: string, progress: number, repeat: number }}>>} */
   // async searchIDStatus(variables = {}) {
   //   variables.id = this.userID?.viewer?.data?.Viewer?.id
   //   variables.sort = variables.sort || 'OMIT'

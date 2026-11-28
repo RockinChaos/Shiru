@@ -1,22 +1,27 @@
 <script>
-  /** @type {(string|undefined)[]} */
-  export let images = []
-  /** @type {boolean} */
-  export let hidden = false
-  /** @type {string|null} */
-  export let style = null
-  /** @type {string|null} */
-  export let color = null
-  /** @type {string} */
-  export let title = ''
+  import { untrack } from 'svelte'
 
-  let index = 0
-  let resolvedImages = []
-  let failed = false
-  let loading = false
-  $: if (images) { index = 0; resolvedImages = []; failed = false; }
-  $: filteredImages = images.filter(Boolean)
-  $: loadNextImage(index, filteredImages)
+  /** @type {{
+   *   images?: (string|undefined)[],
+   *   hidden?: boolean,
+   *   style?: string|null,
+   *   color?: string|null,
+   *   title?: string,
+   *   class?: string
+   * }} */
+  const {
+    images = [],
+    hidden = false,
+    style = null,
+    color = null,
+    title = '',
+    class: className
+  } = $props()
+
+  let index = $state(0)
+  let resolvedImages = $state([])
+  let failed = $state(false)
+  let loading = $state(false)
   async function loadNextImage(index, filteredImages) {
     let image = filteredImages[index]
     loading = true
@@ -41,13 +46,22 @@
     const image = event.target
     if (/ytimg\.com|youtube\.com|youtube-nocookie\.com|youtu\.be/i.test(image.currentSrc || image.src) && image.naturalWidth === 120 && image.naturalHeight === 90) handleError()
   }
+  $effect(() => {
+    if (images) { index = 0; resolvedImages = []; failed = false; }
+  })
+  const filteredImages = $derived(images.filter(Boolean))
+  $effect(() => {
+    const position = index
+    const candidates = filteredImages
+    untrack(() => loadNextImage(position, candidates))
+  })
 </script>
 <img
-    class={($$restProps.class ? $$restProps.class.split(' ').filter(_class => (_class !== 'cover-rotated' && _class !== 'cr-380' && _class !== 'cr-400') || !resolvedImages[index]?.includes('404')).join(' ') : '') + (color ? ' cover-color' : '')}
+    class={(className ? className.split(' ').filter(_class => (_class !== 'cover-rotated' && _class !== 'cr-380' && _class !== 'cr-400') || !resolvedImages[index]?.includes('404')).join(' ') : '') + (color ? ' cover-color' : '')}
     style={(color ? `--color: ${color};` : '') + (style ? `${style}` : '')}
     class:d-none={hidden || failed}
-    on:error={handleError}
-    on:load={validate}
+    onerror={handleError}
+    onload={validate}
     alt='preview'
     title={title}
     draggable='false'

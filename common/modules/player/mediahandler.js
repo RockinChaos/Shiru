@@ -2,6 +2,7 @@ import { writable } from 'simple-store-svelte'
 import AnimeResolver, { anitomyscript } from '@/modules/anime/animeresolver.js'
 import { videoRx, matchPhrase, isValidNumber } from '@/modules/util.js'
 import { tick } from 'svelte'
+import { createSubscriber } from 'svelte/reactivity'
 import { toast } from '@/modules/lib/toast.js'
 import { anilistClient } from '@/modules/providers/anilist/anilist.js'
 import { mediaCache } from '@/modules/cache.js'
@@ -25,6 +26,11 @@ export const files = writable([])
 
 export const processed = writable([])
 export const processedFiles = writable([])
+
+export const trackFileEdits = createSubscriber(update => {
+  window.addEventListener('fileEdit', update)
+  return () => window.removeEventListener('fileEdit', update)
+})
 
 let playFile
 

@@ -5,16 +5,19 @@
   import ToggleTitle from '@/modals/details/components/ToggleTitle.svelte'
   import ToggleFooter from '@/modals/details/components/ToggleFooter.svelte'
 
-  export let title
-  export let promise
-  export let list
+  const {
+    title,
+    promise,
+    list,
+    children
+  } = $props()
 
-  let showMore = false
+  let showMore = $state(false)
   function toggleList() {
     showMore = !showMore
   }
 
-  let previewLength = 4
+  let previewLength = $state(4)
   function updateRowLength(node) {
     if (!settings.value.toggleList) return
     const firstItem = node.querySelector('.small-card')
@@ -30,6 +33,7 @@
         cards[cards.length > 1 ? cards.length - 2 : 0].classList.add('last-in-row')
       }
     } else {
+      // eslint-disable-next-line svelte/prefer-svelte-reactivity
       const rows = new Map()
       cards.forEach(card => {
         const top = Math.round(card.getBoundingClientRect().top)
@@ -52,8 +56,8 @@
 </script>
 
 {#if list?.length}
-  {@const canToggle = settings.value.toggleList && list.length > previewLength}
-  {@const isScrollable = !settings.value.toggleList && list.length > 2}
+  {const canToggle = $derived(settings.value.toggleList && list.length > previewLength)}
+  {const isScrollable = $derived(!settings.value.toggleList && list.length > 2)}
   <span class='d-flex align-items-end mt-20' aria-hidden='true' tabindex='-1' class:pointer={canToggle} class:not-reactive={!canToggle} use:click={toggleList}>
     <ToggleTitle title={title} class={canToggle ? `more` : ``}/>
   </span>
@@ -66,7 +70,7 @@
          class:flex-wrap={settings.value.toggleList}
          use:trackLayout>
       {#each !settings.value.toggleList ? list : (showMore ? list : list.slice(0, previewLength)) as item, itemIndex (itemIndex)}
-        <slot {item} {promise} />
+        {@render children?.({ item, promise, })}
       {/each}
     </div>
   </div>

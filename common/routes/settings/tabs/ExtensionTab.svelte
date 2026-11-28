@@ -1,5 +1,5 @@
 <script>
-  import { TriangleAlert, CircleAlert, Github, Folder, FileQuestion, Trash2, CircleX, ChevronDown, ChevronUp, SquarePlus, Adult, Settings, RefreshCw } from 'lucide-svelte'
+  import { TriangleAlert, CircleAlert, Github, Folder, FileQuestion, Trash2, CircleX, ChevronDown, ChevronUp, SquarePlus, Settings, RefreshCw, Adult } from '@/modules/lib/icons.js'
   import { getKey, normalizeUrl, VALID_SCHEMES, extensionManager } from '@/modules/extensions/manager.js'
   import SettingCard from '@/routes/settings/components/SettingCard.svelte'
   import { stringToHex, capitalize, debounce } from '@/modules/util.js'
@@ -10,26 +10,24 @@
   import { slide } from 'svelte/transition'
   import { marked } from 'marked'
   import DOMPurify from 'dompurify'
-  export let settings
+  let { settings = $bindable() } = $props()
 
   const activeWorkers = extensionManager.activeWorkers
   const inactiveWorkers = extensionManager.inactiveWorkers
   const updateExtensionSettings = debounce((key) => extensionManager.updateExtensionSettings(key), 500)
   const npmIcon = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcBAMAAACAI8KnAAAALVBMVEXLAADKAADMERHVSkrURkb////eeXnghITfgIDstrbFAADJAADhiorPJCTVSUliGH6+AAAAUklEQVR4AWMgETAKQoEAmKvsAgVGYEnTUCgIFmBgYmAQgOtiAHERACdXSNkBmevi/AGZyxrwAU3v4OJ+gLACGP7DA8dZgOGeixEi6ECUAIlhDgBoOA7wXH0RDQAAAABJRU5ErkJggg=='
 
-  let mainTab = true
-  let viewSources = false
-  let viewSettings = {}
-  let pendingSource = false
-  let pendingReload = false
-  let failedSource = null
-  let availableSources = {}
-  let availableExtensions = {}
+  let mainTab = $state(true)
+  let viewSources = $state(false)
+  let viewSettings = $state({})
+  let pendingSource = $state(false)
+  let pendingReload = $state(false)
+  let failedSource = $state(null)
+  let availableSources = $derived((settings.extensionsNew && cache.getEntry(caches.EXTENSIONS, 'repositorySources')) || {})
+  let availableExtensions = $derived((settings.extensionsNew && cache.getEntry(caches.EXTENSIONS, 'extensionSources')) || {})
+  const SourcesToggleIcon = $derived(viewSources ? ChevronUp : ChevronDown)
 
-  $: availableSources = (settings.extensionsNew && cache.getEntry(caches.EXTENSIONS, 'repositorySources')) || {}
-  $: availableExtensions = (settings.extensionsNew && cache.getEntry(caches.EXTENSIONS, 'extensionSources')) || {}
-
-  let sourceUrl = ''
+  let sourceUrl = $state('')
   async function addSource(source) {
     if (!source?.length && !sourceUrl?.length || pendingSource) return
     pendingSource = true
@@ -182,7 +180,7 @@
 
 <h4 class='mb-10 font-weight-bold'>Extension Settings</h4>
 {#if $status !== 'offline' && Object.values(settings.extensionsNew).some(extension => extension?.enabled)}
-  {@const loading = pendingReload || pendingSource || Object.entries(settings.extensionsNew).some(([key, extension]) => extension?.enabled && !$activeWorkers[key] && !$inactiveWorkers[key])}
+  {const loading = $derived(pendingReload || pendingSource || Object.entries(settings.extensionsNew).some(([key, extension]) => extension?.enabled && !$activeWorkers[key] && !$inactiveWorkers[key]))}
   <div class='d-flex bg-dark-light rounded-3 p-4 mw-300 mb-5'>
     <button type='button' class='btn btn-primary w-full rounded-3 overflow-hidden d-flex align-items-center justify-content-center font-scale-16' disabled={loading} class:cursor-wait={loading} use:click={reloadExtensions}>
       <RefreshCw class='mr-10 {loading ? `spin` : ``}' size='1.8rem' />
@@ -210,11 +208,11 @@
       {:else}
         {#each Object.values(availableExtensions).sort((a, b) => (settings.extensionsNew[getKey(b)]?.enabled ? 1 : 0) - (settings.extensionsNew[getKey(a)]?.enabled ? 1 : 0)) as extension (getKey(extension))}
           {#if !extension?.nsfw || (settings.adult !== 'none')}
-            {@const key = getKey(extension)}
-            {@const enabled = settings.extensionsNew[key]?.enabled}
-            {@const isActive = $activeWorkers[key]}
-            {@const isInactive = $status !== 'offline' && $inactiveWorkers[key]}
-            {@const extensionName = `${(extension?.name || extension?.id)?.slice(0, 25)}${extension?.name?.length > 25 ? '...' : ''}`}
+            {const key = $derived(getKey(extension))}
+            {const enabled = $derived(settings.extensionsNew[key]?.enabled)}
+            {const isActive = $derived($activeWorkers[key])}
+            {const isInactive = $derived($status !== 'offline' && $inactiveWorkers[key])}
+            {const extensionName = $derived(`${(extension?.name || extension?.id)?.slice(0, 25)}${extension?.name?.length > 25 ? '...' : ''}`)}
             <div class='card m-0 p-15 mb-10 bg-dark-light border position-relative' style='border-color: {stringToHex(extension?.locale || [extension?.update].flat()[0])} !important' class:extension-disabled={!enabled} class:extension-error={enabled && isInactive}>
               {#if enabled && isInactive}
                 <button type='button' class='btn position-absolute d-flex align-items-center justify-content-center border-0 p-0 z-10 bg-transparent icon-container' disabled={pendingSource} class:cursor-wait={pendingSource} data-toggle='tooltip' data-placement='right' data-title='Extension failed to validate. Click to retry.' use:click={() => validateExtension(key)}>
@@ -222,7 +220,7 @@
                 </button>
               {:else if enabled && !isActive}
                 <div class='position-absolute d-flex align-items-center justify-content-center border-0 p-0 z-10 rounded-circle bg-transparent icon-container' class:cursor-wait={pendingSource} data-toggle='tooltip' data-placement='right' data-title='Extension is loading...'>
-                  <div class='d-flex align-items-center justify-content-center loadingIcon'/>
+                  <div class='d-flex align-items-center justify-content-center loadingIcon'></div>
                 </div>
               {/if}
               <div class='d-flex'>
@@ -246,7 +244,7 @@
                       {#if settings.extensionsNew[key]}
                         <div class='custom-switch fit-content'>
                           <input type='checkbox' id={`extension-${key}`} bind:checked={settings.extensionsNew[key].enabled}
-                            on:change={(event) => {
+                            onchange={(event) => {
                               viewSettings = {}
                               if (event.target.checked) extensionManager.enableExtension(key)
                               else extensionManager.disableExtension(key)
@@ -277,8 +275,8 @@
                   <div class='pt-15'>
                     <div class='bt-10 pt-15 mx-5'>
                       {#each extension.settings as field, index (index)}
-                        {@const fieldKey = field.key.slice(0, 100)}
-                        {@const fieldDefault = Array.isArray(field.default) ? field.default.map(value => typeof value === 'string' ? value.slice(0, 100) : value) : typeof field.default === 'string' ? field.default.slice(0, 100) : field.default}
+                        {const fieldKey = $derived(field.key.slice(0, 100))}
+                        {const fieldDefault = $derived(Array.isArray(field.default) ? field.default.map(value => typeof value === 'string' ? value.slice(0, 100) : value) : typeof field.default === 'string' ? field.default.slice(0, 100) : field.default)}
                         <div class='d-flex flex-column flex-md-row align-items-md-center justify-content-between' class:mb-15={index < extension.settings.length - 1}>
                           <div class='mr-md-80 mb-5 mb-md-0'>
                             <label class='font-weight-semi-bold font-scale-16 mb-0 select-text cursor-text' for='ext-setting-{key}-{fieldKey}'>
@@ -301,7 +299,7 @@
                                 placeholder={field.placeholder ? field.placeholder.slice(0, 120) + (field.placeholder.length > 120 ? '...' : '') : ''}
                                 value={getSettingValue(key, fieldKey, fieldDefault)}
                                 required={field.required && !getSettingValue(key, fieldKey, fieldDefault)}
-                                on:input={event => setSettingValue(key, fieldKey, event.target.value)}
+                                oninput={event => setSettingValue(key, fieldKey, event.target.value)}
                             />
                           {:else if field.type === 'toggle'}
                             <div class='custom-switch fit-content'>
@@ -309,7 +307,7 @@
                                   type='checkbox'
                                   id='ext-setting-{key}-{fieldKey}'
                                   checked={getSettingValue(key, fieldKey, fieldDefault ?? false)}
-                                  on:change={event => setSettingValue(key, fieldKey, event.target.checked)}
+                                  onchange={event => setSettingValue(key, fieldKey, event.target.checked)}
                               />
                               <label for='ext-setting-{key}-{fieldKey}'>{getSettingValue(key, fieldKey, fieldDefault ?? false) ? 'On' : 'Off'}</label>
                             </div>
@@ -317,20 +315,20 @@
                             <select
                                 id='ext-setting-{key}-{fieldKey}'
                                 class='form-control bg-dark text-truncate w-auto wm-300 align-self-start'
-                                on:change={event => setSettingValue(key, fieldKey, event.target.value)}>
+                                onchange={event => setSettingValue(key, fieldKey, event.target.value)}>
                               {#each field.options as option, optionIndex (optionIndex)}
                                 <option value={option.value.slice(0, 100)} selected={getSettingValue(key, fieldKey, fieldDefault) === option.value.slice(0, 100)}>{option.label.slice(0, 50)}</option>
                               {/each}
                             </select>
                           {:else if field.type === 'multiselect'}
-                            {@const currentValues = (getSettingValue(key, fieldKey, fieldDefault ?? []) ?? [])}
+                            {const currentValues = $derived(getSettingValue(key, fieldKey, fieldDefault ?? []) ?? [])}
                             <div class='d-flex flex-column align-self-start'>
                               {#each currentValues as selected, i (i)}
                                 <div class='input-group mb-10'>
                                   <select
                                       id='ext-setting-{key}-{fieldKey}-{i}'
                                       class='form-control bg-dark text-truncate w-auto wm-300 align-self-start'
-                                      on:change={event => {
+                                      onchange={event => {
                                         const current = [...currentValues]
                                         current[i] = event.target.value
                                         setSettingValue(key, fieldKey, current)}}>
@@ -342,7 +340,7 @@
                                     <button
                                         type='button'
                                         class='btn btn-danger btn-square input-group-append px-5 d-flex align-items-center'
-                                        on:click={() => {
+                                        onclick={() => {
                                           const current = [...currentValues]
                                           current.splice(i, 1)
                                           setSettingValue(key, fieldKey, current)
@@ -356,7 +354,7 @@
                                   type='button'
                                   disabled={(field.options ?? []).every(option => currentValues.includes(option.value.slice(0, 100)))}
                                   class='btn btn-primary mb-10 d-flex align-items-center justify-content-center'
-                                  on:click={() => {
+                                  onclick={() => {
                                     const first = (field.options ?? []).find(option => !currentValues.includes(option.value.slice(0, 100)))
                                     if (first) setSettingValue(key, fieldKey, [...currentValues, first.value.slice(0, 100)])
                                   }}>
@@ -416,7 +414,7 @@
     {/if}
   </div>
   {#if availableSources && Object.keys(availableSources)?.length}
-    {@const addedSources = Object.keys(availableSources)}
+    {const addedSources = $derived(Object.keys(availableSources))}
     <div class='wm-1200'>
       {#each addedSources as sourceUrl, i (i)}
         <div class='d-flex align-items-center bg-dark-light border rounded-2 p-10 mb-10'>
@@ -441,12 +439,12 @@
     </div>
   {/if}
   {#if availableSources && Object.keys(availableSources)?.length}
-    {@const missingSources = Object.values(availableSources).flat().filter(entry => !Object.values(availableExtensions).some(existing => [entry.main].flat().map(m => normalizeUrl(m)).includes(normalizeUrl([existing.update].flat()[0])))).map(entry => [entry.main].flat()[0])}
+    {const missingSources = $derived(Object.values(availableSources).flat().filter(entry => !Object.values(availableExtensions).some(existing => [entry.main].flat().map(m => normalizeUrl(m)).includes(normalizeUrl([existing.update].flat()[0])))).map(entry => [entry.main].flat()[0]))}
     {#if missingSources.length}
       <div class='wm-1200'>
         <button type='button' class='btn w-full h-full p-5 rounded-2 d-flex align-items-center long-button' class:bg-dark-light={!viewSources} class:bg-primary={viewSources} use:click={() => { viewSources = !viewSources }}>
           <span class='ml-10 text-truncate'>{missingSources.length} Available Source{missingSources.length > 1 ? 's' : ''}</span>
-          <svelte:component this={ viewSources ? ChevronUp : ChevronDown } class='ml-auto mr-10' size='2.2rem' />
+          <SourcesToggleIcon class='ml-auto mr-10' size='2.2rem' />
         </button>
       </div>
       {#if viewSources}

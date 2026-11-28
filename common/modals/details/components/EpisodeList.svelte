@@ -1,19 +1,27 @@
-<script context='module'>
+<script module>
   import { airingSchedule } from '@/modules/anime/airingschedule.js'
   import { malDubs } from '@/modules/anime/animedubs.js'
   import { settings } from '@/modules/settings.js'
   import { SUPPORTS } from '@/modules/support.js'
-  import { createListener, past } from '@/modules/util.js'
+  import { createListener, past, since, monthDay, matchPhrase, capitalize } from '@/modules/util.js'
+  import Debug from 'debug'
+
+  const debug = Debug('ui:episode-list')
 
   const episodeRx = /Episode (\d+) - (.*)/
   const { reactive, init } = createListener(['torrent-button'])
   init(true)
 
+  function readDubFeed(feed) {
+    return Promise.resolve(feed).catch(error => debug('Could not load episode dub information', error))
+  }
+
   async function dubbedEpisode(i, media) {
     if (!settings.value.cardAudio) return
     const episode = i + 1
-    const entry = (await airingSchedule.dubAiringLists.value)?.find(entry => entry.media?.media?.id === media.id)
-    const episodeEntry = (await airingSchedule.dubAiredLists.value)?.find(entry => entry?.id === media.id && entry?.episode?.aired === episode)
+    const entry = (await readDubFeed(airingSchedule.dubAiringLists.value))?.find(entry => entry.media?.media?.id === media.id)
+    const aired = await readDubFeed(airingSchedule.dubAiredLists.value)
+    const episodeEntry = aired?.find(entry => entry?.id === media.id && entry?.episode?.aired === episode)
     if (entry && !episodeEntry) {
       const airingEntry = entry?.media?.media?.airingSchedule?.nodes.find((entry) => entry.episode === episode)
       const airingSchedule = airingEntry || entry?.media?.media?.airingSchedule?.nodes[episode - 1] || entry?.media?.media?.airingSchedule?.nodes[0]
@@ -30,7 +38,7 @@
       }
     } else if (episodeEntry) {
       return { airdate: episodeEntry.episode.airedAt, text: `${since(new Date(episodeEntry.episode.airedAt))}`, delayed: false }
-    } else if ((await malDubs.dubLists.value)?.incomplete?.includes(media.idMal) && (await airingSchedule.dubAiredLists.value).find(entry => entry?.id === media.id && entry?.episode?.aired === 1)) {
+    } else if ((await readDubFeed(malDubs.dubLists.value))?.incomplete?.includes(media.idMal) && aired?.find(entry => entry?.id === media.id && entry?.episode?.aired === 1)) {
       return { text: `Not Planned`, delayed: true, notPlanned: true }
     } else if (!entry && !episodeEntry && (media.seasonYear >= new Date().getFullYear()) && await malDubs.isDubMedia(media)) {
       return { text: `In Production`, delayed: false }
@@ -39,11 +47,10 @@
 </script>
 
 <script>
+  import { untrack, onDestroy, tick } from 'svelte'
   import { durationMap } from '@/modules/anime/anime.js'
-  import { loadedTorrent, completedTorrents, seedingTorrents, stagingTorrents, findTorrents } from '@/modules/torrent.js'
-  import { since, monthDay, matchPhrase, capitalize } from '@/modules/util.js'
+  import { findTorrents } from '@/modules/torrent.js'
   import { click } from '@/modules/lib/click.js'
-  import { onDestroy, tick } from 'svelte'
   import { episodeByAirDate } from '@/modules/extensions/handler.js'
   import { liveAnimeProgress } from '@/modules/anime/animeprogress.js'
   import { episodesList, getAniMappings, getMappedEpisodeCount, hasZeroEpisode } from '@/modules/episodes.js'
@@ -52,45 +59,65 @@
   import AudioLabel from '@/components/AudioLabel.svelte'
   import SmartImage from '@/components/visual/SmartImage.svelte'
 
-  export let media
+  /** @type {{
+   *   media: any,
+   *   episodeOrder?: boolean,
+   *   watched?: boolean,
+   *   hasSpoiler?: boolean,
+   *   episodeCount: any,
+   *   userProgress?: number,
+   *   play: any,
+   *   episodeLoad?: any,
+   *   mobileList?: boolean,
+   *   episodeList?: any
+   * } & { [key: string]: any }} */
+  let {
+    media,
+    episodeOrder = true,
+    watched = false,
+    hasSpoiler = false,
+    episodeCount,
+    userProgress = 0,
+    play,
+    episodeLoad = $bindable(null),
+    mobileList = false,
+    episodeList = $bindable([]),
+    ...rest
+  } = $props()
 
-  export let episodeOrder = true
-
-  export let watched = false
-
-  export let hasSpoiler = false
-
-  export let episodeCount
-
-  export let userProgress = 0
-
-  export let play
-
-  export let episodeLoad = null
-
-  export let mobileList = false
-
-  export let episodeList = []
-
-  let mobileWaiting = null
-
-  $: id = media.id
-  $: idMal = media.idMal
-  $: duration = media.duration
-  $: animeProgress = liveAnimeProgress(id)
-
-  let loadScroll = false
+  let loadScroll = $state(false)
   const maxEpisodes = 15
-  let currentEpisodes = []
+  let currentEpisodes = $state([])
 
+  // Optional metadata loads as each episode row needs it.
   function lazyPromise(loader) {
+    let value = $state.raw(null)
     let promise
+    function load() {
+      if (!promise) {
+        promise = Promise.resolve().then(loader).then(result => {
+          value = result
+          return result
+        }, error => {
+          debug('Could not load episode metadata', error)
+          return null
+        })
+      }
+      return promise
+    }
     return {
+      get value() {
+        load()
+        return value
+      },
       then(onFulfilled, onRejected) {
-        if (!promise) promise = loader()
-        return promise.then(onFulfilled, onRejected)
+        return load().then(onFulfilled, onRejected)
       }
     }
+  }
+
+  function episodeValue(field) {
+    return typeof field?.then === 'function' ? field.value : field
   }
   function handleScroll(event) {
     const container = event.target
@@ -231,65 +258,60 @@
     if (zeroEpisode && result.length === alEpisodes.length) result = result.slice(0, -1)
     const bannerImage = media?.bannerImage || media?.coverImage?.extraLarge || mappings?.images?.find(image => image.coverType === 'Fanart')?.url || mappings?.images?.find(image => image.coverType === 'Poster')?.url || mappings?.images?.find(image => image.coverType === 'Banner')?.url || mappings?.images?.find(image => image.coverType === 'Clearlogo')?.url
     if (bannerImage && result?.some(episode => episode?.image)) result = result.map(episode => episode?.image ? episode : { ...episode, image: bannerImage })
-    // eslint-disable-next-line svelte/infinite-reactive-loop
+
     currentEpisodes = result?.slice(0, maxEpisodes)
-    // eslint-disable-next-line svelte/infinite-reactive-loop
+
     episodeList = result
     return result?.length > 0 ? result : null
   }
 
-  $: if (media) {
-    episodeList = []
-    episodeOrder = true
-    currentEpisodes = []
-    mobileWaiting = null
-    loadScroll = false
-    // eslint-disable-next-line svelte/infinite-reactive-loop
-    if (!mobileList) episodeLoad = load()
-  }
-
-  $: {
-    if (episodeList?.length) {
-      if (episodeOrder) currentEpisodes = episodeList.slice(0, maxEpisodes)
-      else currentEpisodes = [...episodeList].reverse().slice(0, maxEpisodes)
-      tick().then(renderVisible)
+  let container = $state()
+  async function renderVisible(list, ascending) {
+    const ordered = ascending ? list : [...list].reverse()
+    while (currentEpisodes.length < ordered.length) {
+      if (episodeList !== list || episodeOrder !== ascending || !container?.getClientRects().length || container.scrollHeight > container.clientHeight) return
+      const visible = currentEpisodes.length
+      currentEpisodes = ordered.slice(0, visible + maxEpisodes)
+      await tick()
     }
-  }
-
-  let container
-  $: if (id && container) container.scrollTo({top: 0, behavior: 'smooth'})
-  function renderVisible() {
-    if (!container || container.scrollHeight === 0 || container.clientHeight === 0) return
-    if (currentEpisodes.length !== episodeList.length && !(container.scrollHeight > container.clientHeight)) {
-      const nextBatch = (episodeOrder ? episodeList : [...episodeList]?.reverse())?.slice(currentEpisodes.length, currentEpisodes.length + maxEpisodes)
-      currentEpisodes = [...new Set([...currentEpisodes, ...nextBatch])]
-    }
-  }
-
-  function mobileWait(condition, interval = 1000) {
-    if (mobileWaiting) return mobileList ? mobileWaiting : null
-    mobileWaiting = new Promise(resolve => setTimeout(resolve, 1000))
-    mobileWaiting = new Promise((resolve) => {
-      const check = () => {
-        if (mobileWaiting) {
-          if (condition()) resolve()
-          else setTimeout(check, interval)
-        }
-      }
-      check()
-    })
-    return mobileWaiting
   }
 
   onDestroy(() => {
-    mobileWaiting = null
-    episodeList = []
-    episodeLoad = null
+    requestId++
+    if (!mobileList) {
+      episodeList = []
+      episodeLoad = null
+    }
+  })
+  const id = $derived(media.id)
+  const idMal = $derived(media.idMal)
+  const duration = $derived(media.duration)
+  const animeProgress = $derived(liveAnimeProgress(id))
+  $effect(() => {
+    if (media) {
+      currentEpisodes = []
+      loadScroll = false
+      if (!mobileList) {
+        episodeList = []
+        episodeLoad = untrack(load)
+      }
+    }
+  })
+  $effect(() => {
+    const list = episodeList
+    const ascending = episodeOrder
+    if (list?.length) {
+      currentEpisodes = (ascending ? list : [...list].reverse()).slice(0, maxEpisodes)
+      tick().then(() => renderVisible(list, ascending))
+    }
+  })
+  $effect(() => {
+    if (id && container) container.scrollTo({top: 0, behavior: 'smooth'})
   })
 </script>
 
-<div bind:this={container} class='episode-list overflow-y-auto overflow-x-hidden {$$restProps.class}' on:scroll={handleScroll}>
-  {#await (episodeLoad || mobileWait(() => episodeList?.length > 0 || !episodeList)?.then(() => episodeList))}
+<div bind:this={container} class='episode-list overflow-y-auto overflow-x-hidden {rest.class}' onscroll={handleScroll}>
+  {#await episodeLoad}
     {#each Array.from({ length: media?.status !== 'NOT_YET_RELEASED' ? Math.max(Math.min(episodeCount || 0, maxEpisodes), 1) : 1 }) as _, episodeIndex (episodeIndex)}
       <div class='w-full px-20 my-20 content-visibility-auto scale h-150' class:h-165={SUPPORTS.isAndroid}>
         <EpisodeListSk />
@@ -297,31 +319,32 @@
     {/each}
   {:then _}
     {#if episodeList}
-      {#each currentEpisodes as { zeroEpisode, episode, image, summary, rating, title, length, airdate, filler, dubAiring}, index (index)}
-        {#await Promise.all([title, filler, dubAiring, currentEpisodes[episodeOrder ? index - 1 : index + 1]?.dubAiring])}
-          {#each Array.from({length: Math.min(episodeCount || 0, maxEpisodes)}) as _, index (index)}
-            <div class='w-full px-20 content-visibility-auto scale h-150' class:h-165={SUPPORTS.isAndroid} class:my-20={!mobileList || index !== 0}>
-              <EpisodeListSk/>
-            </div>
-          {/each}
-        {:then [title, filler, dubAiring, nextDubAiring]}
-          {#if media?.status === 'FINISHED' || (episodeOrder ? (index === 0 || ((currentEpisodes[index - 1]?.airdate && (new Date(currentEpisodes[index - 1].airdate).getTime() <= new Date().getTime())) || (media?.status !== 'NOT_YET_RELEASED' && airdate && currentEpisodes[index - 1]?.airdate && (currentEpisodes[index - 1]?.airdate === airdate)) || (nextDubAiring?.airdate && new Date(nextDubAiring.airdate).getTime() === new Date(dubAiring.airdate).getTime()))) : (index === currentEpisodes.length - 1 || (currentEpisodes[index + 1]?.airdate && (new Date(currentEpisodes[index + 1]?.airdate).getTime() <= new Date().getTime())) || (currentEpisodes[index + 1]?.airdate && currentEpisodes[index + 1]?.airdate === airdate) || (nextDubAiring?.airdate && new Date(nextDubAiring.airdate).getTime() === new Date(dubAiring.airdate).getTime())))}
-            {@const unreleased = media?.status !== 'FINISHED' && ((airdate && new Date(airdate).getTime() > new Date()) || (!airdate && (episode > 1 || media?.status === 'NOT_YET_RELEASED')))}
-            {@const completed = !watched && userProgress >= (episode + (zeroEpisode ? 1 : 0))}
-            {@const isSpoiler = hasSpoiler && !completed}
-            {@const target = userProgress + 1 === (episode + (zeroEpisode ? 1 : 0))}
-            {@const hasFiller = filler?.filler || filler?.recap}
-            {@const progress = !watched && ($animeProgress?.[episode] ?? 0)}
-            {@const resolvedTitle = (isSpoiler && ['strict', 'hermit'].includes($settings.spoilers)) || episodeList.filter((ep) => ep.episode < episode).some((ep) => matchPhrase(ep.title, title, 0.1, true)) ? null : title}
-            {@const largeCard = image}
-            {@const resolvedHash = ($completedTorrents || $seedingTorrents || $stagingTorrents || $loadedTorrent) && findTorrents(media?.id, episode)[0]?.infoHash}
+      {#each currentEpisodes as { zeroEpisode, episode, image, summary, rating, title: pendingTitle, length, airdate, filler: pendingFiller, dubAiring: pendingDubAiring } (episode)}
+        {const previous = $derived(episodeList[episode - (zeroEpisode ? 1 : 2)])}
+        {const dubAiring = $derived(episodeValue(pendingDubAiring))}
+        {const previousDub = $derived(episodeValue(previous?.dubAiring))}
+        {#if media?.status === 'FINISHED' || episode === (zeroEpisode ? 0 : 1) || (previous?.airdate && (new Date(previous.airdate).getTime() <= Date.now() || (media?.status !== 'NOT_YET_RELEASED' && previous.airdate === airdate))) || (previousDub?.airdate && new Date(previousDub.airdate).getTime() === new Date(dubAiring?.airdate).getTime())}
+            {const title = $derived(episodeValue(pendingTitle))}
+            {const filler = $derived(episodeValue(pendingFiller))}
+            {const unreleased = $derived(media?.status !== 'FINISHED' && ((airdate && new Date(airdate).getTime() > new Date()) || (!airdate && (episode > 1 || media?.status === 'NOT_YET_RELEASED'))))}
+            {const completed = $derived(!watched && userProgress >= (episode + (zeroEpisode ? 1 : 0)))}
+            {const isSpoiler = $derived(hasSpoiler && !completed)}
+            {const target = $derived(userProgress + 1 === (episode + (zeroEpisode ? 1 : 0)))}
+            {const hasFiller = $derived(filler?.filler || filler?.recap)}
+            {const progress = $derived(!watched && ($animeProgress?.[episode] ?? 0))}
+            {const resolvedTitle = $derived((isSpoiler && ['strict', 'hermit'].includes($settings.spoilers)) || episodeList.filter((ep) => ep.episode < episode).some((ep) => matchPhrase(ep.title, title, 0.1, true)) ? null : title)}
+            {const largeCard = $derived(image)}
+            {const resolvedHash = $derived(findTorrents(media?.id, episode)[0]?.infoHash)}
             <div class='w-full content-visibility-auto scale my-20' class:load-in={!loadScroll} class:opacity-half={completed} class:scale-target={target} class:px-20={!target} class:px-10={target} class:h-150={!SUPPORTS.isAndroid && largeCard} class:h-165={SUPPORTS.isAndroid && largeCard}>
-              <div role='button' tabindex='0' class='episode-card rounded-2 w-full h-full overflow-hidden d-flex flex-xsm-column flex-row position-relative {unreleased ? `unreleased not-allowed` : `pointer`}' class:not-reactive={!$reactive} class:smallCard={!largeCard} class:android={SUPPORTS.isAndroid}  class:border={target || hasFiller} class:bg-black={completed} class:border-secondary={hasFiller} class:bg-dark-light={!completed} use:click={() => play(media, episode)} on:contextmenu|preventDefault={() => play(media, episode, true)}>
-                <div class='unreleased-overlay position-absolute top-0 left-0 right-0 h-full pointer-events-none rounded-2' class:d-none={!unreleased}/>
+              <div role='button' tabindex='0' class='episode-card rounded-2 w-full h-full overflow-hidden d-flex flex-xsm-column flex-row position-relative {unreleased ? `unreleased not-allowed` : `pointer`}' class:not-reactive={!$reactive} class:smallCard={!largeCard} class:android={SUPPORTS.isAndroid}  class:border={target || hasFiller} class:bg-black={completed} class:border-secondary={hasFiller} class:bg-dark-light={!completed} use:click={() => play(media, episode)} oncontextmenu={event => {
+                event.preventDefault()
+                play(media, episode, true)
+              }}>
+                <div class='unreleased-overlay position-absolute top-0 left-0 right-0 h-full pointer-events-none rounded-2' class:d-none={!unreleased}></div>
                 {#if image}
                   <div class='d-flex'>
                     <div class='overflow-hidden w-full'>
-                      <SmartImage class='img-cover {!SUPPORTS.isAndroid ? `h-150` : `h-165`} w-full w-sm-265 {isSpoiler && [`minimal`, `moderate`, `strict`, `hermit`].includes($settings.spoilers) ? `img-spoiler` : ``}' color='var(--dark-color-very-light)' images={[image, './no_image_episode.jpg']}/>
+                      <SmartImage class='img-cover {!SUPPORTS.isAndroid ? `h-150` : `h-165`} w-full w-sm-265 {isSpoiler && [`minimal`, `moderate`, `strict`, `hermit`].includes($settings.spoilers) ? `img-spoiler` : ``}' color='var(--dark-color-very-light)' images={[image, 'no_image_episode.jpg']}/>
                     </div>
                     {#if resolvedHash}
                       <div class='position-relative torrent-button-container'>
@@ -350,7 +373,7 @@
                 <div class='h-full w-full px-20 pt-15 d-flex flex-column'>
                   <div class='w-full d-flex flex-row mb-15'>
                     <div class='text-white font-weight-bold font-size-16 overflow-hidden title'>
-                      {#if resolvedTitle && !new RegExp(`(?<![\\d.])${episode}(?![\\d.])`).test(resolvedTitle) && media?.episodes !== 1}{episode}. {/if}{resolvedTitle || 'Episode ' + episode}
+                      {#if resolvedTitle && !new RegExp(`(?<![\\d.])${episode}(?![\\d.])`).test(resolvedTitle) && media?.episodes !== 1}{`${episode}. `}{/if}{resolvedTitle || 'Episode ' + episode}
                     </div>
                     {#if length}
                       <div class='ml-auto pl-5' class:text-spoiler={isSpoiler && ['hermit'].includes($settings.spoilers)}>
@@ -360,11 +383,11 @@
                   </div>
                   {#if completed}
                     <div class='progress mb-10'>
-                      <div class='progress-bar w-full'/>
+                      <div class='progress-bar w-full'></div>
                     </div>
                   {:else if progress}
                     <div class='progress mb-15'>
-                      <div class='progress-bar' style='width: {progress}%'/>
+                      <div class='progress-bar' style='width: {progress}%'></div>
                     </div>
                   {/if}
                   <div class='font-size-12 overflow-hidden {(!completed && !progress) || !dubAiring ? `line-3 line-sm-4` : `line-2 line-sm-3`}' class:text-spoiler={!unreleased && isSpoiler && ['moderate', 'strict', 'hermit'].includes($settings.spoilers)} class:mb-10={!largeCard} class:summary={unreleased} class:font-weight-bold={unreleased}>
@@ -417,8 +440,7 @@
                 </div>
               </div>
             </div>
-          {/if}
-        {/await}
+        {/if}
       {/each}
     {/if}
   {/await}

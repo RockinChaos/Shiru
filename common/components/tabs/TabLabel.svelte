@@ -4,10 +4,20 @@
   import { click } from '@/modules/lib/click.js'
 
   const tab = {}
-  export let name = ''
-  export let action = null
-  export let sidebar = false
-  export let substitute = false
+  /** @type {{
+   *   name?: string,
+   *   action?: any,
+   *   sidebar?: boolean,
+   *   substitute?: boolean,
+   *   children?: import('svelte').Snippet<[{ active: boolean }]>
+   * }} */
+  const {
+    name = '',
+    action = null,
+    sidebar = false,
+    substitute = false,
+    children
+  } = $props()
   const { registerTab, selectTab, selectedTab } = getContext(TABS)
 
   registerTab(tab)
@@ -15,7 +25,7 @@
 
 <div class='tab-label pointer mx-auto pl-lg-20 w-lg-full {sidebar ? `d-none d-lg-block` : ``} {substitute ? `d-sm-h-block d-sm-none` : ``}' title={name} use:click={() => (action ?? (() => selectTab(tab)))()}>
   <span class='d-flex align-items-center rounded'>
-    <slot active={$selectedTab === tab}/>
+    {@render children?.({ active: $selectedTab === tab })}
   </span>
 </div>
 

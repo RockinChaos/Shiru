@@ -1,18 +1,34 @@
 <script>
+    import { on } from 'svelte/events'
     import { writable } from 'simple-store-svelte'
     import { click } from '@/modules/lib/click.js'
     import { createListener } from '@/modules/util.js'
 
-    export let id
-    export let form = null
-    export let value
-    export let altValue = null
-    export let constrainAlt = true
-    export let headers = null
-    export let options
-    export let arrayValue = true
-    export let displaySize = 20
-    export let disabled = false
+    /** @type {{
+     *   id: any,
+     *   form?: any,
+     *   value: any,
+     *   altValue?: any,
+     *   constrainAlt?: boolean,
+     *   headers?: any,
+     *   options: any,
+     *   arrayValue?: boolean,
+     *   displaySize?: number,
+     *   disabled?: boolean
+     * } & { [key: string]: any }} */
+    let {
+        id,
+        form = null,
+        value = $bindable(),
+        altValue = $bindable(),
+        constrainAlt = true,
+        headers = null,
+        options,
+        arrayValue = true,
+        displaySize = 20,
+        disabled = false,
+        ...rest
+    } = $props()
 
     function getOptions() {
         if (Array.isArray(options) && options.every(item => typeof item === 'string' || typeof item === 'number')) return options
@@ -45,7 +61,7 @@
         return arrayValue ? value1?.includes(value2) : String(value1)?.includes(String(value2))
     }
 
-    let searchTextInput = ''
+    let searchTextInput = $state('')
     function filterTags(event, trigger) {
         const textValue = event.target.value
         const isAlt = textValue.startsWith('!')
@@ -98,14 +114,19 @@
         }
     }
 
-    const headerEntries = Object.entries(headers || {})
-    const headerSections = []
-    for (let i = 0; i < headerEntries.length; i++) {
-        const [startValue, headerLabel] = headerEntries[i]
-        const startIndex = getOptions().indexOf(startValue)
-        const endIndex = i + 1 < headerEntries.length ? getOptions().indexOf(headerEntries[i + 1][0]) : getOptions().length
-        if (startIndex !== -1) headerSections.push({header: headerLabel, start: startIndex, end: endIndex})
-    }
+    const headerSections = $derived.by(() => {
+        const headerEntries = Object.entries(headers || {})
+        if (!headerEntries.length) return []
+        const optionValues = getOptions()
+        const sections = []
+        for (let i = 0; i < headerEntries.length; i++) {
+            const [startValue, headerLabel] = headerEntries[i]
+            const startIndex = optionValues.indexOf(startValue)
+            const endIndex = i + 1 < headerEntries.length ? optionValues.indexOf(headerEntries[i + 1][0]) : optionValues.length
+            if (startIndex !== -1) sections.push({header: headerLabel, start: startIndex, end: endIndex})
+        }
+        return sections
+    })
 
     function toggleDropdown() {
         dropdown.update(state => {
@@ -134,7 +155,7 @@
     <input
         id='search-{id}'
         type='search'
-        class='form-control text-capitalize custom-menu-{id} no-bubbles text-truncate {$$restProps.class}'
+        class='form-control text-capitalize custom-menu-{id} no-bubbles text-truncate {rest.class}'
         class:fix-border={!form}
         class:bg-dark={!form}
         class:bg-dark-light={form}
@@ -143,15 +164,15 @@
         autocomplete='off'
         spellcheck='false'
         bind:value={searchTextInput}
-        on:keydown={(event) => filterTags(event, 'keydown')}
-        on:input={(event) => filterTags(event, 'input')}
+        {@attach node => on(node, 'keydown', event => filterTags(event, 'keydown'))}
+        oninput={(event) => filterTags(event, 'input')}
         use:click={() => toggleDropdown()}
         data-option='search'
         placeholder={(Array.isArray(value) && value.length ? value.map((v) => getOptionDisplay(v) || v) : []).concat(Array.isArray(altValue) && altValue?.length ? altValue?.map((v) => '!' + (getOptionDisplay(v) || v)) : []).join(', ') || !arrayValue && ([value, (altValue ? '!' + altValue : '')].filter(Boolean).join(', ')) || 'Any'}
         list='sections-{id}'
     />
     {#if $dropdown}
-        {@const searchInput = searchTextInput ? searchTextInput.toLowerCase() : null}
+        {const searchInput = $derived(searchTextInput ? searchTextInput.toLowerCase() : null)}
         <div class='custom-dropdown-menu position-absolute mh-300 overflow-y-auto w-full bg-dark custom-menu-{id}'>
             {#each getDisplayedSections(searchInput, value, altValue) as { header, start, options } (start)}
                 {#if options.length > 0}
@@ -167,7 +188,7 @@
                                  }
                                  setTimeout(() => form?.dispatchEvent(new Event('input', { bubbles: true })))
                              }}
-                             on:contextmenu={(event) => {
+                             oncontextmenu={(event) => {
                                  event.preventDefault()
                                  if (altValue) {
                                      if (includes(altValue, option)) altValue = arrayValue ? altValue.filter(item => item !== option) : null

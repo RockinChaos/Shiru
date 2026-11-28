@@ -1,4 +1,4 @@
-<script context='module'>
+<script module>
   import { settings, debugStore, appVersion } from '@/modules/settings.js'
   import { SUPPORTS } from '@/modules/support.js'
   import { capitalize, debounce, platformMap } from '@/modules/util.js'
@@ -42,9 +42,10 @@
   import { status } from '@/modules/networking.js'
   import { modal } from '@/modules/navigation.js'
   import semver from 'semver'
-  import { AppWindow, Puzzle, User, Heart, Logs, Play, Rss, LayoutDashboard } from 'lucide-svelte'
+  import { AppWindow, Puzzle, User, Heart, Logs, Play, Rss, LayoutDashboard } from '@/modules/lib/icons.js'
 
-  export let statusTransition = false
+  /** @type {{ statusTransition?: boolean }} */
+  const { statusTransition = false } = $props()
 
   const groups = {
     player: {
@@ -85,7 +86,7 @@
     }
   }
 
-  $: debounceRPC($settings.enableRPC)
+  $effect(() => debounceRPC($settings.enableRPC))
 </script>
 <!-- TODO: Remove usage of tabs in favor of native routing, add top navigation bar with search box for easily finding settings. -->
 
@@ -96,10 +97,12 @@
         <div class='px-20 py-5 font-size-24 font-weight-semi-bold position-absolute d-none d-lg-block'>Settings</div>
         <div class='mt-lg-20 py-lg-20 py-10 d-flex flex-lg-column flex-row justify-content-center justify-content-lg-start align-items-center align-items-lg-start'>
           {#each Object.values(groups) as group (group.name)}
-            <TabLabel name={group.name} action={group.action} sidebar={group.sidebar} substitute={group.substitute} let:active>
-              {@const isActive = ((!$modal || !modal.length) && active) || (group.name === 'Profiles' && modal.focused === modal.PROFILE)}
-              <svelte:component this={group.icon} size='3.6rem' stroke-width='2.5' class='flex-shrink-0 p-5 m-5 rounded' color={isActive ? 'currentColor' : 'var(--gray-color-very-dim)'} fill={group.icon === Play ? (isActive ? 'currentColor' : 'var(--gray-color-very-dim)') : 'transparent'} />
-              <div class='font-size-16 line-height-normal d-none d-sm-block mr-10' style='color: {isActive ? `currentColor` : `var(--gray-color-very-dim)`}'>{group.name}</div>
+            <TabLabel name={group.name} action={group.action} sidebar={group.sidebar} substitute={group.substitute} >
+              {#snippet children({ active })}
+                {const isActive = $derived(((!$modal || !modal.length) && active) || (group.name === 'Profiles' && modal.focused === modal.PROFILE))}
+                <group.icon size='3.6rem' stroke-width='2.5' class='flex-shrink-0 p-5 m-5 rounded' color={isActive ? 'currentColor' : 'var(--gray-color-very-dim)'} fill={group.icon === Play ? (isActive ? 'currentColor' : 'var(--gray-color-very-dim)') : 'transparent'} />
+                <div class='font-size-16 line-height-normal d-none d-sm-block mr-10' style='color: {isActive ? `currentColor` : `var(--gray-color-very-dim)`}'>{group.name}</div>
+              {/snippet}
             </TabLabel>
           {/each}
         </div>

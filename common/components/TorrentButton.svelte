@@ -1,5 +1,5 @@
-<script context='module'>
-    import { Download, CloudUpload, CloudDownload, FolderX, FolderCheck, TvMinimalPlay, Loader2 } from 'lucide-svelte'
+<script module>
+    import { Download, CloudUpload, CloudDownload, FolderX, FolderCheck, TvMinimalPlay, Loader2 } from '@/modules/lib/icons.js'
     import { settings } from '@/modules/settings.js'
     import { add, stage, loadedTorrent, stagingTorrents, seedingTorrents, completedTorrents, findTorrents } from '@/modules/torrent.js'
     import { handleAnime } from '@/modules/anime/anime.js'
@@ -73,12 +73,14 @@
         const hashKey = (activeHash || torrentID).toLowerCase()
         if (pendingToasts.value.has(hashKey)) return
         const toastId = toast.loading('Queuing Torrent', { description: 'Requesting torrent for background download, this may take a moment...', duration: Infinity })
+        // eslint-disable-next-line svelte/prefer-svelte-reactivity
         pendingToasts.set(new Map(pendingToasts.value).set(hashKey, toastId))
         try {
             const torrent = await stage(torrentID, search, activeHash)
             if (torrent) {
                 const resolvedHash = torrent.infoHash?.toLowerCase() || activeHash?.toLowerCase()
                 if (resolvedHash && resolvedHash !== hashKey && pendingToasts.value.has(hashKey)) {
+                    // eslint-disable-next-line svelte/prefer-svelte-reactivity
                     const next = new Map(pendingToasts.value)
                     next.delete(hashKey)
                     next.set(resolvedHash, toastId)
@@ -94,6 +96,7 @@
         } catch (error) {
             toast.update(toastId, { type: 'error', title: 'Failed to Queue Torrent', description: error?.message || String(error), duration: 6_000 })
         }
+        // eslint-disable-next-line svelte/prefer-svelte-reactivity
         const next = new Map(pendingToasts.value)
         next.delete(hashKey)
         pendingToasts.set(next)
@@ -108,6 +111,7 @@
         const toastId = pendingToasts.value.get(hashKey)
         if (!toastId) return
         toast.update(toastId, { type: 'success', title: 'Queued Torrent', description: 'Torrent has been queued for background download. Check the management page for progress...', duration: 6_000 })
+        // eslint-disable-next-line svelte/prefer-svelte-reactivity
         const next = new Map(pendingToasts.value)
         next.delete(hashKey)
         pendingToasts.set(next)
@@ -131,22 +135,33 @@
     completedTorrents.subscribe(checkPending)
 </script>
 <script>
-    export let hash
-    export let search
-    export let torrentID = null
-    export let size = '1.7rem'
-    export let strokeWidth = '3'
-    $: disabled = ($seedingTorrents?.length + $stagingTorrents?.length + 1) >= settings.value.seedingLimit && !settings.value.torrentPersist
-    $: activeHash = $loadedTorrent && $stagingTorrents && $seedingTorrents && $completedTorrents && (Array.isArray(hash) ? getActiveHash(hash) : hash)
-    $: downloaded = ($completedTorrents.some(torrent => equalsIgnoreCase(torrent.infoHash, activeHash)) && !$completedTorrents.find(torrent => equalsIgnoreCase(torrent.infoHash, activeHash))?.incomplete) || $seedingTorrents.some(torrent => equalsIgnoreCase(torrent.infoHash, activeHash)) || $stagingTorrents.some(torrent => equalsIgnoreCase(torrent.infoHash, activeHash)) || equalsIgnoreCase($loadedTorrent.infoHash, activeHash)
-    $: activeTorrent = equalsIgnoreCase($loadedTorrent.infoHash, activeHash) ? $loadedTorrent : $stagingTorrents.find(torrent => equalsIgnoreCase(torrent.infoHash, activeHash))
-    $: pending = $pendingToasts.has((activeHash || torrentID)?.toLowerCase()) || !!(activeTorrent?.resolving || activeTorrent?.verifying)
+    /** @type {{
+     *   hash: any,
+     *   search: any,
+     *   torrentID?: any,
+     *   size?: string,
+     *   strokeWidth?: string
+     * } & { [key: string]: any }} */
+    const {
+        hash,
+        search,
+        torrentID = null,
+        size = '1.7rem',
+        strokeWidth = '3',
+        ...rest
+    } = $props()
+    const disabled = $derived(($seedingTorrents?.length + $stagingTorrents?.length + 1) >= settings.value.seedingLimit && !settings.value.torrentPersist)
+    const activeHash = $derived($loadedTorrent && $stagingTorrents && $seedingTorrents && $completedTorrents && (Array.isArray(hash) ? getActiveHash(hash) : hash))
+    const downloaded = $derived(($completedTorrents.some(torrent => equalsIgnoreCase(torrent.infoHash, activeHash)) && !$completedTorrents.find(torrent => equalsIgnoreCase(torrent.infoHash, activeHash))?.incomplete) || $seedingTorrents.some(torrent => equalsIgnoreCase(torrent.infoHash, activeHash)) || $stagingTorrents.some(torrent => equalsIgnoreCase(torrent.infoHash, activeHash)) || equalsIgnoreCase($loadedTorrent.infoHash, activeHash))
+    const activeTorrent = $derived(equalsIgnoreCase($loadedTorrent.infoHash, activeHash) ? $loadedTorrent : $stagingTorrents.find(torrent => equalsIgnoreCase(torrent.infoHash, activeHash)))
+    const TorrentStatusIcon = $derived($completedTorrents.some(torrent => equalsIgnoreCase(torrent.infoHash, activeHash)) ? ($completedTorrents.find(torrent => equalsIgnoreCase(torrent.infoHash, activeHash))?.incomplete ? FolderX : FolderCheck) : $seedingTorrents.some(torrent => equalsIgnoreCase(torrent.infoHash, activeHash)) ? CloudUpload : $stagingTorrents.some(torrent => equalsIgnoreCase(torrent.infoHash, activeHash)) ? CloudDownload : equalsIgnoreCase($loadedTorrent.infoHash, activeHash) ? TvMinimalPlay : Download)
+    const pending = $derived($pendingToasts.has((activeHash || torrentID)?.toLowerCase()) || !!(activeTorrent?.resolving || activeTorrent?.verifying))
 </script>
-<button type='button' class='torrent-button d-flex align-items-center justify-content-center {$$restProps.class}' class:not-allowed={downloaded || disabled || pending} class:not-reactive={downloaded || disabled} class:cursor-wait={pending} disabled={(disabled && !downloaded) || pending} title='' data-toggle='tooltip' data-placement='left' data-title={pending ? (activeTorrent?.resolving ? 'Resolving...' : activeTorrent?.verifying ? 'Verifying...' : 'Adding...') : $completedTorrents.some(torrent => equalsIgnoreCase(torrent.infoHash, activeHash)) ? ($completedTorrents.find(torrent => equalsIgnoreCase(torrent.infoHash, activeHash))?.incomplete ? 'Download Incomplete' : 'Download Completed') : $seedingTorrents.some(torrent => equalsIgnoreCase(torrent.infoHash, activeHash)) ? 'Seeding...' : $stagingTorrents.some(torrent => equalsIgnoreCase(torrent.infoHash, activeHash)) ? 'Downloading...' : equalsIgnoreCase($loadedTorrent.infoHash, activeHash) ? 'Now Playing' : (!disabled ? 'Queue for Download' : 'Enable Persist Files or Increase Seeding Limit')} use:click={() => { if (!disabled && !downloaded && torrentID) queueTorrent(torrentID, search, activeHash) }}>
+<button type='button' class='torrent-button d-flex align-items-center justify-content-center {rest.class}' class:not-allowed={downloaded || disabled || pending} class:not-reactive={downloaded || disabled} class:cursor-wait={pending} disabled={(disabled && !downloaded) || pending} title='' data-toggle='tooltip' data-placement='left' data-title={pending ? (activeTorrent?.resolving ? 'Resolving...' : activeTorrent?.verifying ? 'Verifying...' : 'Adding...') : $completedTorrents.some(torrent => equalsIgnoreCase(torrent.infoHash, activeHash)) ? ($completedTorrents.find(torrent => equalsIgnoreCase(torrent.infoHash, activeHash))?.incomplete ? 'Download Incomplete' : 'Download Completed') : $seedingTorrents.some(torrent => equalsIgnoreCase(torrent.infoHash, activeHash)) ? 'Seeding...' : $stagingTorrents.some(torrent => equalsIgnoreCase(torrent.infoHash, activeHash)) ? 'Downloading...' : equalsIgnoreCase($loadedTorrent.infoHash, activeHash) ? 'Now Playing' : (!disabled ? 'Queue for Download' : 'Enable Persist Files or Increase Seeding Limit')} use:click={() => { if (!disabled && !downloaded && torrentID) queueTorrent(torrentID, search, activeHash) }}>
     {#if pending}
         <Loader2 {size} {strokeWidth} class='torrent-spin' />
     {:else}
-        <svelte:component this={$completedTorrents.some(torrent => equalsIgnoreCase(torrent.infoHash, activeHash)) ? ($completedTorrents.find(torrent => equalsIgnoreCase(torrent.infoHash, activeHash))?.incomplete ? FolderX : FolderCheck) : $seedingTorrents.some(torrent => equalsIgnoreCase(torrent.infoHash, activeHash)) ? CloudUpload : $stagingTorrents.some(torrent => equalsIgnoreCase(torrent.infoHash, activeHash)) ? CloudDownload : equalsIgnoreCase($loadedTorrent.infoHash, activeHash) ? TvMinimalPlay : Download} {size} {strokeWidth} style={downloaded ? (`color: ${$completedTorrents.some(torrent => equalsIgnoreCase(torrent.infoHash, activeHash)) ? 'var(--slateblue-color)' : $seedingTorrents.some(torrent => equalsIgnoreCase(torrent.infoHash, activeHash)) ? 'var(--success-color)' : $stagingTorrents.some(torrent => equalsIgnoreCase(torrent.infoHash, activeHash)) ? 'var(--warning-color)' : 'var(--tertiary-color)'}`) : (($completedTorrents.find(torrent => equalsIgnoreCase(torrent.infoHash, activeHash))?.incomplete ? 'color: var(--error-color-light)' : ''))} />
+        <TorrentStatusIcon {size} {strokeWidth} style={downloaded ? (`color: ${$completedTorrents.some(torrent => equalsIgnoreCase(torrent.infoHash, activeHash)) ? 'var(--slateblue-color)' : $seedingTorrents.some(torrent => equalsIgnoreCase(torrent.infoHash, activeHash)) ? 'var(--success-color)' : $stagingTorrents.some(torrent => equalsIgnoreCase(torrent.infoHash, activeHash)) ? 'var(--warning-color)' : 'var(--tertiary-color)'}`) : (($completedTorrents.find(torrent => equalsIgnoreCase(torrent.infoHash, activeHash))?.incomplete ? 'color: var(--error-color-light)' : ''))} />
     {/if}
 </button>
 

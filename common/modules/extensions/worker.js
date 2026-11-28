@@ -1,8 +1,8 @@
 import { expose, proxy } from 'comlink'
 
-/** @typedef {import('../../../extensions').TorrentQuery} Options */
-/** @typedef {import('../../../extensions').TorrentResult} Result */
-/** @typedef {import('../../../extensions/sources/abstract.js').default} AbstractSource */
+/** @typedef {import('@extensions/index.d.ts').TorrentQuery} Options */
+/** @typedef {import('@extensions/index.d.ts').TorrentResult} Result */
+/** @typedef {import('@extensions/sources/abstract.js').default} AbstractSource */
 
 /**
  * Checks whether a module consists only of re-exports or placeholders.

@@ -3,29 +3,27 @@
   import { debounce, defaults } from '@/modules/util.js'
   import { toast } from '@/modules/lib/toast.js'
   import { COMMON } from '@/modules/bridge.js'
-  import { Eraser } from 'lucide-svelte'
+  import { Eraser } from '@/modules/lib/icons.js'
   import ConfirmButton from '@/components/inputs/ConfirmButton.svelte'
   import ClampedNumber from '@/components/inputs/ClampedNumber.svelte'
   import SettingCard from '@/routes/settings/components/SettingCard.svelte'
   import { loadedTorrent, completedTorrents, seedingTorrents, stagingTorrents } from '@/modules/torrent.js'
   import { SUPPORTS } from '@/modules/support.js'
-  export let settings
-  export let requestFileAccess = () => {}
+  let { settings = $bindable(), requestFileAccess = () => {} } = $props()
 
-  let trackers = settings.trackers.join('\n') || ''
+  let trackers = $state(settings.trackers.join('\n') || '')
   const updateTrackers = debounce((event) => {
     const newTrackers = [...new Set(event.target.value.split('\n').map(line => line.trim()).filter(Boolean))]
     if (JSON.stringify(settings.trackers) !== JSON.stringify(newTrackers)) {
       settings.trackers = newTrackers
     }
   }, 800)
-  function configTrackers() {
-    if (settings.configTrackers) return true
-    else if (Object.entries(settings.extensionsNew).length || [...completedTorrents.value, ...seedingTorrents.value, ...stagingTorrents.value, loadedTorrent.value].some(Boolean)) {
+  $effect(() => {
+    if (settings.configTrackers) return
+    if (Object.keys(settings.extensionsNew).length || $loadedTorrent || $completedTorrents.length || $seedingTorrents.length || $stagingTorrents.length) {
       settings.configTrackers = true
-      return true
     }
-  }
+  })
   function setTorrentPath() {
     COMMON.pickFolder('Select torrent download location').then(({ path, cancelled = false }) => {
       if (cancelled) {
@@ -131,13 +129,13 @@
     <label for='disable-torrent-autoload'>{settings.disableStartupTorrent ? 'On' : 'Off'}</label>
   </div>
 </SettingCard>
-{#if configTrackers()}
+{#if settings.configTrackers}
   <SettingCard title='Custom Trackers' description={'Configure tracker servers used for peer discovery and coordination of peer-to-peer connections for faster downloads. Enter one tracker URL per line (udp://, http://, https://, ws:// or wss://).' + '\n\n' + 'Changes immediately apply to new torrents but a restart will be required for changes to take effect for existing torrents.'}>
     <div class='d-flex flex-column'>
         <span class='text-muted font-weight-semi-bold align-self-center'>
           {settings.trackers.length} Tracker{settings.trackers.length === 1 ? '' : 's'}
         </span>
-      <textarea class='form-control w-md-500 w-full bg-dark hm-20' placeholder={defaults.trackers.join('\n') || ''} bind:value={trackers} on:input={(event) => { trackers = event.target.value; updateTrackers(event) }} />
+      <textarea class='form-control w-md-500 w-full bg-dark hm-20' placeholder={defaults.trackers.join('\n') || ''} bind:value={trackers} oninput={(event) => { trackers = event.target.value; updateTrackers(event) }}></textarea>
       <ConfirmButton click={() => { settings.trackers = defaults.trackers; trackers = defaults.trackers.join('\n') || '' }} class='btn btn-secondary d-flex align-items-center justify-content-center mt-10 long-button' confirmText='Confirm Reset' actionClass='d-inline-flex'>
         <span class='text-truncate'>Reset to Defaults</span>
       </ConfirmButton>

@@ -1,8 +1,8 @@
-<script context='module'>
+<script module>
   import SmartImage from '@/components/visual/SmartImage.svelte'
   import AudioLabel from '@/components/AudioLabel.svelte'
   import EpisodePreviewCard from '@/components/cards/EpisodePreviewCard.svelte'
-  import { Play, RefreshCwOff } from 'lucide-svelte'
+  import { Play, RefreshCwOff } from '@/modules/lib/icons.js'
   import { onDestroy, onMount } from 'svelte'
   import { writable } from 'simple-store-svelte'
   import { playActive } from '@/components/TorrentButton.svelte'
@@ -12,41 +12,34 @@
 </script>
 <script>
   import { statusColorMap } from '@/modules/anime/anime.js'
-  import { episodesList } from '@/modules/episodes.js'
+  import { episodesList, checkForZero } from '@/modules/episodes.js'
   import { hoverClick, getInteractionMethod } from '@/modules/lib/click.js'
   import { liveAnimeEpisodeProgress } from '@/modules/anime/animeprogress.js'
   import { anilistClient } from '@/modules/providers/anilist/anilist.js'
   import { settings } from '@/modules/settings.js'
   import { mediaCache, fromCache } from '@/modules/cache.js'
-  import { checkForZero } from '@/modules/episodes.js'
   import { modal } from '@/modules/navigation.js'
-  export let data
-  export let section = false
+  /** @type {{ data: any, section?: boolean }} */
+  const { data, section = false } = $props()
 
-  let preview = false
+  let preview = $state(false)
   let ignoreFocus = false
   const prompt = writable(false)
   const clicked = writable(false)
 
   /** @type {import('@/modules/providers/anilist/al.d.ts').Media | null} */
-  let media
-  $: media = fromCache($mediaCache, media?.id === data.media?.id ? media : mediaCache.value[data.media?.id])
-  let zeroEpisode = null
-  $: resolveZeroEpisode(media)
+  let previousMedia
+  const media = $derived.by(() => {
+    previousMedia = fromCache($mediaCache, previousMedia?.id === data.media?.id ? previousMedia : mediaCache.value[data.media?.id])
+    return previousMedia
+  })
+  let zeroEpisode = $state(null)
 
   async function resolveZeroEpisode(currentMedia) {
     zeroEpisode = null
     const result = currentMedia?.id ? await checkForZero(currentMedia).catch(() => null) : null
     if (media === currentMedia) zeroEpisode = result
   }
-  $: episodeRange = episodesList.handleArray(data?.episode, data?.parseObject?.file_name)
-  $: lastEpisode = (data?.episodeRange || data?.parseObject?.episodeRange)?.last || episodeRange?.last || (isValidNumber(data?.episode) && (data?.episode + (zeroEpisode ? 1 : 0))) || (media?.episodes === 1 && media?.episodes)
-  $: hasSpoiler = $settings.spoilerStatus.includes(media?.mediaListEntry?.status ?? 'NOTONLIST')
-  $: isSpoiler = hasSpoiler && (media?.mediaListEntry?.progress ?? 0) < lastEpisode
-  $: episodeThumbnail = ((data.similarity || ((!hasSpoiler || (media?.mediaListEntry?.progress >= lastEpisode || !['minimal', 'moderate', 'strict', 'hermit'].includes($settings.spoilers))))) && data.episodeData?.image) || media?.bannerImage || media?.coverImage.extraLarge || ' '
-  $: watched = media?.mediaListEntry?.status === 'COMPLETED'
-  $: completed = !watched && media?.mediaListEntry?.progress >= lastEpisode
-  $: progress = liveAnimeEpisodeProgress(media?.id, data?.episode, completed)
 
   function viewMedia () {
     modal.open(modal.ANIME_DETAILS, media)
@@ -79,9 +72,9 @@
     }
   }
 
-  let container
-  let previewCard
-  let focusTimeout
+  let container = $state()
+  let previewCard = $state()
+  let focusTimeout = $state()
   let blurTimeout
   function handleFocus() {
     if (ignoreFocus || preview || !['keyboard', 'dpad'].includes(getInteractionMethod())) return
@@ -141,17 +134,30 @@
     clearTimeouts()
     clearInterval(sinceInterval)
   })
-  $: if (preview) clearTimeout(focusTimeout)
-  $: if (!preview) document.removeEventListener('pointerup', handleOutsideClick)
+  $effect(() => resolveZeroEpisode(media))
+  const episodeRange = $derived(episodesList.handleArray(data?.episode, data?.parseObject?.file_name))
+  const lastEpisode = $derived((data?.episodeRange || data?.parseObject?.episodeRange)?.last || episodeRange?.last || (isValidNumber(data?.episode) && (data?.episode + (zeroEpisode ? 1 : 0))) || (media?.episodes === 1 && media?.episodes))
+  const hasSpoiler = $derived($settings.spoilerStatus.includes(media?.mediaListEntry?.status ?? 'NOTONLIST'))
+  const isSpoiler = $derived(hasSpoiler && (media?.mediaListEntry?.progress ?? 0) < lastEpisode)
+  const episodeThumbnail = $derived(((data.similarity || ((!hasSpoiler || (media?.mediaListEntry?.progress >= lastEpisode || !['minimal', 'moderate', 'strict', 'hermit'].includes($settings.spoilers))))) && data.episodeData?.image) || media?.bannerImage || media?.coverImage.extraLarge || ' ')
+  const watched = $derived(media?.mediaListEntry?.status === 'COMPLETED')
+  const completed = $derived(!watched && media?.mediaListEntry?.progress >= lastEpisode)
+  const progress = $derived(liveAnimeEpisodeProgress(media?.id, data?.episode, completed))
+  $effect(() => {
+    if (preview) clearTimeout(focusTimeout)
+  })
+  $effect(() => {
+    if (!preview) document.removeEventListener('pointerup', handleOutsideClick)
+  })
 </script>
 
-<div bind:this={container} class='d-flex p-20 pb-10 position-relative episode-card' class:mb-100={section} class:not-reactive={!$reactive} use:hoverClick={[setClickState, setHoverState, viewMedia]} on:focus={handleFocus}>
+<div bind:this={container} class='d-flex p-20 pb-10 position-relative episode-card' class:mb-100={section} class:not-reactive={!$reactive} use:hoverClick={[setClickState, setHoverState, viewMedia]} onfocus={handleFocus}>
   {#if preview}
-    <EpisodePreviewCard {data} {zeroEpisode} bind:prompt={$prompt} bind:element={previewCard} />
+    <EpisodePreviewCard {data} {zeroEpisode} prompt={$prompt} bind:element={previewCard} />
   {/if}
   <div class='item load-in d-flex flex-column h-full pointer content-visibility-auto' class:opacity-half={completed}>
     <div class='image h-200 w-full position-relative rounded overflow-hidden d-flex justify-content-between align-items-end text-white'>
-      <SmartImage class='cover-img w-full h-full position-absolute {!(data.episodeData?.image || media?.bannerImage) && media?.genres?.includes(`Hentai`) ? `cover-rotated cr-380` : ``}' color={media?.coverImage?.color || 'var(--tertiary-color)'} images={[episodeThumbnail, (!media ? './404_episode.jpg' : './no_image_episode.jpg')]}/>
+      <SmartImage class='cover-img w-full h-full position-absolute {!(data.episodeData?.image || media?.bannerImage) && media?.genres?.includes(`Hentai`) ? `cover-rotated cr-380` : ``}' color={media?.coverImage?.color || 'var(--tertiary-color)'} images={[episodeThumbnail, (!media ? '404_episode.jpg' : 'no_image_episode.jpg')]}/>
       {#if data.failed}
         <div class='pl-10 pt-10 z-10 position-absolute top-0 left-0 text-danger icon-shadow' title='Failed to resolve media'>
           <RefreshCwOff size='3rem' />
@@ -171,11 +177,11 @@
       </div>
       {#if completed}
         <div class='progress container-fluid position-absolute z-10' style='height: 2px; min-height: 2px;'>
-          <div class='progress-bar w-full' />
+          <div class='progress-bar w-full'></div>
         </div>
       {:else if $progress > 0}
         <div class='progress container-fluid position-absolute z-10' style='height: 2px; min-height: 2px;'>
-          <div class='progress-bar' style='width: {$progress}%' />
+          <div class='progress-bar' style='width: {$progress}%'></div>
         </div>
       {/if}
     </div>
@@ -183,7 +189,7 @@
       <div class='col pr-10'>
         <div class='text-white font-weight-very-bold font-size-16 title overflow-hidden'>
           {#if media?.mediaListEntry?.status}
-            <div style:--statusColor={statusColorMap[media.mediaListEntry.status]} class='list-status-circle d-inline-flex overflow-hidden mr-5' title={media.mediaListEntry.status} />
+            <div style:--statusColor={statusColorMap[media.mediaListEntry.status]} class='list-status-circle d-inline-flex overflow-hidden mr-5' title={media.mediaListEntry.status}></div>
           {/if}
           {anilistClient.title(media) || data.parseObject?.anime_title}
         </div>

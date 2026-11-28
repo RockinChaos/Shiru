@@ -1,5 +1,6 @@
 import 'quartermoon/css/quartermoon-variables.css'
 import '@fontsource-variable/nunito'
+import { mount, unmount } from 'svelte'
 import { cache, cacheReady, migrationStatus } from '@/modules/cache.js'
 import { SUPPORTS } from '@/modules/support.js'
 import { COMMON, ELECTRON } from '@/modules/bridge.js'
@@ -9,16 +10,16 @@ import '@/typography.css'
 
 let splash
 if (!SUPPORTS.isAndroid && await COMMON.isWindowVisible()) {
-  const { default: Splash } = await import('./Splash.svelte')
-  splash = new Splash({ target: document.body })
+  const { default: Splash } = await import('@/Splash.svelte')
+  splash = mount(Splash, { target: document.body, intro: false })
 }
 
 let migration = null
 let migrationReady
 const unsubscribe = migrationStatus.subscribe(value => {
   if (value !== null && !migrationReady) {
-    migrationReady = import('./Migration.svelte').then(({ default: Migration }) => {
-      migration = new Migration({ target: document.body })
+    migrationReady = import('@/Migration.svelte').then(({ default: Migration }) => {
+      migration = mount(Migration, { target: document.body, intro: false })
     })
   }
 })
@@ -36,9 +37,9 @@ ELECTRON.onFlushCache(async () => {
 unsubscribe()
 const target = migration ?? splash
 if (target) {
-  target.$set({ done: true })
-  setTimeout(() => target.$destroy(), 900).unref?.()
+  target.dismiss()
+  setTimeout(() => unmount(target), 900).unref?.()
 }
 
-const { default: App } = await import('./App.svelte')
-new App({ target: document.body })
+const { default: App } = await import('@/App.svelte')
+mount(App, { target: document.body, intro: false })

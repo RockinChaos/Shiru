@@ -1,6 +1,7 @@
 <script>
+  import { untrack, onDestroy } from 'svelte'
   import { watchStats, currentStats, diskSpace, loadingSession, loadedTorrent, completedTorrents, seedingTorrents, stagingTorrents, getTorrentMedia } from '@/modules/torrent.js'
-  import { Search, RefreshCw, TriangleAlert, Percent, Activity, Gauge, UserSearch, Timer, CloudAlert, CloudUpload, CloudDownload, FolderX, FolderCheck, HardDrive, HardDriveUpload } from 'lucide-svelte'
+  import { Search, RefreshCw, TriangleAlert, Percent, Activity, Gauge, UserSearch, Timer, CloudAlert, CloudUpload, CloudDownload, FolderX, FolderCheck, HardDrive, HardDriveUpload } from '@/modules/lib/icons.js'
   import TorrentCard from '@/routes/torrentManager/components/TorrentCard.svelte'
   import AnimeResolver, { anitomyscript } from '@/modules/anime/animeresolver.js'
   import ErrorCard from '@/components/cards/ErrorCard.svelte'
@@ -13,10 +14,9 @@
   import { COMMON, TORRENT } from '@/modules/bridge.js'
   import { scale } from 'svelte/transition'
   import { flip } from 'svelte/animate'
-  import { onDestroy } from 'svelte'
 
-  /** @type {boolean} */
-  export let statusTransition = false
+  /** @type {{ statusTransition?: boolean }} */
+  const { statusTransition = false } = $props()
 
   /** @typedef {'staging'|'stalled'|'seeding'|'incomplete'|'completed'} StatusKey */
 
@@ -50,17 +50,19 @@
     completed: { icon: FolderCheck, label: 'Completed' }
   }
   /** @type {Map<string, {stop: () => void, duration: number}>} */
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity
   const stats = new Map()
   /** @type {{ key: string, direction: string }} */
-  const sortOrder = { key: 'status', direction: 'asc' }
+  const sortOrder = $state({ key: 'status', direction: 'asc' })
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity
   const mediaInfoCache = /** @type {Map<string, { name: string, anime_title: string|null, mediaId: number|null }>} */ (new Map())
 
   /** @type {HTMLElement} */
-  let container
+  let container = $state()
   /** @type {string} */
-  let searchText = ''
+  let searchText = $state('')
   /** @type {StatusKey|null} */
-  let statusFilter = null
+  let statusFilter = $state(null)
   /** @type {ReturnType<typeof setTimeout>|undefined} */
   let storageTimer
   /** @type {Promise<{total: number, free: number}>|null} */
@@ -68,30 +70,14 @@
   /** @type {number} */
   let torrentCount = TORRENT_PAGE_SIZE
   /** @type {Torrent[]} All torrents merged from every source */
-  let allTorrents = mergeTorrents($loadedTorrent, $stagingTorrents, $seedingTorrents, $completedTorrents)
+  const currentTorrent = $derived({ ...$loadedTorrent, ...($currentStats.infoHash === $loadedTorrent.infoHash ? $currentStats : {}) })
+  const allTorrents = $derived(mergeTorrents(currentTorrent, $stagingTorrents, $seedingTorrents, $completedTorrents))
   /** @type {string[]} Hashes matching the current search, sorted */
-  let filteredHashes = filterAndSort(allTorrents, searchText, statusFilter).map(torrent => torrent.infoHash)
+  let filteredHashes = untrack(() => filterAndSort(allTorrents, searchText, statusFilter).map(torrent => torrent.infoHash))
   /** @type {string[]} Hashes currently mounted */
-  let currentHashes = filteredHashes.slice(0, torrentCount)
+  let currentHashes = $state(filteredHashes.slice(0, torrentCount))
   /** @type {Set<string>} Hashes seen since the last search/sort change */
-  let knownHashes = new Set(allTorrents.map(torrent => torrent.infoHash))
-
-  $: currentTorrent = { ...$loadedTorrent, ...($currentStats.infoHash === $loadedTorrent.infoHash ? $currentStats : {}) }
-  $: shiruBytes = [...($seedingTorrents ?? []), ...($completedTorrents ?? []), ...($stagingTorrents ?? []), ...(currentTorrent?.infoHash ? [currentTorrent] : [])].reduce((sum, torrent) => sum + (torrent.downloaded ?? (torrent.size ?? 0) * (torrent.progress ?? 1)), 0)
-  $: refreshStorage(shiruBytes)
-  $: otherBytes = Math.max(0, ($diskSpace?.total ? $diskSpace.total - $diskSpace.free : 0) - shiruBytes)
-  $: freePercent = $diskSpace?.total ? ($diskSpace.free / $diskSpace.total) * 100 : 0
-  $: noDiskSpace = freePercent <= 5 && ($diskSpace?.free ?? 0) < 30 * 1024 ** 3
-  $: lowDiskSpace = !noDiskSpace && freePercent <= 15 && ($diskSpace?.free ?? 0) < 80 * 1024 ** 3
-
-  $: allTorrents = mergeTorrents(currentTorrent, $stagingTorrents, $seedingTorrents, $completedTorrents)
-  $: torrentsByHash = Object.fromEntries(allTorrents.map(torrent => [torrent.infoHash, torrent]))
-  $: syncStats($stagingTorrents, $seedingTorrents, $loadedTorrent?.infoHash)
-  $: statusCounts = getStatuses(allTorrents)
-  $: resyncTorrents(allTorrents, searchText)
-  $: resortTorrents(torrentsByHash)
-  $: currentTorrents = currentHashes.map(hash => torrentsByHash[hash]).filter(Boolean)
-  $: disableRescan = ($seedingTorrents?.length + $stagingTorrents?.length + 1) >= settings.value.seedingLimit && !settings.value.torrentPersist
+  let knownHashes = untrack(() => new Set(allTorrents.map(torrent => torrent.infoHash)))
 
   /**
    * Updates filtered torrent results from search input (debounced).
@@ -382,6 +368,7 @@
    */
   function syncStats(staging, seeding, currentHash) {
     /** Desired polling cadence and destination store for each active hash. */
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity
     const active = /** @type {Map<string, {store: import("simple-store-svelte").Writable<import("@/types").Torrent[]>, duration: number, category: string}>} */ (new Map())
     for (const torrent of staging) active.set(torrent.infoHash, { store: stagingTorrents, duration: 1_000, category: 'staging' })
     for (const torrent of seeding) active.set(torrent.infoHash, { store: seedingTorrents, duration: 8_000, category: 'seeding' })
@@ -443,10 +430,6 @@
       else if (torrent.category === 'incomplete') counts.incomplete++
       else if (torrent.category === 'completed') counts.completed++
     }
-    if (statusFilter && !counts[statusFilter]) {
-      statusFilter = null
-      resetPagination()
-    }
     return counts
   }
 
@@ -497,9 +480,35 @@
     for (const subscription of stats.values()) subscription.stop()
     stats.clear()
   })
+  const shiruBytes = $derived([...($seedingTorrents ?? []), ...($completedTorrents ?? []), ...($stagingTorrents ?? []), ...(currentTorrent?.infoHash ? [currentTorrent] : [])].reduce((sum, torrent) => sum + (torrent.downloaded ?? (torrent.size ?? 0) * (torrent.progress ?? 1)), 0))
+  $effect(() => refreshStorage(shiruBytes))
+  const otherBytes = $derived(Math.max(0, ($diskSpace?.total ? $diskSpace.total - $diskSpace.free : 0) - shiruBytes))
+  const freePercent = $derived($diskSpace?.total ? ($diskSpace.free / $diskSpace.total) * 100 : 0)
+  const noDiskSpace = $derived(freePercent <= 5 && ($diskSpace?.free ?? 0) < 30 * 1024 ** 3)
+  const lowDiskSpace = $derived(!noDiskSpace && freePercent <= 15 && ($diskSpace?.free ?? 0) < 80 * 1024 ** 3)
+  const torrentsByHash = $derived(Object.fromEntries(allTorrents.map(torrent => [torrent.infoHash, torrent])))
+  $effect(() => syncStats($stagingTorrents, $seedingTorrents, $loadedTorrent?.infoHash))
+  const statusCounts = $derived(getStatuses(allTorrents))
+  $effect(() => {
+    if (statusFilter && !statusCounts[statusFilter]) {
+      statusFilter = null
+      untrack(resetPagination)
+    }
+  })
+  $effect(() => {
+    const torrents = allTorrents
+    const query = searchText
+    untrack(() => resyncTorrents(torrents, query))
+  })
+  $effect(() => {
+    const torrents = torrentsByHash
+    untrack(() => resortTorrents(torrents))
+  })
+  const currentTorrents = $derived(currentHashes.map(hash => torrentsByHash[hash]).filter(Boolean))
+  const disableRescan = $derived(($seedingTorrents?.length + $stagingTorrents?.length + 1) >= settings.value.seedingLimit && !settings.value.torrentPersist)
 </script>
 
-<div class='root bg-dark d-flex flex-column h-full w-full overflow-y-scroll overflow-x-hidden' bind:this={container} on:scroll={handleScroll}>
+<div class='root bg-dark d-flex flex-column h-full w-full overflow-y-scroll overflow-x-hidden' bind:this={container} onscroll={handleScroll}>
   <div class='header w-full pl-20 position-sticky top-0 bg-dark z-20 pb-10 mb-15' class:status-transition={statusTransition} class:pt-28px={$status === 'online'} class:pt-15={$status !== 'online'}>
     <h4 class='font-weight-bold m-0 mb-10'>Manage Torrents</h4>
     <div class='d-flex align-items-center'>
@@ -514,7 +523,7 @@
             placeholder='Filter torrents by text, or manually specify one by pasting a magnet link or torrent file'
             disabled={$loadingSession}
             bind:value={searchText}
-            on:input={(event) => updateSearch(/** @type {HTMLInputElement | null} */ (event.target)?.value)}/>
+            oninput={(event) => updateSearch(/** @type {HTMLInputElement | null} */ (event.target)?.value)}/>
       </div>
       <button type='button' use:click={rescan} aria-label='Rescan cache' disabled={disableRescan || $loadingSession} title={disableRescan ? 'Enable Persist Files or Increase Seeding Limit' : $loadingSession ? 'Rescanning Cache...' : 'Rescan Cache'} class='btn btn-primary d-flex align-items-center justify-content-center flex-shrink-0 ml-10 mr-10 px-0 px-md-15 font-scale-16 h-40 w-40 w-md-auto' class:cursor-wait={$loadingSession}>
         <RefreshCw class='mr-md-10' size='1.8rem' strokeWidth='2.4'/><span class='d-none d-md-inline'>Rescan</span>
@@ -541,18 +550,18 @@
       </span>
       </div>
       <div class='disk-bar-track d-flex h-10 gap-3 w-full overflow-hidden mt-2'>
-        <div class='disk-bar-segment h-full bg-primary' title='Shiru Files' style='width: {$diskSpace?.total ? (shiruBytes / $diskSpace.total) * 100 : 0}%'/>
-        <div class='disk-bar-segment h-full bg-other' title='Other Files' style='width: {$diskSpace?.total ? (otherBytes / $diskSpace.total) * 100 : 0}%'/>
-        <div class='disk-bar-segment h-full bg-dark-very-light' title='Free Space' style='width: {freePercent}%'/>
+        <div class='disk-bar-segment h-full bg-primary' title='Shiru Files' style='width: {$diskSpace?.total ? (shiruBytes / $diskSpace.total) * 100 : 0}%'></div>
+        <div class='disk-bar-segment h-full bg-other' title='Other Files' style='width: {$diskSpace?.total ? (otherBytes / $diskSpace.total) * 100 : 0}%'></div>
+        <div class='disk-bar-segment h-full bg-dark-very-light' title='Free Space' style='width: {freePercent}%'></div>
       </div>
       <div class='d-flex gap-20'>
         <button type='button' class='disk-bar-legend-item d-flex align-items-center gap-5 border-0 bg-transparent pointer p-5' use:click={() => toggleSort('size')}>
-          <span class='disk-bar-dot d-inline-block bg-primary'/>
+          <span class='disk-bar-dot d-inline-block bg-primary'></span>
           <span class='font-scale-12'>Shiru</span>
           <span class='font-scale-12 font-weight-bold text-white'>{formatBytes(shiruBytes)}</span>
         </button>
         <div class='d-flex align-items-center gap-5 p-5'>
-          <span class='disk-bar-dot d-inline-block bg-other'/>
+          <span class='disk-bar-dot d-inline-block bg-other'></span>
           <span class='font-scale-12'>Other</span>
           <span class='font-scale-12 font-weight-bold text-white'>{formatBytes(otherBytes)}</span>
         </div>
@@ -560,8 +569,9 @@
     </div>
     <div class='d-flex flex-wrap status-row'>
       {#each (/** @type {StatusKey[]} */ (['stalled', 'staging', 'seeding', 'incomplete', 'completed'])).filter(key => statusCounts[key]) as key (key)}
-        <button type='button' class='status-filter text-muted font-size-13 font-weight-bold border-0 bg-transparent p-0 pointer d-flex align-items-center no-scale' disabled={$loadingSession} class:active={statusFilter === key} on:click={() => toggleStatus(key)} animate:flip={{ duration: 200 }} transition:scale={{ duration: 200, start: .7 }}>
-          <svelte:component this={STATUS[key].icon} size='2rem' class='mr-5' strokeWidth='2.4'/>{STATUS[key].label}: {statusCounts[key]}
+        {const StatusIcon = $derived(STATUS[key].icon)}
+        <button type='button' class='status-filter text-muted font-size-13 font-weight-bold border-0 bg-transparent p-0 pointer d-flex align-items-center no-scale' disabled={$loadingSession} class:active={statusFilter === key} onclick={() => toggleStatus(key)} animate:flip={{ duration: 200 }} transition:scale={{ duration: 200, start: .7 }}>
+          <StatusIcon size='2rem' class='mr-5' strokeWidth='2.4'/>{STATUS[key].label}: {statusCounts[key]}
         </button>
       {/each}
     </div>
@@ -569,43 +579,43 @@
 
   <div class='d-flex flex-column flex-1 w-full text-wrap text-break-word font-scale-16'>
     <div class='t-grid labels position-sticky bg-dark z-20 bt-10 font-scale-18 mb-5' class:status-transition={statusTransition} style='top: calc(9rem + {$status === 'online' ? `28px` : `1.5rem`})'>
-      <button type='button' class='sort-header border-0 bg-transparent pointer font-weight-bold p-5 d-flex ml-20 mb-0 pb-0 no-scale' disabled={$loadingSession} class:active={sortOrder.key === 'name'} class:desc={sortOrder.key === 'name' && sortOrder.direction === 'desc'} on:click={() => toggleSort('name')}>
+      <button type='button' class='sort-header border-0 bg-transparent pointer font-weight-bold p-5 d-flex ml-20 mb-0 pb-0 no-scale' disabled={$loadingSession} class:active={sortOrder.key === 'name'} class:desc={sortOrder.key === 'name' && sortOrder.direction === 'desc'} onclick={() => toggleSort('name')}>
         <span>Name</span>
       </button>
-      <button type='button' class='sort-header border-0 bg-transparent pointer font-weight-bold p-5 d-none d-md-flex mb-0 pb-0 no-scale' disabled={$loadingSession} class:active={sortOrder.key === 'size'} class:desc={sortOrder.key === 'size' && sortOrder.direction === 'desc'} on:click={() => toggleSort('size')}>
+      <button type='button' class='sort-header border-0 bg-transparent pointer font-weight-bold p-5 d-none d-md-flex mb-0 pb-0 no-scale' disabled={$loadingSession} class:active={sortOrder.key === 'size'} class:desc={sortOrder.key === 'size' && sortOrder.direction === 'desc'} onclick={() => toggleSort('size')}>
         <span>Size</span>
       </button>
-      <button type='button' class='sort-header border-0 bg-transparent pointer font-weight-bold p-5 d-flex mb-0 pb-0 no-scale' disabled={$loadingSession} class:active={sortOrder.key === 'progress'} class:desc={sortOrder.key === 'progress' && sortOrder.direction === 'desc'} on:click={() => toggleSort('progress')}>
+      <button type='button' class='sort-header border-0 bg-transparent pointer font-weight-bold p-5 d-flex mb-0 pb-0 no-scale' disabled={$loadingSession} class:active={sortOrder.key === 'progress'} class:desc={sortOrder.key === 'progress' && sortOrder.direction === 'desc'} onclick={() => toggleSort('progress')}>
         <span class='d-none d-md-inline'>Progress</span><Percent class='d-md-none' size='2rem'/>
       </button>
-      <button type='button' class='sort-header border-0 bg-transparent pointer font-weight-bold p-5 d-flex mb-0 pb-0 no-scale' disabled={$loadingSession} class:active={sortOrder.key === 'status' && !statusFilter} class:desc={sortOrder.key === 'status' && sortOrder.direction === 'desc'} on:click={() => toggleSort('status')}>
+      <button type='button' class='sort-header border-0 bg-transparent pointer font-weight-bold p-5 d-flex mb-0 pb-0 no-scale' disabled={$loadingSession} class:active={sortOrder.key === 'status' && !statusFilter} class:desc={sortOrder.key === 'status' && sortOrder.direction === 'desc'} onclick={() => toggleSort('status')}>
         <span class='d-none d-md-inline'>Status</span><Activity class='d-md-none' size='2rem'/>
       </button>
-      <button type='button' class='sort-header border-0 bg-transparent pointer font-weight-bold p-5 d-none d-md-flex mb-0 pb-0 no-scale' disabled={$loadingSession} class:active={sortOrder.key === 'ratio'} class:desc={sortOrder.key === 'ratio' && sortOrder.direction === 'desc'} on:click={() => toggleSort('ratio')}>
+      <button type='button' class='sort-header border-0 bg-transparent pointer font-weight-bold p-5 d-none d-md-flex mb-0 pb-0 no-scale' disabled={$loadingSession} class:active={sortOrder.key === 'ratio'} class:desc={sortOrder.key === 'ratio' && sortOrder.direction === 'desc'} onclick={() => toggleSort('ratio')}>
         <span>Ratio</span>
       </button>
-      <button type='button' class='sort-header border-0 bg-transparent pointer font-weight-bold p-5 d-flex d-lg-none mb-0 pb-0 no-scale' disabled={$loadingSession} class:active={sortOrder.key === 'down'} class:desc={sortOrder.key === 'down' && sortOrder.direction === 'desc'} on:click={() => toggleSort('down')}>
+      <button type='button' class='sort-header border-0 bg-transparent pointer font-weight-bold p-5 d-flex d-lg-none mb-0 pb-0 no-scale' disabled={$loadingSession} class:active={sortOrder.key === 'down'} class:desc={sortOrder.key === 'down' && sortOrder.direction === 'desc'} onclick={() => toggleSort('down')}>
         <span class='d-none d-md-inline'>Speed</span><Gauge class='d-md-none' size='2rem'/>
       </button>
-      <button type='button' class='sort-header border-0 bg-transparent pointer font-weight-bold p-5 d-none d-lg-flex mb-0 pb-0 no-scale' disabled={$loadingSession} class:active={sortOrder.key === 'down'} class:desc={sortOrder.key === 'down' && sortOrder.direction === 'desc'} on:click={() => toggleSort('down')}>
+      <button type='button' class='sort-header border-0 bg-transparent pointer font-weight-bold p-5 d-none d-lg-flex mb-0 pb-0 no-scale' disabled={$loadingSession} class:active={sortOrder.key === 'down'} class:desc={sortOrder.key === 'down' && sortOrder.direction === 'desc'} onclick={() => toggleSort('down')}>
         <span>Down</span>
       </button>
-      <button type='button' class='sort-header border-0 bg-transparent pointer font-weight-bold p-5 d-none d-lg-flex mb-0 pb-0 no-scale' disabled={$loadingSession} class:active={sortOrder.key === 'up'} class:desc={sortOrder.key === 'up' && sortOrder.direction === 'desc'} on:click={() => toggleSort('up')}>
+      <button type='button' class='sort-header border-0 bg-transparent pointer font-weight-bold p-5 d-none d-lg-flex mb-0 pb-0 no-scale' disabled={$loadingSession} class:active={sortOrder.key === 'up'} class:desc={sortOrder.key === 'up' && sortOrder.direction === 'desc'} onclick={() => toggleSort('up')}>
         <span>Up</span>
       </button>
-      <button type='button' class='sort-header border-0 bg-transparent pointer font-weight-bold p-5 d-none d-sm-flex d-lg-none mb-0 pb-0 no-scale' disabled={$loadingSession} class:active={sortOrder.key === 'seeders'} class:desc={sortOrder.key === 'seeders' && sortOrder.direction === 'desc'} on:click={() => toggleSort('seeders')}>
+      <button type='button' class='sort-header border-0 bg-transparent pointer font-weight-bold p-5 d-none d-sm-flex d-lg-none mb-0 pb-0 no-scale' disabled={$loadingSession} class:active={sortOrder.key === 'seeders'} class:desc={sortOrder.key === 'seeders' && sortOrder.direction === 'desc'} onclick={() => toggleSort('seeders')}>
         <span class='d-none d-md-inline'>Peers</span><UserSearch class='d-md-none' size='2rem'/>
       </button>
-      <button type='button' class='sort-header border-0 bg-transparent pointer font-weight-bold p-5 d-none d-lg-flex mb-0 pb-0 no-scale' disabled={$loadingSession} class:active={sortOrder.key === 'seeders'} class:desc={sortOrder.key === 'seeders' && sortOrder.direction === 'desc'} on:click={() => toggleSort('seeders')}>
+      <button type='button' class='sort-header border-0 bg-transparent pointer font-weight-bold p-5 d-none d-lg-flex mb-0 pb-0 no-scale' disabled={$loadingSession} class:active={sortOrder.key === 'seeders'} class:desc={sortOrder.key === 'seeders' && sortOrder.direction === 'desc'} onclick={() => toggleSort('seeders')}>
         <span>Seeders</span>
       </button>
-      <button type='button' class='sort-header border-0 bg-transparent pointer font-weight-bold p-5 d-none d-lg-flex mb-0 pb-0 no-scale' disabled={$loadingSession} class:active={sortOrder.key === 'leechers'} class:desc={sortOrder.key === 'leechers' && sortOrder.direction === 'desc'} on:click={() => toggleSort('leechers')}>
+      <button type='button' class='sort-header border-0 bg-transparent pointer font-weight-bold p-5 d-none d-lg-flex mb-0 pb-0 no-scale' disabled={$loadingSession} class:active={sortOrder.key === 'leechers'} class:desc={sortOrder.key === 'leechers' && sortOrder.direction === 'desc'} onclick={() => toggleSort('leechers')}>
         <span>Leechers</span>
       </button>
-      <button type='button' class='sort-header border-0 bg-transparent pointer font-weight-bold p-5 d-none d-md-flex mb-0 pb-0 no-scale' disabled={$loadingSession} class:active={sortOrder.key === 'eta'} class:desc={sortOrder.key === 'eta' && sortOrder.direction === 'desc'} on:click={() => toggleSort('eta')}>
+      <button type='button' class='sort-header border-0 bg-transparent pointer font-weight-bold p-5 d-none d-md-flex mb-0 pb-0 no-scale' disabled={$loadingSession} class:active={sortOrder.key === 'eta'} class:desc={sortOrder.key === 'eta' && sortOrder.direction === 'desc'} onclick={() => toggleSort('eta')}>
         <span class='d-none d-md-inline'>ETA</span><Timer class='d-md-none' size='2rem'/>
       </button>
-      <div class='font-weight-bold p-5 mr-5 mr-md-20 mb-0 pb-0'/>
+      <div class='font-weight-bold p-5 mr-5 mr-md-20 mb-0 pb-0'></div>
     </div>
 
     <div class='flex-1' >

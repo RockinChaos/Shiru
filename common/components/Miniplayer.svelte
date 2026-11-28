@@ -1,4 +1,4 @@
-<script context='module'>
+<script module>
   import { writable, readable } from 'simple-store-svelte'
   import { cache, caches } from '@/modules/cache.js'
 
@@ -27,70 +27,56 @@
 </script>
 
 <script>
-  import { onMount, onDestroy } from 'svelte'
+  import { untrack, onMount, onDestroy } from 'svelte'
   import { page, modal } from '@/modules/navigation.js'
   import { baseFontSize } from '@/modules/util.js'
   import { settings } from '@/modules/settings.js'
   import { SUPPORTS } from '@/modules/support.js'
   import { click } from '@/modules/lib/click.js'
 
-  export let playbackPaused = true
-  export let active = false
-  export let shelved = false
+  /** @type {{
+   *   playbackPaused?: boolean,
+   *   active?: boolean,
+   *   shelved?: boolean,
+   *   children?: import('svelte').Snippet
+   * } & { [key: string]: any }} */
+  let {
+    playbackPaused = true,
+    active = false,
+    shelved = $bindable(false),
+    children,
+    ...rest
+  } = $props()
 
-  let padding = '2rem'
-  const tmppadding = padding
+  const defaultPadding = '2rem'
+  let padding = $state(defaultPadding)
   const fixedMobileWidth = 25
   let rootFontSize = 16
-  let minWidth = '0rem'
-  let maxWidth = '100rem'
+  let minWidth = $state('0rem')
+  let maxWidth = $state('100rem')
   const maxWidthRatio = 0.4
   let widthRatio = null
   let widthPx = 0
-  let width = '0rem'
-  let height = '0px'
-  let left = '0px'
-  let top = '0px'
-  let container = null
-  let dragging = false
-  let draggingPos = ''
-  let resizing = false
+  let width = $state('0rem')
+  let height = $state('0px')
+  let left = $state('0px')
+  let top = $state('0px')
+  let container = $state(null)
+  let dragging = $state(false)
+  let draggingPos = $state('')
+  let resizing = $state(false)
   let dragId = 1
-  let shelveLeft = false
+  let shelveLeft = $state(false)
   let touchShelveTime = 0
   let hovered = false
   let bounceId = 1
-  let bouncing = false
+  let bouncing = $state(false)
   let peekActive = false
   let idleTimeout = null
   let shelveTimeout = null
   let shelvingTime = 0
   let lastEdgeEnterUnshelve = 0
   let windowFocused = document.hasFocus()
-
-  $: resize = !$isMobile
-  $: if (!dragging) cache.setEntry(caches.GENERAL, 'posMiniplayer', $position)
-  $: minWidthRatio = $isSuperSmall ? 0.25 : 0.15
-  $: playerPage = $page === page.PLAYER && (!$modal || !modal.length || !modal.exists(modal.ANIME_DETAILS))
-  $: shelveTabLeft = shelved ? shelveLeft : !!($position + draggingPos).match(/left/i)
-  $: {
-    // eslint-disable-next-line svelte/infinite-reactive-loop
-    if (active && !dragging && !resizing) idleShelve(playbackPaused, $settings.autoHideMiniplayer)
-    else if (shelved && playerPage && (!$modal || !modal.length)) unshelve()
-  }
-  $: paddingTop = (() => {
-    const base = (() => {
-      if (!active || (!$position.match(/top/i) && !draggingPos.match(/top/i))) return padding
-      if ($page === page.SETTINGS && (!$modal || !modal.length)) return $isLg ? SUPPORTS.isAndroid ? padding : '4rem' : SUPPORTS.isAndroid ? '9rem' : '13rem'
-      return SUPPORTS.isAndroid ? padding : '4rem'
-    })()
-    return `calc(${base} + ${(!$position.match(/top/i) && !draggingPos.match(/top/i)) ? '0px' : 'var(--safe-area-top)'})`
-  })()
-  $: paddingLeft = (() => {
-    if (!active || (!$position.match(/left/i) && !draggingPos.match(/left/i))) return padding
-    if ($page === page.SETTINGS && (!$modal || !modal.length) && $isLg) return '32rem'
-    return padding
-  })()
 
   function draggable(node) {
     const initial = { x: 0, y: 0 }
@@ -125,7 +111,7 @@
       clampedLeft = 0
       dragging = false
       touchShelveTime = 0
-      padding = tmppadding
+      padding = defaultPadding
       const point = changedTouches?.[0] ?? { clientX, clientY }
       const istop = window.innerHeight / 2 - point.clientY >= 0
       const isleft = window.innerWidth / 2 - point.clientX >= 0
@@ -260,7 +246,7 @@
     clearTimeout(shelveTimeout)
     if (isPaused && !hovered && autoHide) {
       shelveTimeout = setTimeout(() => {
-        // eslint-disable-next-line svelte/infinite-reactive-loop
+
         if (playbackPaused && !hovered && active && !dragging && !resizing) triggerShelve()
       }, 5_000)
     } else if (!isPaused) unshelve()
@@ -268,7 +254,7 @@
   function triggerShelve() {
     const posStr = $position + draggingPos
     shelveLeft = !!(posStr.match(/left/i))
-    // eslint-disable-next-line svelte/infinite-reactive-loop
+
     shelved = true
     shelvingTime = Date.now()
     resetIdleBounce()
@@ -411,10 +397,37 @@
     clearTimeout(shelveTimeout)
     clearTimeout(idleTimeout)
   })
+  const resize = $derived(!$isMobile)
+  $effect(() => {
+    if (!dragging) cache.setEntry(caches.GENERAL, 'posMiniplayer', $position)
+  })
+  const minWidthRatio = $derived($isSuperSmall ? 0.25 : 0.15)
+  const playerPage = $derived($page === page.PLAYER && (!$modal || !modal.length || !modal.exists(modal.ANIME_DETAILS)))
+  const shelveTabLeft = $derived(shelved ? shelveLeft : !!($position + draggingPos).match(/left/i))
+  $effect(() => {
+    if (active && !dragging && !resizing) {
+      const paused = playbackPaused
+      const autoHide = $settings.autoHideMiniplayer
+      untrack(() => idleShelve(paused, autoHide))
+    } else if (shelved && playerPage && (!$modal || !modal.length)) untrack(unshelve)
+  })
+  const paddingTop = $derived.by(() => {
+    const base = (() => {
+      if (!active || (!$position.match(/top/i) && !draggingPos.match(/top/i))) return padding
+      if ($page === page.SETTINGS && (!$modal || !modal.length)) return $isLg ? SUPPORTS.isAndroid ? padding : '4rem' : SUPPORTS.isAndroid ? '9rem' : '13rem'
+      return SUPPORTS.isAndroid ? padding : '4rem'
+    })()
+    return `calc(${base} + ${(!$position.match(/top/i) && !draggingPos.match(/top/i)) ? '0px' : 'var(--safe-area-top)'})`
+  })
+  const paddingLeft = $derived.by(() => {
+    if (!active || (!$position.match(/left/i) && !draggingPos.match(/left/i))) return padding
+    if ($page === page.SETTINGS && (!$modal || !modal.length) && $isLg) return '32rem'
+    return padding
+  })
 </script>
 
 <div
-  class='miniplayer-container z-55 {$position} {$$restProps.class}'
+  class='miniplayer-container z-55 {$position} {rest.class}'
   class:active
   class:animate={!dragging && !shelved}
   class:custompos={!$position}
@@ -438,10 +451,14 @@
   role='group'
   bind:this={container}
   use:swipeShelve
-  on:dragstart|preventDefault|self
-  on:mouseenter={handleEdgeEnter}
-  on:mouseleave={handleEdgeLeave}
-  on:focusout={event => { if (!container.contains(event.relatedTarget)) handleEdgeLeave() }}>
+  ondragstart={event => {
+    if (event.target !== event.currentTarget) return
+    event.preventDefault()
+    rest.ondragstart?.(event)
+  }}
+  onmouseenter={handleEdgeEnter}
+  onmouseleave={handleEdgeLeave}
+  onfocusout={event => { if (!container.contains(event.relatedTarget)) handleEdgeLeave() }}>
   {#if active}
     <div
       class='shelf-tab position-absolute top-0 bottom-0 d-flex z-5 align-items-center justify-content-center not-reactive'
@@ -455,17 +472,17 @@
       role='button'
       tabindex='0'
       aria-label={shelved ? 'Show miniplayer' : 'Shelve miniplayer'}
-      on:focus={handleEdgeEnter}
-      use:click|stopPropagation={handleShelfTap}
-      on:keydown={event => event.key === 'Enter' && handleShelfTap()}>
-      <div class='shelf-grip d-flex flex-column align-items-center justify-content-center pointer-events-none'/>
+      onfocus={handleEdgeEnter}
+      use:click={handleShelfTap}
+      onkeydown={event => event.key === 'Enter' && handleShelfTap()}>
+      <div class='shelf-grip d-flex flex-column align-items-center justify-content-center pointer-events-none'></div>
     </div>
   {/if}
-  <div class='resize resize-{$position ? ($position.match(/top/i) ? `b` : `t`) + ($position.match(/left/i) ? `r` : `l`) : `tl`}' class:d-none={!resize || !active || shelved} use:resizable/>
-  <slot/>
+  <div class='resize resize-{$position ? ($position.match(/top/i) ? `b` : `t`) + ($position.match(/left/i) ? `r` : `l`) : `tl`}' class:d-none={!resize || !active || shelved} use:resizable></div>
+  {@render children?.()}
   <div class='miniplayer-footer touch-none' class:dragging use:draggable tabindex='-1'>::::</div>
-  <div class='h-full w-20 position-absolute top-0 z--1' class:mr--10={shelveTabLeft} class:ml--10={!shelveTabLeft} class:right-0={shelveTabLeft}/>
-  <div class='h-20 w-full position-absolute mt--10 z--1'/>
+  <div class='h-full w-20 position-absolute top-0 z--1' class:mr--10={shelveTabLeft} class:ml--10={!shelveTabLeft} class:right-0={shelveTabLeft}></div>
+  <div class='h-20 w-full position-absolute mt--10 z--1'></div>
 </div>
 
 <style>

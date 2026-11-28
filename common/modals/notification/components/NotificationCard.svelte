@@ -1,34 +1,38 @@
-<script context='module'>
+<script module>
   import { since, isValidNumber, createListener } from '@/modules/util.js'
   import TorrentButton from '@/components/TorrentButton.svelte'
   import SmartImage from '@/components/visual/SmartImage.svelte'
-  import { Play, MailCheck, MailOpen } from 'lucide-svelte'
+  import { Play, MailCheck, MailOpen } from '@/modules/lib/icons.js'
 
   const { reactive, init } = createListener(['torrent-button', 'read-button', 'continue-button', 'n-safe-area'])
   init(true)
 </script>
 <script>
   import { localNotifications } from '@/modules/notification/manager.js'
-  import { click, hoverExit, blurExit } from '@/modules/lib/click.js'
+  import { click, hoverExit, blurExit, blockPointerEvents } from '@/modules/lib/click.js'
   import { getFlags } from '@/modules/notification/util.js'
-  import { loadedTorrent, completedTorrents, seedingTorrents, stagingTorrents, findTorrents } from '@/modules/torrent.js'
+  import { findTorrents } from '@/modules/torrent.js'
   import { SUPPORTS } from '@/modules/support.js'
 
-  /** @type {number} */
-  export let index = -1
-  /** @type {import('@/modules/providers/anilist/al.d.ts').Media} Resolved media for this notification */
-  export let media
-  /** @type {object} The notification record from the store */
-  export let notification
-  /** @type {Function} */
-  export let onClick = () => {}
+  /** @type {{
+   *   index?: number,
+   *   media: import('@/modules/providers/anilist/al.d.ts').Media,
+   *   notification: object,
+   *   onClick?: Function
+   * }} */
+  const {
+    index = -1,
+    media, // Resolved media for this notification
+    notification, // The notification record from the store
+    onClick = () => {}
+  } = $props()
 
   /** @type {boolean} */
-  let prompt = false
+  let prompt = $state(false)
 
-  $: ({ delayed, announcement, repeating, notWatching, behind, completed } = getFlags(notification, media))
-  $: resolvedHash = ($loadedTorrent || $completedTorrents || $seedingTorrents || $stagingTorrents) && findTorrents(notification.id, notification.episode)[0]?.infoHash
-  $: isUnread = !($localNotifications.find((n) => n.uid === notification.uid)?.read)
+  const { delayed, announcement, repeating, notWatching, behind, completed } = $derived(getFlags(notification, media))
+  const resolvedHash = $derived(findTorrents(notification.id, notification.episode)[0]?.infoHash)
+  const isUnread = $derived(!($localNotifications.find((n) => n.uid === notification.uid)?.read))
 
   /** Handles primary click on notification card, plays content or opens continue prompt */
   function handleCardClick() {
@@ -87,15 +91,18 @@
     use:blurExit={dismissPrompt}
     use:hoverExit={dismissPrompt}
     use:click={handleCardClick}
-    on:contextmenu|preventDefault={handleContextMenu}>
+    oncontextmenu={event => {
+      event.preventDefault()
+      handleContextMenu(event)
+    }}>
   {#if notification.heroImg}
     <div class='position-absolute top-0 left-0 w-full h-full'>
       <SmartImage class='img-cover w-full h-full' images={[notification.heroImg, media?.bannerImage, (media?.trailer?.id && `https://i.ytimg.com/vi/${media?.trailer?.id}/hqdefault.jpg`)]} style='border-radius: .75rem;'/>
-      <div class='position-absolute rounded-5 opacity-transition-hack' style='background: var(--notification-card-gradient)' />
+      <div class='position-absolute rounded-5 opacity-transition-hack' style='background: var(--notification-card-gradient)'></div>
     </div>
   {/if}
   <div class='rounded-5 d-flex justify-content-center align-items-center overflow-hidden mr-10 z-10 icon-container'>
-    <SmartImage class='rounded-5 w-auto' images={[notification.iconXL, notification.icon, media?.coverImage?.extraLarge, media?.coverImage?.medium, (!media ? './404_cover.jpg' : './no_image_cover.jpg')]} color='var(--status-color)' style='height: 100%; object-fit: cover; object-position: center;'/>
+    <SmartImage class='rounded-5 w-auto' images={[notification.iconXL, notification.icon, media?.coverImage?.extraLarge, media?.coverImage?.medium, (!media ? '404_cover.jpg' : 'no_image_cover.jpg')]} color='var(--status-color)' style='height: 100%; object-fit: cover; object-position: center;'/>
   </div>
   <div class='notification-content z-10 w-full'>
     <div class='d-flex'>
@@ -103,7 +110,7 @@
         {notification.title}
       </p>
       <div class='ml-auto d-flex '>
-        <button type='button' tabindex='-1' class='position-absolute n-safe-area top-0 right-0 h-50 bg-transparent border-0 shadow-none not-reactive z-1 {notification.hash || resolvedHash ? `w-90` : `w-50`}' use:click={() => {}}/> <!-- HACK: Prevents accidental tapping -->
+        <div aria-hidden='true' class='position-absolute n-safe-area top-0 right-0 h-50 bg-transparent border-0 shadow-none not-reactive z-1 {notification.hash || resolvedHash ? `w-90` : `w-50`}' use:blockPointerEvents></div> <!-- HACK: Prevents accidental tapping -->
         {#if notification.hash || resolvedHash}
           <TorrentButton
               class='torrent-button btn btn-square mr-5 z-1'
@@ -145,7 +152,7 @@
         {/if}
       </div>
     </div>
-    <div class='position-absolute bd-highlight rounded-5 opacity-transition-hack' style='left: -.5rem' />
+    <div class='position-absolute bd-highlight rounded-5 opacity-transition-hack' style='left: -.5rem'></div>
   </div>
   <div class='prompt position-absolute w-full h-full z-40 d-none flex-column align-items-center' class:d-flex={prompt}>
     <p class='mx-20 font-scale-20 text-white text-center mt-auto mb-0'>

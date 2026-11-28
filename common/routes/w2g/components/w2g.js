@@ -163,7 +163,7 @@ export class W2GClient extends EventTarget {
 
   /**
    * @param {import('p2pt').Peer} peer
-   * @param {import('./events.js').default} event
+   * @param {import('@/routes/w2g/components/events.js').default} event
    */
   #sendEvent (peer, event) {
     debug(`#sendEvent: ${peer.id} ${JSON.stringify(event)}`)
@@ -270,7 +270,7 @@ export class W2GClient extends EventTarget {
     })
   }
 
-  /** @param {import('./events.js').default} event */
+  /** @param {import('@/routes/w2g/components/events.js').default} event */
   #sendToPeers (event) {
     if (!this.#p2pt) return
     for (const { peer } of Object.values(this.peers.value)) {

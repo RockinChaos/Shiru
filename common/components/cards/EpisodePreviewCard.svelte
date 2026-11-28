@@ -1,44 +1,47 @@
-<script context='module'>
+<script module>
   import SmartImage from '@/components/visual/SmartImage.svelte'
   import AudioLabel from '@/components/AudioLabel.svelte'
   import TorrentButton from '@/components/TorrentButton.svelte'
-  import { CalendarDays, Play, Tv, RefreshCwOff } from 'lucide-svelte'
+  import { CalendarDays, Play, Tv, RefreshCwOff } from '@/modules/lib/icons.js'
 </script>
 <script>
   import { since, fadeIn, fadeOut, isValidNumber, clampToViewport } from '@/modules/util.js'
   import { statusColorMap, formatMap } from '@/modules/anime/anime.js'
   import { episodesList } from '@/modules/episodes.js'
-  import { click } from '@/modules/lib/click.js'
-  import { loadedTorrent, completedTorrents, seedingTorrents, stagingTorrents, findTorrents } from '@/modules/torrent.js'
+  import { click, blockPointerEvents } from '@/modules/lib/click.js'
+  import { findTorrents } from '@/modules/torrent.js'
   import { liveAnimeEpisodeProgress } from '@/modules/anime/animeprogress.js'
   import { anilistClient } from '@/modules/providers/anilist/anilist.js'
   import { settings } from '@/modules/settings.js'
   import { mediaCache } from '@/modules/cache.js'
   import { modal } from '@/modules/navigation.js'
 
-  export let data
-  export let prompt
-  export let element
-  export let zeroEpisode = false
+  /** @type {{ data: any, prompt: any, element: any, zeroEpisode?: boolean }} */
+  let {
+    data,
+    prompt,
+    element = $bindable(),
+    zeroEpisode = false
+  } = $props()
   /** @type {import('@/modules/providers/anilist/al.d.ts').Media | null} */
-  const media = data.media && mediaCache.value[data.media.id]
-  const episodeRange = episodesList.handleArray(data?.episode, data?.parseObject?.file_name)
-  $: lastEpisode = (data?.episodeRange || data?.parseObject?.episodeRange)?.last || episodeRange?.last || (isValidNumber(data?.episode) && (data?.episode + (zeroEpisode ? 1 : 0))) || (media?.episodes === 1 && media?.episodes)
-  const hasSpoiler = $settings.spoilerStatus.includes(media?.mediaListEntry?.status ?? 'NOTONLIST')
-  $: isSpoiler = hasSpoiler && (media?.mediaListEntry?.progress ?? 0) < lastEpisode
-  $: episodeThumbnail = ((data.similarity || ((!hasSpoiler || (media?.mediaListEntry?.progress >= lastEpisode || !['minimal', 'moderate', 'strict', 'hermit'].includes($settings.spoilers))))) && data.episodeData?.image) || media?.bannerImage || media?.coverImage.extraLarge || ' '
-  const watched = media?.mediaListEntry?.status === 'COMPLETED'
-  $: completed = !watched && media?.mediaListEntry?.progress >= lastEpisode
-  $: progress = liveAnimeEpisodeProgress(media?.id, data?.episode, completed)
-  let hide = true
-  let animating = true
+  const media = $derived(data.media && mediaCache.value[data.media.id])
+  const episodeRange = $derived(episodesList.handleArray(data?.episode, data?.parseObject?.file_name))
+  const lastEpisode = $derived((data?.episodeRange || data?.parseObject?.episodeRange)?.last || episodeRange?.last || (isValidNumber(data?.episode) && (data?.episode + (zeroEpisode ? 1 : 0))) || (media?.episodes === 1 && media?.episodes))
+  const hasSpoiler = $derived($settings.spoilerStatus.includes(media?.mediaListEntry?.status ?? 'NOTONLIST'))
+  const isSpoiler = $derived(hasSpoiler && (media?.mediaListEntry?.progress ?? 0) < lastEpisode)
+  const episodeThumbnail = $derived(((data.similarity || ((!hasSpoiler || (media?.mediaListEntry?.progress >= lastEpisode || !['minimal', 'moderate', 'strict', 'hermit'].includes($settings.spoilers))))) && data.episodeData?.image) || media?.bannerImage || media?.coverImage.extraLarge || ' ')
+  const watched = $derived(media?.mediaListEntry?.status === 'COMPLETED')
+  const completed = $derived(!watched && media?.mediaListEntry?.progress >= lastEpisode)
+  const progress = $derived(liveAnimeEpisodeProgress(media?.id, data?.episode, completed))
+  let hide = $state(true)
+  let animating = $state(true)
 
-  $: resolvedHash = ($loadedTorrent || $completedTorrents || $seedingTorrents || $stagingTorrents) && media?.id && !data.failed && findTorrents(media.id, data?.episode)[0]?.infoHash
+  const resolvedHash = $derived(media?.id && !data.failed && findTorrents(media.id, data?.episode)[0]?.infoHash)
 </script>
 
-<div class='position-absolute w-400 mw-full mh-400 absolute-container top-0 m-auto bg-dark-light z-30 rounded overflow-hidden pointer d-flex flex-column fade-change' use:clampToViewport in:fadeIn out:fadeOut on:introend={() => (animating = false)} on:outrostart={() => (animating = true)} bind:this={element}>
+<div class='position-absolute w-400 mw-full mh-400 absolute-container top-0 m-auto bg-dark-light z-30 rounded overflow-hidden pointer d-flex flex-column fade-change' use:clampToViewport in:fadeIn out:fadeOut onintroend={() => (animating = false)} onoutrostart={() => (animating = true)} bind:this={element}>
   <div class='image h-200 w-full position-relative d-flex justify-content-between align-items-end text-white'>
-    <SmartImage class='img-cover w-full h-full position-absolute rounded p-0 m-0 {!(data.episodeData?.image || media?.bannerImage) && media?.genres?.includes(`Hentai`) ? `cover-rotated cr-400` : ``}' color={media?.coverImage?.color || 'var(--tertiary-color)'} images={[episodeThumbnail, (!media ? './404_episode.jpg' : './no_image_episode.jpg')]}/>
+    <SmartImage class='img-cover w-full h-full position-absolute rounded p-0 m-0 {!(data.episodeData?.image || media?.bannerImage) && media?.genres?.includes(`Hentai`) ? `cover-rotated cr-400` : ``}' color={media?.coverImage?.color || 'var(--tertiary-color)'} images={[episodeThumbnail, (!media ? '404_episode.jpg' : 'no_image_episode.jpg')]}/>
     {#if data.episodeData?.video && !animating}
       <video src={data.episodeData.video}
         class='img-cover w-full h-full position-absolute'
@@ -47,8 +50,8 @@
         preload='none'
         loop
         muted
-        on:loadeddata={() => { hide = false }}
-        autoplay />
+        onloadeddata={() => { hide = false }}
+        autoplay></video>
     {/if}
     {#if data.failed}
       <div class='pl-10 pt-10 z-10 position-absolute top-0 left-0 text-danger icon-shadow' title='Failed to resolve media'>
@@ -57,7 +60,7 @@
     {/if}
     {#if data.hash || resolvedHash}
       <div class='pr-5 pt-5 z-10 position-absolute top-0 right-0 text-danger icon-shadow'>
-        <button type='button' tabindex='-1' class='position-absolute episode-safe-area top-0 right-0 h-50 w-50 bg-transparent border-0 shadow-none not-reactive' use:click={() => {}}/>
+        <div aria-hidden='true' class='position-absolute episode-safe-area top-0 right-0 h-50 w-50 bg-transparent border-0 shadow-none not-reactive' use:blockPointerEvents></div>
         <TorrentButton class='btn btn-square btn-highlight shadow-none bg-transparent bd-highlight h-40 w-40 z-1 position-relative' hash={[...(data.hash && data.hash !== resolvedHash ? [data.hash] : []), ...(resolvedHash ? [resolvedHash] : [])]} torrentID={data.link} search={{ media, episode: data.episode, episodeRange: episodeRange }} size='3rem' strokeWidth='2.3'/>
       </div>
     {/if}
@@ -75,11 +78,11 @@
     </div>
     {#if completed}
       <div class='progress container-fluid position-absolute z-10' style='height: 2px; min-height: 2px;'>
-        <div class='progress-bar w-full' />
+        <div class='progress-bar w-full'></div>
       </div>
     {:else if $progress > 0}
       <div class='progress container-fluid position-absolute z-10' style='height: 2px; min-height: 2px;'>
-        <div class='progress-bar' style='width: {$progress}%' />
+        <div class='progress-bar' style='width: {$progress}%'></div>
       </div>
     {/if}
   </div>
@@ -88,12 +91,12 @@
       <div class='col pr-10'>
         <div class='text-white font-weight-very-bold font-size-16 title overflow-hidden' title={anilistClient.title(media) || data.parseObject.anime_title}>
           {#if media?.mediaListEntry?.status}
-            <div style:--statusColor={statusColorMap[media.mediaListEntry.status]} class='list-status-circle d-inline-flex overflow-hidden mr-5' title={media.mediaListEntry.status} />
+            <div style:--statusColor={statusColorMap[media.mediaListEntry.status]} class='list-status-circle d-inline-flex overflow-hidden mr-5' title={media.mediaListEntry.status}></div>
           {/if}
           {anilistClient.title(media) || data.parseObject.anime_title}
         </div>
         {#if data.episodeData?.title?.en || data.episodeData?.title?.['x-jat'] || data.episodeData?.title?.ja || data.episodeData?.title?.jp}
-          {@const ep_title = data.episodeData?.title?.en || data.episodeData?.title?.['x-jat'] || data.episodeData?.title?.ja || data.episodeData?.title?.jp}
+          {const ep_title = $derived(data.episodeData?.title?.en || data.episodeData?.title?.['x-jat'] || data.episodeData?.title?.ja || data.episodeData?.title?.jp)}
           <div class='font-size-12 title overflow-hidden' title={ep_title} class:text-muted={!isSpoiler || !['strict', 'hermit'].includes($settings.spoilers)} class:text-spoiler={isSpoiler && ['strict', 'hermit'].includes($settings.spoilers)}>
             {ep_title}
           </div>

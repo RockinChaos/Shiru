@@ -3,10 +3,12 @@
   import { click } from '@/modules/lib/click.js'
   import { getAvatar } from '@/modules/util.js'
   import { COMMON } from '@/modules/bridge.js'
-  import { ExternalLink } from 'lucide-svelte'
+  import { ExternalLink } from '@/modules/lib/icons.js'
 
-  /** @type {import('@/modules/providers/anilist/al.d.ts').Viewer | import('@/modules/providers/myanimelist/mal.d.ts').Viewer | {}} */
-  export let user = {}
+  /** @type {{
+   *   user?: import('@/modules/providers/anilist/al.d.ts').Viewer | import('@/modules/providers/myanimelist/mal.d.ts').Viewer | {}
+   * }} */
+  const { user = {} } = $props()
 </script>
 
 <div class='d-flex align-items-center pb-10'>

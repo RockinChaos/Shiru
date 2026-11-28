@@ -2,18 +2,19 @@
   import SmartImage from '@/components/visual/SmartImage.svelte'
   import { getAvatar } from '@/modules/util.js'
 
-  /** @type {import('@/modules/providers/anilist/al.d.ts').Viewer | import('@/modules/providers/myanimelist/mal.d.ts').Viewer | {}} */
-  export let user = {}
-
-  /** @type {string[]} */
-  export let messages = []
-
-  /** @type {Date} */
-  export let time
-
-  /** @type {'incoming' | 'outgoing'} */
-  export let type = 'incoming'
-  const incoming = type === 'incoming'
+  /** @type {{
+   *   user?: import('@/modules/providers/anilist/al.d.ts').Viewer | import('@/modules/providers/myanimelist/mal.d.ts').Viewer | {},
+   *   messages?: string[],
+   *   time: Date,
+   *   type?: 'incoming' | 'outgoing'
+   * }} */
+  const {
+    user = {},
+    messages = [],
+    time,
+    type = 'incoming'
+  } = $props()
+  const incoming = $derived(type === 'incoming')
 </script>
 
 <div class='message d-flex flex-row mt-15 overflow-y-auto' class:flex-row={incoming} class:flex-row-reverse={!incoming}>

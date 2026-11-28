@@ -1,13 +1,13 @@
 <script>
-  export let promise
-  export let containerClass = ''
+  /** @type {{ promise: any, containerClass?: string } & { [key: string]: any }} */
+  const { promise, containerClass = '', ...rest } = $props()
 </script>
 
 {#await promise then res}
   {#if !res || res?.errors}
-    {@const errors = res?.errors}
+    {const errors = $derived(res?.errors)}
     <div class='error-card p-20 d-flex align-items-center justify-content-center w-full h-387 {containerClass}'>
-      <div class='{$$restProps.class}'>
+      <div class={rest.class}>
         <h1 class='mb-5 text-white font-weight-bold text-center'>
           Ooops!
         </h1>
@@ -58,7 +58,7 @@
   {/if}
 {:catch error}
   <div class='error-card p-20 d-flex align-items-center justify-content-center w-full h-387 {containerClass}'>
-    <div class='{$$restProps.class}'>
+    <div class={rest.class}>
       <h1 class='mb-5 text-white font-weight-bold text-center'>
         Ooops!
       </h1>

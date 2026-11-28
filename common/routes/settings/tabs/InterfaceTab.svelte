@@ -6,10 +6,10 @@
   import { ELECTRON } from '@/modules/bridge.js'
   import SettingCard from '@/routes/settings/components/SettingCard.svelte'
   import { SUPPORTS } from '@/modules/support.js'
-  import { Trash2, RotateCcw } from 'lucide-svelte'
+  import { Trash2, RotateCcw } from '@/modules/lib/icons.js'
   import { genreList, tagList } from '@/modules/anime/anime.js'
   import CustomDropdown from '@/components/CustomDropdown.svelte'
-  export let settings
+  let { settings = $bindable() } = $props()
   const listStatus = [['Watching', 'CURRENT'], ['Planning', 'PLANNING'], ['Paused', 'PAUSED'], ['Completed', 'COMPLETED'], ['Dropped', 'DROPPED'], ['Rewatching', 'REPEATING'], ['Not on List', 'NOTONLIST']]
 
   function addSpoilerStatus() {
@@ -57,14 +57,14 @@
 
 <h4 class='mb-10 font-weight-bold'>Interface Settings</h4>
 <SettingCard title='Theme' description='Select how the app looks and feels, including colors, layouts, and other visual styles.'>
-  <select class='form-control bg-dark w-160 mw-full text-truncate' bind:value={settings.presetTheme} on:change={() => setStyle()}>
+  <select class='form-control bg-dark w-160 mw-full text-truncate' bind:value={settings.presetTheme} onchange={() => setStyle()}>
     <option value='default-dark' selected>Default (Dark)</option>
     <option value='default-amoled'>Default (AMOLED)</option>
   </select>
 </SettingCard>
 <SettingCard title='Scale' description='Adjust the size of text, buttons, and other interface elements to match your preference and screen size.'>
   <div class='form-group w-160 flex-shrink-0 my-auto'>
-    <input class='w-full p-2 bg-dark-light' type='range' id='ui-scale' min='0.5' max='2' step='0.05' bind:value={settings.uiScale} on:change={() => setScale()}/>
+    <input class='w-full p-2 bg-dark-light' type='range' id='ui-scale' min='0.5' max='2' step='0.05' bind:value={settings.uiScale} onchange={() => setScale()}/>
     <div class='d-flex align-items-center justify-content-center gap-2 position-relative'>
       <strong>{Math.round(settings.uiScale * 100)}%</strong>
       <button type='button' use:click={() => { settings.uiScale = 1; setScale() }} class='btn btn-danger btn-square px-5 d-flex align-items-center position-absolute right-0' data-toggle='tooltip' data-placement='left' data-title='Reset To Default Interface Scaling' disabled={settings.uiScale === 1}><RotateCcw size='1.8rem' /></button>
@@ -73,7 +73,7 @@
 </SettingCard>
 <SettingCard title='CSS Variables' description='Used for custom themes. Can change colors, sizes, spacing and more. Supports only variables.{!SUPPORTS.isAndroid ? ` Best way to discover variables is to use the built-in devtools.` : ``}'>
   <div class='d-flex flex-column'>
-    <textarea class='form-control w-md-500 w-full bg-dark' placeholder='--accent-color: #e5204c;' bind:value={$variables} />
+    <textarea class='form-control w-md-500 w-full bg-dark' placeholder='--accent-color: #e5204c;' bind:value={$variables}></textarea>
     <button type='button' use:click={() => ELECTRON.openDevTools()} class='btn btn-primary d-none align-items-center justify-content-center mt-10' class:d-flex={!SUPPORTS.isAndroid}><span class='text-truncate'>Open Devtools</span></button>
   </div>
 </SettingCard>
@@ -124,7 +124,7 @@
   </div>
 </SettingCard>
 <SettingCard title='Spoiler Control' description={'Control how much episode and series information is hidden to avoid spoilers. Each level includes everything from the level below it, and only applies to anime matching your configured spoiler status.' + '\n\n' + 'Minimal hides episode images. Moderate additionally hides episode descriptions, review counts, and tags considered media spoilers. Strict additionally hides episode titles, anime synopsis, ratings, and tags considered general spoilers. Hermit additionally hides episode durations.'}>
-  <select class='form-control bg-dark w-150 mw-full text-truncate' bind:value={settings.spoilers} on:change={(event) => { if (event.target.value === 'off') settings.spoilerStatus = [] }}>
+  <select class='form-control bg-dark w-150 mw-full text-truncate' bind:value={settings.spoilers} onchange={(event) => { if (event.target.value === 'off') settings.spoilerStatus = [] }}>
     <option value='off' selected>Off</option>
     <option value='minimal'>Minimal</option>
     <option value='moderate'>Moderate</option>
@@ -153,7 +153,7 @@
   </SettingCard>
 {/if}
 <SettingCard title='Adult Content' description='Adult enables searching for adult (18+) rated anime, typically series with nudity. Hentai enables searching straight up Hentai. This includes adding the Hentai home feed, Hentai genre, and Hentai related tags for search queries.'>
-  <select class='form-control bg-dark w-100 mw-full text-truncate' bind:value={settings.adult} on:change={(event) => ensureNotifyFeeds(event.currentTarget.value)}>
+  <select class='form-control bg-dark w-100 mw-full text-truncate' bind:value={settings.adult} onchange={(event) => ensureNotifyFeeds(event.currentTarget.value)}>
     <option value='none' selected>None</option>
     <option value='adult'>Adult</option>
     <option value='hentai'>Hentai</option>
@@ -170,7 +170,7 @@
 <h4 class='mb-10 font-weight-bold'>Accessibility Settings</h4>
 <SettingCard title='Show Labels' description='Shows additional text labels throughout the app for easier identification of buttons, icons and navigation.'>
   <div class='custom-switch fit-content'>
-    <input type='checkbox' id='show-labels' bind:checked={settings.showLabels} on:change={() => setScale()} />
+    <input type='checkbox' id='show-labels' bind:checked={settings.showLabels} onchange={() => setScale()} />
     <label for='show-labels'>{settings.showLabels ? 'On' : 'Off'}</label>
   </div>
 </SettingCard>
@@ -191,7 +191,7 @@
 {#if SUPPORTS.angle}
   <h4 class='mb-10 font-weight-bold'>Rendering Settings</h4>
   <SettingCard title='ANGLE Backend' description="What ANGLE backend to use for rendering. DON'T CHANGE WITHOUT REASON! On some Windows machines D3D9 might help with flicker. Changing this setting to something your device doesn't support might prevent Shiru from opening which will require a full reinstall. While Vulkan is an available option it might not be fully supported on Linux.">
-    <select class='form-control bg-dark w-300 mw-full text-truncate' bind:value={settings.angle} on:change={() => ELECTRON.setAngle(settings.angle)}>
+    <select class='form-control bg-dark w-300 mw-full text-truncate' bind:value={settings.angle} onchange={() => ELECTRON.setAngle(settings.angle)}>
       <option value='default' selected>Default</option>
       <option value='d3d9'>D3D9</option>
       <option value='d3d11'>D3D11</option>
@@ -238,9 +238,9 @@
   { source: 'releases', name: 'release', title: 'Releases Notifications', description: 'Choose which Releases feeds can notify you for each list status. All feeds are enabled by default. At least one feed must stay enabled per status. Enable another feed before turning off the last one, or remove the status to stop notifications.' },
   { source: 'rss', name: 'RSS', title: 'RSS Feed', description: 'When each RSS feed updates with new entries, notifications will be sent depending on your list status. These notifications will combine with Anilist and Releases notifications for the in-app notification tray.\n\nAt least one feed must stay enabled per status. Enable another feed before turning off the last one, or remove the status to stop notifications. If your RSS feed(s) mix audio types, you can toggle notifications for each audio type.' }
 ] as { source, name, title, description } (source)}
-  {@const notifyKey = `${source}Notify`}
-  {@const disabledKey = `${notifyKey}Disabled`}
-  {@const types = ['Sub', 'Dub', ...(source === 'releases' && settings.adult === 'hentai' ? ['Hentai'] : [])]}
+  {const notifyKey = $derived(`${source}Notify`)}
+  {const disabledKey = $derived(`${notifyKey}Disabled`)}
+  {const types = $derived(['Sub', 'Dub', ...(source === 'releases' && settings.adult === 'hentai' ? ['Hentai'] : [])])}
   <SettingCard class='{source === "releases" ? "release" : source}-notifications d-md-block pl-10 pr-10 pl-sm-20 pr-sm-20' {title} {description}>
     <div class='release-notify-rules fit-content mt-10 mw-full ml-md-auto'>
       {#if settings[notifyKey].length}
@@ -254,13 +254,13 @@
         </div>
       {/if}
       {#each settings[notifyKey] as status, i (i)}
-        {@const enabledTypes = types.filter(type => !settings[disabledKey]?.[status]?.includes(type))}
+        {const enabledTypes = $derived(types.filter(type => !settings[disabledKey]?.[status]?.includes(type)))}
         <div class='release-notify-rule d-grid align-items-center justify-content-start mb-10'>
           <div class='release-notify-feeds d-flex align-items-center text-center mx-5 mx-sm-10 ml-md-0 mr-md-10 order-1 order-md-0'>
             {#each types as type (type)}
               <div class='release-notify-feed d-flex align-items-center justify-content-center w-50 flex-shrink-0'>
                 <div class='custom-switch'>
-                  <input type='checkbox' role='switch' id='{source}-notify-{type}-{i}' checked={!settings[disabledKey]?.[status]?.includes(type)} disabled={enabledTypes.length === 1 && enabledTypes.includes(type)} aria-describedby='{source}-notify-help' aria-label={`${type} ${name} notifications for ${listStatus.find(option => option[1] === status)?.[0] || 'new status'}`} on:change={(event) => {
+                  <input type='checkbox' role='switch' id='{source}-notify-{type}-{i}' checked={!settings[disabledKey]?.[status]?.includes(type)} disabled={enabledTypes.length === 1 && enabledTypes.includes(type)} aria-describedby='{source}-notify-help' aria-label={`${type} ${name} notifications for ${listStatus.find(option => option[1] === status)?.[0] || 'new status'}`} onchange={(event) => {
                     const disabled = settings[disabledKey]?.[status] || []
                     settings[disabledKey] = { ...settings[disabledKey], [status]: event.currentTarget.checked ? disabled.filter(feed => feed !== type) : [...disabled, type] }
                   }} />
@@ -270,7 +270,7 @@
             {/each}
           </div>
           <div class='release-notify-status input-group d-contents d-md-flex'>
-            <select id='{source}-notify-{i}' class='form-control bg-dark text-truncate' aria-label={`${name} notification list status`} on:change={(event) => updateNotifyStatus(source, i, event.currentTarget.value)}>
+            <select id='{source}-notify-{i}' class='form-control bg-dark text-truncate' aria-label={`${name} notification list status`} onchange={(event) => updateNotifyStatus(source, i, event.currentTarget.value)}>
               <option disabled value='' selected={status === ''}>Select a status</option>
               {#each listStatus.filter(option => !settings[notifyKey].includes(option[1]) || status === option[1]) as option (option[1])}
                 <option value='{option[1]}' selected={status === option[1]}>{option[0]}</option>
@@ -325,7 +325,7 @@
           <div class='flex-shrink-1 w-150 font-size-16 text-center font-weight-bold'>Name</div>
           <div class='flex-shrink-1 w-150 font-size-16 text-center font-weight-bold'>Genres</div>
           <div class='flex-shrink-1 w-150 mr-5 font-size-16 text-center font-weight-bold'>Tags</div>
-          <div class='flex-shrink-1 w-30 font-size-16 text-center font-weight-bold hidden'>&nbsp;</div>
+          <div class='flex-shrink-1 w-30 font-size-16 text-center font-weight-bold hidden'></div>
         </div>
       {/if}
       <div class='d-flex mb-10 w-480 mw-full'>

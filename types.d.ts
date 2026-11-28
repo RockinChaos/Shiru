@@ -12,4 +12,4 @@ export const channel: EventEmitter & {
 }
 
 /** HTTP tracker exposed by the bundler's http-tracker alias. */
-export { default } from './node_modules/bittorrent-tracker/lib/client/http-tracker.js'
+export { default } from 'bittorrent-tracker/lib/client/http-tracker.js'
