@@ -41,8 +41,9 @@ export async function anitomyscript (...args) {
     }
     obj.anime_title = obj.anime_title.replace(/(?<=\s)-\s*|\s*-(?=\s)/g, '')
     if (Number(obj.anime_season) > 1) obj.anime_title += ' S' + Number(obj.anime_season)
-    if ((!obj.anime_type || ((Array.isArray(obj.anime_type) ? obj.anime_type[0] : obj.anime_type).toUpperCase()).includes('OAV')) && obj.anime_title.match(/\s*\(?oav\)?\s*$/i)) {
-      obj.anime_title = obj.anime_title.replace(/\s*\(?oav\)?\s*$/i, '')
+    const oavSuffix = /\s*\(?(?<![\p{L}\p{M}\p{N}_])oav\)?\s*$/iu
+    if ((!obj.anime_type || ((Array.isArray(obj.anime_type) ? obj.anime_type[0] : obj.anime_type).toUpperCase()).includes('OAV')) && oavSuffix.test(obj.anime_title)) {
+      obj.anime_title = obj.anime_title.replace(oavSuffix, '')
       addAnimeType(obj, 'OAV')
     }
     if (obj.file_name?.match(/(^|[\s()[\]\-_])NCED($|[\s()[\]\-_])/i)) addAnimeType(obj, 'NCED')
@@ -102,46 +103,29 @@ export default new class AnimeResolver {
     }
 
     // remove - :
-    const specialMatch = modified.match(/[-:]/g)
-    if (specialMatch) {
-      modified = modified.replace(/[-:]/g, '').replace(/[ ]{2,}/, ' ')
-      titles.add(modified)
-    }
+    const hasPunctuation = /[-:]/.test(modified)
+    /** @param {string} value */
+    const removePunctuation = value => hasPunctuation ? value.replace(/[-:]/g, '').replace(/ {2,}/, ' ') : value
+    if (hasPunctuation) titles.add(removePunctuation(modified))
 
     // remove (TV)
     const tvMatch = modified.match(/\(tv\)/i)
     if (tvMatch) {
       modified = modified.replace(/\(tv\)/i, '')
-      titles.add(modified)
+      titles.add(removePunctuation(modified))
     }
 
-    // Remove (Movie)
-    const movieMatch = modified.match(/\(movie\)/i) || modified.match(/movie/i)
-    if (movieMatch) {
-      modified = modified.replace(/\(movie\)/i, '').replace(/movie/i, '')
-      titles.add(modified)
+    // Remove parenthesized and standalone media tags
+    for (const tag of ['movie', 'ova', 'oav', 'ona']) {
+      const parenthesizedTag = new RegExp(String.raw`\(${tag}\)`, 'i')
+      const standaloneTag = new RegExp(String.raw`(?<![\p{L}\p{M}\p{N}_])${tag}(?![\p{L}\p{M}\p{N}_])`, 'iu')
+      const stripped = modified.replace(parenthesizedTag, '').replace(standaloneTag, '')
+      if (stripped !== modified) {
+        modified = stripped
+        titles.add(removePunctuation(modified))
+      }
     }
-
-    // Remove (OVA)
-    const ovaMatch = modified.match(/\(ova\)/i) || modified.match(/ova/i)
-    if (ovaMatch) {
-      modified = modified.replace(/\(ova\)/i, '').replace(/ova/i, '')
-      titles.add(modified)
-    }
-
-    // Remove (OAV)
-    const oavMatch = modified.match(/\(oav\)/i) || modified.match(/oav/i)
-    if (oavMatch) {
-      modified = modified.replace(/\(oav\)/i, '').replace(/oav/i, '')
-      titles.add(modified)
-    }
-
-    // Remove (ONA)
-    const onaMatch = modified.match(/\(ona\)/i) || modified.match(/ona/i)
-    if (onaMatch) {
-      modified = modified.replace(/\(ona\)/i, '').replace(/ona/i, '')
-      titles.add(modified)
-    }
+    modified = removePunctuation(modified)
 
     // Remove Episode Titles identified by -
     const splitMatch = title.match(/\s+-\s+/)
@@ -158,7 +142,7 @@ export default new class AnimeResolver {
     }
 
     // Remove numbers with spaces
-    const numbersMatch = modified.match(/\s?\d{2,}(?:\s?\d{2,})*\s?/g, '')
+    const numbersMatch = modified.match(/\s?\d{2,}(?:\s?\d{2,})*\s?/g)
     if (numbersMatch) {
       modified = modified.replace(/\s?\d{2,}(?:\s?\d{2,})*\s?/g, '')
       titles.add(modified)
