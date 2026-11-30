@@ -20,3 +20,37 @@ index 3a7043bb5b517e373ddb28a425dde08bf289d339..c2c4da82c8b7949f77a93dff4ccf133a
              return FileProvider.getUriForFile(context, authority, file);
          } catch (IllegalArgumentException e) {
              Logger.error("File not supported by provider", e);
+diff --git a/capacitor/src/main/java/com/getcapacitor/plugin/CapacitorCookieManager.java b/capacitor/src/main/java/com/getcapacitor/plugin/CapacitorCookieManager.java
+--- a/capacitor/src/main/java/com/getcapacitor/plugin/CapacitorCookieManager.java
++++ b/capacitor/src/main/java/com/getcapacitor/plugin/CapacitorCookieManager.java
+@@ -12,6 +12,5 @@ import java.util.ArrayList;
+ import java.util.Collections;
+ import java.util.HashMap;
+ import java.util.List;
+-import java.util.Locale;
+ import java.util.Map;
+ import java.util.Objects;
+@@ -78,8 +77,3 @@ public class CapacitorCookieManager extends CookieManager {
+-    private String getDomainFromCookieString(String cookie) throws URISyntaxException {
+-        String[] domain = cookie.toLowerCase(Locale.ROOT).split("domain=");
+-        return getSanitizedDomain(domain.length <= 1 ? null : domain[1].split(";")[0].trim());
+-    }
+-
+     /**
+      * Gets the cookies for the given URL.
+      * @param url the URL for which the cookies are requested
+@@ -202,12 +196,7 @@ public class CapacitorCookieManager extends CookieManager {
+             // process each of the headers
+             for (String headerValue : Objects.requireNonNull(responseHeaders.get(headerKey))) {
+-                try {
+-                    // Set at the requested server url
+-                    setCookie(uri.toString(), headerValue);
+-
+-                    // Set at the defined domain in the response or at default capacitor hosted url
+-                    setCookie(getDomainFromCookieString(headerValue), headerValue);
+-                } catch (Exception ignored) {}
++                // WebView scopes the cookie using the response URL and the cookie attributes.
++                setCookie(uri.toString(), headerValue);
+             }
+         }
+     }
