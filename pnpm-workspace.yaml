@@ -31,3 +31,7 @@ allowBuilds:
   'utf-8-validate': true
   'utp-native': true
   'wrtc': true
+
+permissions:
+  '@sveltejs/vite-devtools-svelte':
+    skills: false

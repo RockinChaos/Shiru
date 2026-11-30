@@ -67,7 +67,7 @@ export default class Subtitles {
     this.pendingSubtitles = []
     /** @type {boolean} */
     this.tracksReady = false
-    this.fonts = ['Roboto.ttf', 'NotoSansCJK.otf']
+    this.fonts = ['Roboto.ttf', 'NotoSansCJK.otf'].map(font => new URL(font, document.baseURI).href)
     this.useLocalFonts = settings.value.missingFont && typeof globalThis.queryLocalFonts === 'function'
     this.dropAllBlur = settings.value.disableSubtitleBlur
     this.renderer = null
@@ -216,8 +216,8 @@ export default class Subtitles {
         maxRenderHeight: parseInt(settings.value.subtitleRenderHeight) || 0,
         fallbackFont: settings.value.font?.name || 'roboto medium',
         availableFonts: {
-          'roboto medium': 'Roboto.ttf',
-          'noto sans cjk regular': 'NotoSansCJK.otf'
+          'roboto medium': this.fonts[0],
+          'noto sans cjk regular': this.fonts[1]
         },
         workerUrl: new URL('jassub/dist/jassub-worker.js', import.meta.url).toString(),
         wasmUrl: new URL('jassub/dist/jassub-worker.wasm', import.meta.url).toString(),

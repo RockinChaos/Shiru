@@ -101,6 +101,19 @@ TORRENT.portRequest(_settings).then(async () => {
     })
     TORRENT.portRequest(_settings).then(() => setupTorrentClient()).catch(error => notify('error', error.message))
   })
+  const hot = import.meta.hot
+  if (hot && !SUPPORTS.isAndroid) {
+    let reload = Promise.resolve()
+    const reconnect = () => {
+      reload = reload.then(async () => {
+        await TORRENT.portRequest(_settings, true)
+        await TORRENT.updateNetwork(status.value).catch(error => notify('error', error))
+        await setupTorrentClient()
+      }).catch(error => notify('error', error.message))
+    }
+    hot.on('shiru:torrent-rebuilt', reconnect)
+    hot.dispose(() => hot.off('shiru:torrent-rebuilt', reconnect))
+  }
   TORRENT.onRequest(opts => {
     ELECTRON.showAndFocus()
     debug(`Got torrent request for:`, JSON.stringify(opts))

@@ -194,7 +194,8 @@ export default class App {
       process.on('SIGTERM', () => this.destroy())
     }
 
-    this.mainWindow.loadURL(development ? 'http://localhost:5000/app.html' : `file://${join(__dirname, '/app.html')}`)
+    if (development) this.mainWindow.loadURL(process.env.ELECTRON_RENDERER_URL || 'http://localhost:5000/')
+    else this.mainWindow.loadFile(join(__dirname, 'index.html'))
 
     if (development) {
       this.mainWindow.webContents.once('did-finish-load', () => {
@@ -215,8 +216,19 @@ export default class App {
       }
     })
 
-    ipcMain.handle('torrent:portRequest', async (event, { settings, requestId }) => {
-      this.torrentAlive = false
+    ipcMain.handle('torrent:portRequest', async (event, { settings, requestId, reloadWorker }) => {
+      if (development && reloadWorker && event.sender === this.mainWindow.webContents) {
+        const torrentWindow = this.webtorrentWindow
+        this.torrentLoad = this.torrentLoad.catch(() => {}).then(async () => {
+          if (this.destroyed || torrentWindow.isDestroyed()) throw new Error('Torrent worker is unavailable')
+          await this.stopTorrentWorker(torrentWindow.webContents)
+          if (this.destroyed || torrentWindow.isDestroyed()) throw new Error('Torrent worker is unavailable')
+          this.torrentAlive = false
+          await torrentWindow.loadFile(join(__dirname, 'background.html'))
+        })
+      } else {
+        this.torrentAlive = false
+      }
       await this.torrentLoad
       const worker = this.webtorrentWindow?.webContents
       if (this.destroyed || !worker || worker.isDestroyed()) throw new Error('Torrent worker is unavailable')
@@ -351,7 +363,7 @@ export default class App {
         } catch {}
         this.webtorrentWindow = this.makeWebTorrentWindow()
       }
-      this.torrentLoad = this.webtorrentWindow.loadURL(development ? 'http://localhost:5000/background.html' : `file://${join(__dirname, '/background.html')}`)
+      this.torrentLoad = this.webtorrentWindow.loadFile(join(__dirname, 'background.html'))
       if (development) {
         this.webtorrentWindow.webContents.once('did-finish-load', () => {
           if (!this.destroyed && !this.mainWindow.isDestroyed() && !this.webtorrentWindow.isDestroyed()) this.webtorrentWindow.webContents.openDevTools({ mode: 'detach' })
@@ -363,6 +375,29 @@ export default class App {
         if (reason === 'crashed') this.setWebTorrentWindow(true)
       })
     }
+  }
+
+  async stopTorrentWorker(worker) {
+    // A host that hasn't initialized may never acknowledge shutdown.
+    if (!this.torrentAlive) {
+      worker.postMessage('torrent:destroy', null)
+      return
+    }
+    await new Promise((resolve, reject) => {
+      const finish = error => {
+        clearTimeout(timer)
+        ipcMain.off('torrent:destroyed', onDestroyed)
+        if (error) reject(error)
+        else resolve()
+      }
+      const onDestroyed = event => {
+        if (event.sender === worker) finish()
+      }
+      const timer = setTimeout(finish, 5_000)
+      timer.unref?.()
+      ipcMain.on('torrent:destroyed', onDestroyed)
+      try { worker.postMessage('torrent:destroy', null) } catch (error) { finish(error) }
+    })
   }
 
   destroyed = false
@@ -396,16 +431,7 @@ export default class App {
     try {
       if (this.webtorrentWindow && !this.webtorrentWindow.isDestroyed()) { // WebTorrent shouldn't ever be destroyed before main, but it's better to be safe.
         this.webtorrentWindow.webContents?.closeDevTools?.()
-        this.webtorrentWindow.webContents?.postMessage('torrent:destroy', null)
-        if (this.torrentAlive) { // If the app hasn't fully started there may be no response from WebTorrent and no data to save, best to not wait.
-          let resolveTimeout
-          await new Promise(resolve => {
-            ipcMain.once('torrent:destroyed', resolve)
-            resolveTimeout = setTimeout(resolve, 5_000)
-            resolveTimeout.unref?.()
-          })
-          clearTimeout(resolveTimeout)
-        }
+        await this.stopTorrentWorker(this.webtorrentWindow.webContents)
       }
     } catch {} // WebTorrent crashed... prevents hanging infinitely.
     if (!this.updater.install(forceRunAfter)) app.quit()

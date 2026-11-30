@@ -128,7 +128,7 @@ declare global {
       launchExternal: (path: string, externalWatched?: () => void) => Promise<string | void>
       updateNetwork: (status: string) => Promise<void>
       updateSettings: (settings: Record<string, any>) => Promise<void>
-      portRequest: (settings: Record<string, any>) => Promise<void>
+      portRequest: (settings: Record<string, any>, reloadWorker?: boolean) => Promise<void>
     }
     common: {
       getAppVersion: () => Promise<string>

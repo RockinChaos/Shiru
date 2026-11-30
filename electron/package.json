@@ -10,9 +10,9 @@
   "homepage": "https://shiru.app/",
   "desktopName": "com.github.rockinchaos.shiru.desktop",
   "scripts": {
-    "start": "cross-env NODE_ENV=development DEV_ENV=electron webpack serve",
-    "web:watch": "webpack serve",
-    "web:build": "cross-env NODE_ENV=production webpack build",
+    "start": "electron-vite dev --watch --entry build/main.js",
+    "preview": "electron-vite preview --entry build/main.js",
+    "web:build": "electron-vite build",
     "electron:start": "electron ./build/main.js",
     "build": "pnpm run web:build && electron-builder",
     "electron:build": "electron-builder",
@@ -22,11 +22,11 @@
     "@electron/notarize": "^3.1.2",
     "client": "workspace:*",
     "common": "workspace:*",
-    "concurrently": "^10.0.7",
     "electron": "45.4.1",
     "electron-builder": "^26.18.1",
     "electron-log": "^5.4.4",
     "electron-updater": "^6.8.12",
+    "electron-vite": "^6.0.0",
     "js-yaml": "^5.5.0"
   },
   "dependencies": {

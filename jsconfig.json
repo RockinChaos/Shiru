@@ -21,7 +21,7 @@
       "@client/*": ["./client/*"],
       "@extensions/*": ["./extensions/*"],
       "bridge": ["./types.d.ts"],
-      "debug": ["./common/modules/lib/debug.js"],
+      "debug": ["./common/modules/lib/debug.cjs"],
       "webtorrent-client": ["./client/core/webtorrent.js"],
       "http-tracker": ["./types.d.ts"],
       "bittorrent-tracker/lib/client/http-tracker.js": ["./client/node_modules/bittorrent-tracker/lib/client/http-tracker.js"]

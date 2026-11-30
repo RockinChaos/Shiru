@@ -192,9 +192,10 @@ contextBridge.exposeInMainWorld('torrent', {
   /**
    * Requests a worker message port and connects the remote client.
    * @param {Record<string, any>} settings
+   * @param {boolean} [reloadWorker=false] Reloads the rebuilt worker in development.
    * @returns {Promise<void>}
    */
-  portRequest: (settings) => new Promise((resolve, reject) => {
+  portRequest: (settings, reloadWorker = false) => new Promise((resolve, reject) => {
     cancelPortRequest?.(new Error('Torrent connection request superseded'))
     if (torrentPort) client.disconnect()
     torrentPort?.close()
@@ -231,7 +232,7 @@ contextBridge.exposeInMainWorld('torrent', {
     }
     cancelPortRequest = finish
     ipcRenderer.on('torrent:port', onPort)
-    ipcRenderer.invoke('torrent:portRequest', { settings, requestId }).catch(finish)
+    ipcRenderer.invoke('torrent:portRequest', { settings, requestId, reloadWorker }).catch(finish)
   })
 })
 

@@ -49,11 +49,11 @@ class Worker {
     this.module = module
     try {
       let source
-      if (id.startsWith('extension:')) source = (await Promise.race([import(/* webpackIgnore: true */ module), this.#terminated()])).default
+      if (id.startsWith('extension:')) source = (await Promise.race([import(/* @vite-ignore */ module), this.#terminated()])).default
       else {
         const blob = new Blob([module], { type: 'application/javascript' })
         const blobUrl = URL.createObjectURL(blob)
-        source = (await Promise.race([import(/* webpackIgnore: true */ blobUrl), this.#terminated()])).default
+        source = (await Promise.race([import(/* @vite-ignore */ blobUrl), this.#terminated()])).default
       }
       source.anitomyscript = (await Promise.race([import('anitomyscript'), this.#terminated()])).default
       if (Object.keys(opts.settings ?? {}).length) source.settings = opts.settings
