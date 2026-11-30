@@ -16,6 +16,7 @@ module.exports = defineConfig(async () => {
     port: 5001,
     alias
   })
+  renderer.resolve.dedupe.push('@capacitor/core')
   renderer.server.host = '127.0.0.1' // Windows ADB reverse connects over IPv4.
   renderer.plugins.push(runtimePlugin(platform, {
     // Disable native WebRTC in the Capacitor background process to save resources.

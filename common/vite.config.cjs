@@ -32,6 +32,7 @@ async function rendererConfig(platform, { entry, port, alias = {}, emptyOutDir =
         '/renderer.js': entry,
         ...alias,
         ...aliases,
+        bottleneck: require.resolve('bottleneck/light.js'), // The renderer only needs local rate limiting.
         events: require.resolve('events/'),
         'bittorrent-tracker/lib/client/websocket-tracker.js': join(client, 'node_modules/bittorrent-tracker/lib/client/websocket-tracker.js')
       },

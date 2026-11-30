@@ -23,7 +23,6 @@
   import Stats, { stats, toggleStats } from '@/routes/player/components/Stats.svelte'
   import TorrentStats from '@/routes/player/components/TorrentStats.svelte'
   import { click } from '@/modules/lib/click.js'
-  import VideoDeband from 'video-deband'
   import NestedDropdown from '@/components/overlays/NestedDropdown.svelte'
   import Helper from '@/modules/providers/helper.js'
 
@@ -220,23 +219,9 @@
     }
   }
 
-  /**
-   * @type {VideoDeband}
-   */
+  /** @type {import('video-deband').default | undefined} */
   let deband = $state()
-
-  function loadDeband (load, video) {
-    if (!video) return
-    if (load && !deband) {
-      deband = new VideoDeband(video)
-      deband.canvas.classList.add('deband-canvas')
-      video.before(deband.canvas)
-    } else if (!load && deband) {
-      deband.destroy()
-      deband.canvas.remove()
-      deband = null
-    }
-  }
+  const debandEnabled = $derived($settings.playerDeband)
 
   /**
    * Clears the previous playback state and prepares the selected file.
@@ -1068,9 +1053,36 @@
     untrack(() => setDiscordRPC(playing, browsing))
   })
   $effect(() => {
-    const enabled = $settings.playerDeband
     const element = video
-    untrack(() => loadDeband(enabled, element))
+    if (!debandEnabled || !element) return
+
+    const signal = getAbortSignal()
+    let filter
+    let frameRequest
+
+    import('video-deband').then(({ default: VideoDeband }) => {
+      if (signal.aborted) return
+
+      filter = new VideoDeband(element)
+      filter.canvas.classList.add('deband-canvas')
+      // The filter registers its frame callback first. Keep the video visible until it draws.
+      frameRequest = element.requestVideoFrameCallback(() => {
+        frameRequest = undefined
+        if (signal.aborted) return
+        element.before(filter.canvas)
+        deband = filter
+      })
+    }).catch(error => {
+      filter?.destroy()
+      filter = undefined
+      if (!signal.aborted) console.warn('Failed to enable video debanding', error)
+    })
+
+    return () => {
+      if (frameRequest !== undefined) element.cancelVideoFrameCallback(frameRequest)
+      filter?.destroy()
+      deband = undefined
+    }
   })
   $effect(() => {
     const playing = media

@@ -8,7 +8,6 @@ import { writable } from 'simple-store-svelte'
 import { toast } from '@/modules/lib/toast.js'
 import equal from 'fast-deep-equal/es6'
 import { wrap } from 'comlink'
-import { parse } from 'tldts'
 import Debug from 'debug'
 const debug = Debug('ui:extension-manager')
 
@@ -1130,20 +1129,21 @@ class ExtensionManager {
   }
 
   /**
-   * Checks if a URL points to a private or local network address.
-   * Blocks non-HTTP protocols, private IP ranges, and hostnames without a valid public TLD.
+   * Checks whether the extension proxy should block a URL.
    *
    * @param {string} url The URL to check.
-   * @returns {boolean} True if the URL is private or local, false otherwise.
+   * @returns {boolean} True for non-HTTP(S) URLs, IP literals, or malformed hostnames.
    */
   isPrivateOrLocal(url) {
     try {
       const { hostname, protocol } = new URL(url)
       if (protocol !== 'http:' && protocol !== 'https:') return true
       const cleanHostname = hostname.startsWith('[') ? hostname.slice(1, -1) : hostname
-      if (is_ip_private(cleanHostname)) return true
-      const { publicSuffix } = parse(cleanHostname)
-      return !publicSuffix
+      // The IP checker returns a boolean for both public and private IP literals.
+      if (is_ip_private(cleanHostname) !== undefined) return true
+      const domain = cleanHostname.replace(/\.+$/, '')
+      const validLabel = /^[a-z0-9_](?:[a-z0-9_-]{0,61}[a-z0-9_])?$/i
+      return domain.length > 255 || domain.split('.').some(label => !validLabel.test(label))
     } catch {
       return true
     }
