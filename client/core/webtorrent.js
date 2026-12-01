@@ -844,10 +844,10 @@ export default class TorrentClient {
   }
 
   /**
-   * Launches the configured desktop player or returns an Android playback intent.
+   * Launches the configured desktop player or returns the stream URL for Android playback.
    * @param {string} path Path of the file to view.
    * @param {() => void} [externalWatched] Receives elapsed playback time when the desktop player closes.
-   * @returns {Promise<string|void>} Android intent URL, or no value for desktop playback or a missing file.
+   * @returns {Promise<string|void>} HTTP stream URL when external playback is available.
    */
   async launchExternal(path, externalWatched = () => {}) {
     const found = this.client.torrents.find(_torrent => _torrent.current)?.files?.find(file => file.path === path)
@@ -867,7 +867,7 @@ export default class TorrentClient {
         externalWatched()
       })
       return url
-    } else if (SUPPORTS.isAndroid) return `intent://localhost:${this.torrentServer.address().port}${found.streamURL}#Intent;type=video/any;scheme=http;end;`
+    } else if (SUPPORTS.isAndroid) return `http://localhost:${this.torrentServer.address().port}${found.streamURL}`
   }
 
   /**

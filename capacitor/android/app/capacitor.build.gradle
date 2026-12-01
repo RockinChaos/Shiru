@@ -18,7 +18,7 @@ dependencies {
     implementation project(':capacitor-splash-screen')
     implementation project(':capacitor-toast')
     implementation project(':capawesome-team-capacitor-android-foreground-service')
-    implementation project(':capacitor-intent-uri')
+    implementation project(':capgo-capacitor-intent-launcher')
     implementation project(':capacitor-nodejs')
     implementation "net.lingala.zip4j:zip4j:2.11.5"
     implementation "androidx.core:core:1.6.0"

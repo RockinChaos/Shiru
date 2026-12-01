@@ -29,8 +29,8 @@ project(':capacitor-toast').projectDir = new File('../../node_modules/.pnpm/@cap
 include ':capawesome-team-capacitor-android-foreground-service'
 project(':capawesome-team-capacitor-android-foreground-service').projectDir = new File('../../node_modules/.pnpm/@capawesome-team+capacitor-_1c1bcbc7c80ea641a7bd60077cb62415/node_modules/@capawesome-team/capacitor-android-foreground-service/android')
 
-include ':capacitor-intent-uri'
-project(':capacitor-intent-uri').projectDir = new File('../../node_modules/.pnpm/capacitor-intent-uri@0.0.2_@capacitor+core@8.6.2/node_modules/capacitor-intent-uri/android')
+include ':capgo-capacitor-intent-launcher'
+project(':capgo-capacitor-intent-launcher').projectDir = new File('../../node_modules/.pnpm/@capgo+capacitor-intent-lau_b10cc01bd2ac938d9597a2c367da2e85/node_modules/@capgo/capacitor-intent-launcher/android')
 
 include ':capacitor-nodejs'
 project(':capacitor-nodejs').projectDir = new File('../../node_modules/.pnpm/capacitor-nodejs@https+++gi_e4e57f3253e91e10e957733dcac402e8/node_modules/capacitor-nodejs/android')

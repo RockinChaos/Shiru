@@ -1,4 +1,5 @@
 nodeLinker: hoisted
+minimumReleaseAge: 10080
 
 allowBuilds:
   utp-native: true

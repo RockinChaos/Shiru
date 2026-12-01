@@ -2,7 +2,7 @@
 import { App as Capacitor } from '@capacitor/app'
 import { Toast } from '@capacitor/toast'
 import { Browser } from '@capacitor/browser'
-import { IntentUri } from 'capacitor-intent-uri'
+import { IntentLauncher, ActivityAction } from '@capgo/capacitor-intent-launcher'
 import { Filesystem } from '@capacitor/filesystem'
 import { development, keyboardVisible} from '../main/util.js'
 import { SplashScreen } from '@capacitor/splash-screen'
@@ -372,12 +372,14 @@ window.android = {
     })
   },
   /**
-   * Launches an external playback intent and shows a foreground service while playback is active, resolves when the app returns to the foreground.
-   * @param {string} url The intent URL to launch externally.
+   * Opens the stream in an Android player and keeps the foreground service active until return.
+   * @param {string} url The HTTP stream URL or intent URL.
    * @returns {Promise<void>} Resolves when the app returns and the service stops.
    */
-  launchExternal: (url) => {
-    ForegroundService.startForegroundService({
+  launchExternal: async (url) => {
+    // Android workers can still return Shiru's wrapped stream URL.
+    const streamUrl = url.replace(/^intent:\/\/(localhost:\d+\/.*)#Intent;type=video\/any;scheme=http;end;$/, 'http://$1')
+    await ForegroundService.startForegroundService({
       id: STREAMING_FG_ID,
       title: 'External Playback',
       body: 'Delivering Content To Your External Player',
@@ -386,11 +388,17 @@ window.android = {
       serviceType: ServiceType.MediaPlayback,
       silent: true
     })
-    return new Promise((resolve) => {
-      IntentUri.openUri({ url }).then(() => {
-        ForegroundService.stopForegroundService()
-        resolve()
-      })
-    })
+    let resumeListener
+    try {
+      let resume
+      const resumed = new Promise(resolve => { resume = resolve })
+      resumeListener = await Capacitor.addListener('resume', resume)
+      await Promise.race([
+        IntentLauncher.startActivityAsync({ action: ActivityAction.VIEW, data: streamUrl, type: 'video/any' }),
+        resumed
+      ])
+    } finally {
+      await Promise.all([resumeListener?.remove(), ForegroundService.stopForegroundService()])
+    }
   }
 }

@@ -3,6 +3,7 @@ packages:
 
 shamefullyHoist: true
 blockExoticSubdeps: false
+minimumReleaseAge: 10080
 
 overrides:
   '@electron/universal': '3.0.4'
@@ -36,3 +37,32 @@ allowBuilds:
 permissions:
   '@sveltejs/vite-devtools-svelte':
     skills: false
+
+minimumReleaseAgeExclude:
+  - '@babel/core@7.29.16'
+  - '@babel/helper-module-transforms@7.29.16'
+  - '@babel/traverse@7.29.16'
+  - '@lucide/svelte@1.83.0'
+  - '@sveltejs/vite-devtools-svelte@0.11.1'
+  - '@babel/generator@7.29.16'
+  - 'rolldown@1.3.4'
+  - vite@8.4.0
+  - '@babel/helpers@7.29.16'
+  - '@rolldown/binding-android-arm-eabi@1.3.4'
+  - '@rolldown/binding-android-arm64@1.3.4'
+  - '@rolldown/binding-darwin-arm64@1.3.4'
+  - '@rolldown/binding-darwin-x64@1.3.4'
+  - '@rolldown/binding-freebsd-x64@1.3.4'
+  - '@rolldown/binding-linux-arm-gnueabihf@1.3.4'
+  - '@rolldown/binding-linux-arm64-gnu@1.3.4'
+  - '@rolldown/binding-linux-arm64-musl@1.3.4'
+  - '@rolldown/binding-linux-ppc64-gnu@1.3.4'
+  - '@rolldown/binding-linux-s390x-gnu@1.3.4'
+  - '@rolldown/binding-linux-x64-gnu@1.3.4'
+  - '@rolldown/binding-linux-x64-musl@1.3.4'
+  - '@rolldown/binding-openharmony-arm64@1.3.4'
+  - '@rolldown/binding-wasm32-wasi@1.3.4'
+  - '@rolldown/binding-win32-arm64-msvc@1.3.4'
+  - '@rolldown/binding-win32-x64-msvc@1.3.4'
+  - 'postcss@8.5.34'
+  - 'tinyexec@1.4.0'

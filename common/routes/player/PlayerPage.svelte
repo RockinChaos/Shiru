@@ -448,9 +448,11 @@
   }
 
   let externalPlaying = false
+  let externalLaunchPending = false
   function playPause () {
     if (hidden) return
     if (externalPlayback) {
+      if (externalLaunchPending) return
       const duration = current.media?.media?.duration || durationMap[current.media?.media?.format]
       const file = current
       const startTime = Date.now()
@@ -463,10 +465,16 @@
         targetTime = watchTime > watchDuration ? watchDuration : watchTime
         launchedExternal = false
       }
+      externalLaunchPending = SUPPORTS.isAndroid
       TORRENT.launchExternal(file?.path, externalWatched).then(url => {
-        if (SUPPORTS.isAndroid && url && current === file) ANDROID.launchExternal?.(url)?.then?.(() => externalWatched())
         externalPlaying = true
-      }).catch(error => console.warn('Failed to launch external player', error))
+        if (SUPPORTS.isAndroid && url && current === file) return ANDROID.launchExternal?.(url)?.then(externalWatched)
+      }).catch(error => {
+        if (SUPPORTS.isAndroid && current === file) externalPlaying = false
+        console.warn('Failed to launch external player', error)
+      }).finally(() => {
+        externalLaunchPending = false
+      })
     } else paused = !paused
     resetImmerse()
     updateSubs()

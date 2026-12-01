@@ -18,8 +18,7 @@
   },
   "devDependencies": {
     "@capacitor/assets": "^4.0.0",
-    "@capacitor/cli": "^8.6.2",
-    "nodejs-mobile-gyp": "^0.4.0"
+    "@capacitor/cli": "^8.6.2"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.2",
@@ -33,7 +32,7 @@
     "@capacitor/splash-screen": "^8.0.2",
     "@capacitor/toast": "^8.0.1",
     "@capawesome-team/capacitor-android-foreground-service": "^8.1.0",
-    "capacitor-intent-uri": "^0.0.2",
+    "@capgo/capacitor-intent-launcher": "^8.3.45",
     "capacitor-nodejs": "https://github.com/RockinChaos/capacitor-nodejs/releases/download/v1.0.0-beta.16/capacitor-nodejs-1.0.0-beta.16.tgz",
     "client": "workspace:*",
     "common": "workspace:*",
