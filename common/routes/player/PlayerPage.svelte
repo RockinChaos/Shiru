@@ -206,6 +206,7 @@
       src = ''
       buffering = true
       current = null
+      ended = false
       currentTime = 0
       targetTime = 0
       if (subs) {
@@ -275,6 +276,7 @@
     } else externalPlaying = false
     if (current !== file) return
     updateMedia(current)
+    ended = false
     paused = true
     if (!launchExternal) {
       currentTime = 0
@@ -1182,7 +1184,7 @@
       immersed = false
     }}
     onplay={updatew2g}
-      onseeked={event => {
+    onseeked={event => {
       updatew2g(event)
       updateAndroidMediaSession()
     }}
@@ -1192,11 +1194,12 @@
       checkSkippableChapters(event)
     }}
     onwaiting={showBuffering}
-      onloadeddata={hideBuffering}
-      oncanplay={hideBuffering}
-      onplaying={hideBuffering}
-      onloadedmetadata={event => {
-    hideBuffering(event)
+    onloadstart={() => (ended = false)}
+    onloadeddata={hideBuffering}
+    oncanplay={hideBuffering}
+    onplaying={hideBuffering}
+    onloadedmetadata={event => {
+      hideBuffering(event)
       thumbnails.start(event)
       chapters?.load(current, safeduration)
       autoPlay()
@@ -1297,12 +1300,12 @@
     {/if}
     {#if !miniplayer || !miniplayerShelved}
       <div class='d-flex align-items-center position-relative' class:mb-50={!miniplayer} style='width: 100%;' title='Play/Pause'>
-        <div class='position-absolute bufferingDisplay pointer-events-none' style='left: 50%; margin-left: -2.5rem;' class:d-none={SUPPORTS.isAndroid && $pictureInPicture}></div>
+        <div class='position-absolute bufferingDisplay pointer-events-none' style='left: 50%; margin-left: -20px;' class:d-none={SUPPORTS.isAndroid && $pictureInPicture}></div>
         <span class='icon ctrl position-absolute rounded-10 text-white' style={externalPlayback ? `left: 5%` : `left: 15%`} title='{hasLast ? `Last` : `No Previous Episode`}' data-name='playPause' disabled={!hasLast} class:not-allowed={!hasLast} class:text-very-muted={!hasLast} class:hidden={SUPPORTS.isAndroid && $pictureInPicture} use:click={playLast}>
           <SkipBack size='3rem' fill='currentColor' />
         </span>
         <span class='icon ctrl position-absolute rounded-10 text-white' data-name='playPause' style='left: 50%; margin-left: -3rem;' class:hidden={SUPPORTS.isAndroid && $pictureInPicture} use:click={playPause}>
-          {#if ended}
+          {#if ended && !buffering}
             <RotateCw size='3rem' />
           {:else}
             {#if paused}
@@ -1369,7 +1372,7 @@
     </div>
     <div class='d-flex'>
       <span class='icon ctrl m-5 text-white' title='Play/Pause [Space]' data-name='playPause' use:click={playPause}>
-        {#if ended}
+        {#if ended && !buffering}
           <RotateCw size='2rem' />
         {:else}
           {#if paused}
@@ -1785,6 +1788,7 @@
   }
 
   .bufferingDisplay {
+    box-sizing: border-box;
     border: 4px solid hsla(var(--white-color-hsl), 0);
     border-top: 4px solid var(--white-color);
     border-radius: 50%;
