@@ -285,11 +285,13 @@
             </div>
           {/if}
           {#if episodeList?.length}
-            <div class='w-full d-flex d-lg-none flex-row align-items-center pt-20 mt-10 pointer' aria-hidden='true' use:click={() => { episodeOrder = !episodeOrder }}>
+            <div class='w-full d-flex d-lg-none flex-row align-items-center pt-20 mt-10' class:pointer={episodeList.length > 1} aria-hidden='true' use:click={() => { if (episodeList.length > 1) episodeOrder = !episodeOrder }}>
               <hr class='w-full' />
               <div class='position-absolute font-size-18 font-weight-semi-bold px-20 text-white' style='left: 50%; transform: translateX(-50%);'>Episodes</div>
               <hr class='w-full' />
-              <div class='ml-auto pl-20 font-size-12 more text-muted text-nowrap pr-20' use:click={() => { episodeOrder = !episodeOrder }}>Reverse</div>
+              {#if episodeList.length > 1}
+                <div class='ml-auto pl-20 font-size-12 more text-muted text-nowrap pr-20' use:click={() => { episodeOrder = !episodeOrder }}>Reverse</div>
+              {/if}
             </div>
           {/if}
           <div class='col-lg-5 col-12 d-lg-none flex-column mt-20'>
@@ -335,9 +337,11 @@
         </div>
       </div>
       <div class='col-lg-5 col-12 d-none d-lg-flex flex-column pl-lg-20' bind:this={rightColumn}>
-        <button type='button' class='btn btn-square rounded-circle w-40 h-40 order pointer z-30 bg-dark-very-light position-absolute d-flex align-items-center justify-content-center text-white' class:d-none={!episodeList?.length} data-toggle='tooltip' data-placement='top' data-target-breakpoint='md' data-title='Reverse Episodes' use:click={()=> { episodeOrder = !episodeOrder }}>
-          <EpisodeOrderIcon size='2rem' />
-        </button>
+        {#if episodeList?.length > 1}
+          <button type='button' class='btn btn-square rounded-circle w-40 h-40 order pointer z-30 bg-dark-very-light position-absolute d-flex align-items-center justify-content-center text-white' data-toggle='tooltip' data-placement='top' data-target-breakpoint='md' data-title='Reverse Episodes' use:click={()=> { episodeOrder = !episodeOrder }}>
+            <EpisodeOrderIcon size='2rem' />
+          </button>
+        {/if}
         <EpisodeList bind:episodeLoad bind:episodeList media={staticMedia} {episodeOrder} {userProgress} {watched} {hasSpoiler} episodeCount={getMediaMaxEp(media)} {play} />
       </div>
     </div>
