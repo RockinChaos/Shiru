@@ -46,10 +46,15 @@
     const image = event.target
     if (/ytimg\.com|youtube\.com|youtube-nocookie\.com|youtu\.be/i.test(image.currentSrc || image.src) && image.naturalWidth === 120 && image.naturalHeight === 90) handleError()
   }
-  $effect(() => {
-    if (images) { index = 0; resolvedImages = []; failed = false; }
+  let stableImages = []
+  const sourceImages = $derived.by(() => {
+    if (images.length !== stableImages.length || images.some((image, position) => image !== stableImages[position])) stableImages = images
+    return stableImages
   })
-  const filteredImages = $derived(images.filter(Boolean))
+  $effect(() => {
+    if (sourceImages) { index = 0; resolvedImages = []; failed = false; }
+  })
+  const filteredImages = $derived(sourceImages.filter(Boolean))
   $effect(() => {
     const position = index
     const candidates = filteredImages

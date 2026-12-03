@@ -115,7 +115,7 @@
     }
   }
 
-  let episodeList = $state([])
+  let episodeList = $state.raw([])
   let episodeLoad = $state(null)
 
   let rightColumn = $state()

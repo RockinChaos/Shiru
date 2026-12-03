@@ -87,7 +87,7 @@
 
   let loadScroll = $state(false)
   const maxEpisodes = 15
-  let currentEpisodes = $state([])
+  let currentEpisodes = $state.raw([])
 
   // Optional metadata loads as each episode row needs it.
   function lazyPromise(loader) {
