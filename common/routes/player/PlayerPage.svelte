@@ -332,7 +332,9 @@
     if (!animeProgress) return
 
     skipNextProgress = true
-    const currentTime = Math.max(animeProgress.currentTime - 5, 0) // Load 5 seconds before
+    // Load 5 seconds before, unless the episode was finished or within 10 seconds of the end.
+    const remaining = animeProgress.safeduration ? animeProgress.safeduration - animeProgress.currentTime : Infinity
+    const currentTime = remaining <= 10 ? animeProgress.currentTime : Math.max(animeProgress.currentTime - 5, 0)
     seek(currentTime - video.currentTime)
   }
 
@@ -477,6 +479,9 @@
       }).finally(() => {
         externalLaunchPending = false
       })
+    } else if (ended && !video.ended) {
+      seek(-currentTime)
+      paused = false
     } else paused = !paused
     resetImmerse()
     updateSubs()
@@ -1185,6 +1190,8 @@
     }}
     onplay={updatew2g}
     onseeked={event => {
+      // The browser can stop just short of the real end, so a paused video with no time left is treated as ended.
+      if (paused && (safeduration - video.currentTime | 0) === 0) ended = true
       updatew2g(event)
       updateAndroidMediaSession()
     }}
