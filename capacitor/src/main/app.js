@@ -127,7 +127,7 @@ export default class App {
       } else this.canNotify = true
     })
     LocalNotifications.addListener('localNotificationActionPerformed', (notification) => {
-      const url = ['watch_anime', 'update_now'].includes(notification.actionId) ? notification.notification.extra?.buttons?.[0]?.activation : notification.notification.extra?.buttons?.[notification.notification.extra?.buttons?.length - 1]?.activation
+      const url = ['watch_anime', 'update_now'].includes(notification.actionId) ? notification.notification.extra?.buttons?.[0]?.activation : (notification.actionId === 'tap' && notification.notification.extra?.launch) || notification.notification.extra?.buttons?.[notification.notification.extra?.buttons?.length - 1]?.activation
       if (url) {
         const checkInterval = setInterval(() => {
           if (this.handleNotify) {
@@ -150,7 +150,7 @@ export default class App {
           body: opts.message,
           actionTypeId: opts.button?.length > 1 ? opts.button[0].text?.includes('Start') ? 'start_watching' : (opts.button[0].text?.includes('Continue') ? 'continue_watching' : (opts.button[0].text?.includes('Update') ? 'update_app' : 'watch_now')) : (opts.button?.length ? 'view_anime' : undefined),
           attachments: [{ id: 'my_preview', url: opts.heroImg || opts.iconXL || opts.icon }],
-          extra: { buttons: opts.button },
+          extra: { buttons: opts.button, launch: opts.activation?.launch },
           isExactNotification: false,
         }]
       })

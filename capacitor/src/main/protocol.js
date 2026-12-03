@@ -18,7 +18,8 @@ export default class Protocol {
     schedule: () => ipcWire.send('common:onRequestPage', 'schedule'),
     donate: () => Browser.open({ url: 'https://contribute.shiru.app/' }),
     update: () => ipcWire.emit('common:quitAndInstall'),
-    changelog: () => Browser.open({ url: 'https://latest.shiru.app/' })
+    changelog: version => Browser.open({ url: /^\d+\.\d+\.\d+(-[\w.-]+)?\/?$/.test(version) ? `https://releases.shiru.app/v${version.replace(/\/$/, '')}` : 'https://latest.shiru.app/' }),
+    viewupdate: () => ipcWire.send('common:onRequestModal', 'update_prompt')
   }
 
   protocolRx = /shiru:\/\/([a-z0-9]+)\/(.*)/i

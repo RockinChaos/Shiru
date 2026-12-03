@@ -71,10 +71,10 @@
           COMMON.notify({
             title: 'Update Available!',
             message: `An update to v${version}${semver.prerelease(version) ? ' (Nightly)' : ''} ${SUPPORTS.isAndroid || manualInstall ? 'is available for download and installation' : 'has been downloaded and is ready for installation'}.`,
-            button: [{ text: 'Update Now', activation: 'shiru://update/' }, { text: `What's New`, activation: 'shiru://changelog/' }],
+            button: [{ text: 'Update Now', activation: 'shiru://update/' }, { text: `What's New`, activation: `shiru://changelog/${version}` }],
             activation: {
               type: 'protocol',
-              launch: 'shiru://show/'
+              launch: 'shiru://viewupdate/'
             }
           })
         }
