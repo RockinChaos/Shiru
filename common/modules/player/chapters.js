@@ -124,7 +124,7 @@ export default class Chapters {
 
   // remaps chapters to what the seekbar uses and adds potentially missing chapters
   sanitise (_chapters, safeduration) {
-    if (!_chapters?.length) return []
+    if (!_chapters?.length || !(safeduration > 0)) return []
     const first = _chapters[0]
     for (const chapter of _chapters) { // Fix negative values
       if (typeof chapter.start === 'number' && chapter.start < 0) chapter.start = -chapter.start // Fixes negative start values, likely was a mistake and is actually correct if positive.

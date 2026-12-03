@@ -1363,7 +1363,7 @@
         class='font-size-20'
         length={safeduration}
         {buffer}
-        progress={currentTime / safeduration * 100}
+        progress={safeduration > 0 ? currentTime / safeduration * 100 : 0}
         onseeking={handleMouseDown}
         onseeked={handleMouseUp}
         chapters={chapters?.sanitise($chapters, safeduration) || []}
