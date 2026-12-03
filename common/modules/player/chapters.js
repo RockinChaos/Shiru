@@ -150,7 +150,7 @@ export default class Chapters {
     _chapters[0].start = 0
 
     this.#mergeMicroSkippable(_chapters)
-    if (JSON.stringify(this.#data) !== JSON.stringify(_chapters)) this.#set(_chapters)
+    this.#data = _chapters
 
     const sanitised = []
     let chapterCounter = 1
