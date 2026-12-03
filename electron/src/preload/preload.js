@@ -50,7 +50,7 @@ contextBridge.exposeInMainWorld('torrent', {
   debug: async (debug) => (await client).setDebug(debug),
   /**
    * Rescans cached torrent files.
-   * @returns {Promise<{missingCount: number, removedCount: number}>}
+   * @returns {Promise<{scannedCount: number, missingCount: number, removedCount: number, limitReached: boolean}>}
    */
   rescan: async () => (await client).rescan(),
   /**

@@ -5,6 +5,9 @@ import { randomUUID } from 'node:crypto'
 import Debug from 'debug'
 const debug = Debug('torrent:parser')
 
+/** @type {number} Skip external subtitle and font files larger than 64 MiB */
+const MAX_ATTACHMENT_SIZE = 64 * 1024 * 1024
+
 /**
  * Parses Matroska/WebM container metadata and streams subtitles and attachments.
  * Stops stream parsing when no subtitle tracks are found; chapters and files remain available.
@@ -128,7 +131,7 @@ export default class Metadata {
     const videoFiles = this.files.filter(file => videoRx.test(file.name))
     const videoName = this.file.name.substring(0, this.file.name.lastIndexOf('.')) || this.file.name
     // array of subtitle files that match video name, or all subtitle files when only 1 vid file
-    const subfiles = this.files.filter(file => subRx.test(file.name) && (videoFiles.length === 1 ? true : file.name.includes(videoName)))
+    const subfiles = this.files.filter(file => subRx.test(file.name) && file.length <= MAX_ATTACHMENT_SIZE && ((videoFiles.length === 1 && !/\.txt$/i.test(file.name)) || file.name.includes(videoName)))
     debug(`Found ${subfiles?.length} subtitle files`)
     for (const file of subfiles) {
       file.arrayBuffer().then(async data => {
@@ -142,7 +145,7 @@ export default class Metadata {
 
     // find font files
     if (!this.files) return
-    const fontFiles = this.files.filter(file => fontRx.test(file.name))
+    const fontFiles = this.files.filter(file => fontRx.test(file.name) && file.length <= MAX_ATTACHMENT_SIZE)
     const map = {}
 
     // deduplicate fonts

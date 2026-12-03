@@ -107,7 +107,7 @@ declare global {
       onCrash: (callback: () => void) => void
       onRequest: (callback: (request: { magnet: string; base64?: boolean }) => void) => void
       debug: (debug: string) => Promise<void>
-      rescan: () => Promise<{ missingCount: number, removedCount: number }>
+      rescan: () => Promise<{ scannedCount: number, missingCount: number, removedCount: number, limitReached: boolean }>
       setMedia: (hash: string, data: FileMedia & { path?: string; fileHash?: string }, overwrite?: boolean) => Promise<TorrentMedia>
       scrape: (infoHashes: string[]) => Promise<{ hash: string; complete: number; incomplete: number; downloaded?: number }[]>
       stream: (id: string | Uint8Array, hash?: string | false | null, magnet?: boolean | null, base64?: boolean, onReady?: TorrentReady) => Promise<Partial<Torrent> | void>

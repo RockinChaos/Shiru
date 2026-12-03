@@ -504,24 +504,24 @@ export default class TorrentClient {
 
   /**
    * Scans cached torrents for entries missing from the active and completed lists.
-   * @returns {Promise<{missingCount: number, removedCount: number}>} Recovered and deleted cache entry counts.
+   * @returns {Promise<{scannedCount: number, missingCount: number, removedCount: number, limitReached: boolean}>} Cache entries scanned, recovered and deleted, and whether the scan stopped at the entry limit.
    */
   async rescan() {
-    const excludeHashes = new Set([...this.client.torrents.map(torrent => torrent.infoHash), ...(this.completed || []).map(torrent => torrent.infoHash)].filter(Boolean))
-    const torrents = []
-    for await (const torrent of this.torrentCache.entries()) {
-      if (!excludeHashes.has(torrent.infoHash)) torrents.push(torrent)
-    }
+    const excludeHashes = new Set([...this.client.torrents.map(torrent => torrent.infoHash), ...(this.completed || []).map(torrent => torrent.infoHash)].filter(Boolean).map(hash => hash.toLowerCase()))
+    const recovered = []
     let missingCount = 0
     let removedCount = 0
-    for (const torrent of torrents) {
-      if ((await getProgressAndSize(torrent))?.progress < 1 && this.settings.torrentPersist) {
+    const { keys, skipped, limitReached } = await this.torrentCache.list(excludeHashes)
+    for (const key of keys) {
+      const torrent = await this.torrentCache.get(key)
+      if (!torrent?.infoHash || excludeHashes.has(torrent.infoHash)) continue
+      const torrentStats = await getProgressAndSize(torrent)
+      if (torrentStats?.progress < 1 && this.settings.torrentPersist) {
         missingCount++
         this.addTorrent(torrent, torrent, true).catch(error => this.handleError(error))
       }
       else if (await this.torrentCache.exists(torrent.name, this.torrentPath)) {
         missingCount++
-        const torrentStats = await getProgressAndSize(torrent)
         const verified = await hasIntegrity(torrent, this.torrentPath)
         const _torrent = {
           ...torrent,
@@ -530,15 +530,17 @@ export default class TorrentClient {
           incomplete: torrentStats.progress < 1 || !verified,
           missing_pieces: !verified
         }
-        this.completed = Array.from(new Map([...(this.completed || []), getStats(_torrent, true)].map(item => [item.infoHash, item])).values())
-        this.updateTorrent(_torrent.infoHash, { completed: getStats(_torrent, true) })
+        const stats = getStats(_torrent, true)
+        recovered.push(stats)
+        this.updateTorrent(_torrent.infoHash, { completed: stats })
       } else {
         removedCount++
         await this.torrentCache.delete(torrent.infoHash)
         await this.torrentCache.delete(torrent.name, this.torrentPath)
       }
     }
-    return { missingCount, removedCount }
+    if (recovered.length) this.completed = Array.from(new Map([...(this.completed || []), ...recovered].map(item => [item.infoHash, item])).values())
+    return { scannedCount: keys.length + skipped, missingCount, removedCount, limitReached }
   }
 
   /**

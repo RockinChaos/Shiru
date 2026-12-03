@@ -326,7 +326,17 @@
     $loadingSession = true
     const id = toast.loading('Rescanning...', { description: 'Scanning the torrent cache, this may take a moment...', dedupe: true, duration: Infinity })
     TORRENT.rescan()
-      .then((/** @type {{ missingCount: number, removedCount: number }} */ { missingCount, removedCount }) => toast.update(id, { type: 'success', title: 'Rescan Complete', description: `Found ${missingCount} missing torrents and ${removedCount} removed from cache.`, duration: 6000 }))
+      .then((/** @type {{ scannedCount: number, missingCount: number, removedCount: number, limitReached: boolean }} */ { scannedCount, missingCount, removedCount, limitReached }) => {
+        const plural = (/** @type {number} */ count, /** @type {string} */ one, /** @type {string} */ many) => `${count.toLocaleString()} ${count === 1 ? one : many}`
+        const changes = [missingCount && `recovered ${plural(missingCount, 'missing torrent', 'missing torrents')}`, removedCount && `removed ${plural(removedCount, 'stale entry', 'stale entries')}`].filter(Boolean).join(' and ')
+        const summary = !scannedCount ? 'No cached torrents were found.' : `Scanned ${plural(scannedCount, 'cached torrent', 'cached torrents')}, ${changes || 'everything is already up to date'}.`
+        toast.update(id, {
+          type: limitReached ? 'warning' : 'success',
+          title: limitReached ? 'Rescan Limit Reached' : 'Rescan Complete',
+          description: limitReached ? `${summary} Some cached torrents were not checked yet, run Rescan again to continue.` : summary,
+          duration: limitReached ? 10000 : 6000
+        })
+      })
       .catch(() => toast.update(id, { type: 'error', title: 'Rescan Failed', description: 'Torrent cache rescan failed, please try again.', duration: 6000 }))
       .finally(() => ($loadingSession = false))
   }

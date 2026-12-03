@@ -17,8 +17,8 @@ const torrentDefaults = {
   onCrash: noopVoid,
   onRequest: noopVoid,
   debug: noopAsyncVoid,
-  /** @returns {Promise<{missingCount: number, removedCount: number}>} */
-  rescan: async () => ({ missingCount: 0, removedCount: 0 }),
+  /** @returns {Promise<{scannedCount: number, missingCount: number, removedCount: number, limitReached: boolean}>} */
+  rescan: async () => ({ scannedCount: 0, missingCount: 0, removedCount: 0, limitReached: false }),
   setMedia: async () => { throw new Error('Torrent cache is unavailable') },
   scrape: noopAsyncArray,
   stream: noopAsyncVoid,
