@@ -206,7 +206,7 @@ importers:
         version: 10.15.0(jiti@2.7.0)(supports-color@7.2.0)
       eslint-plugin-svelte:
         specifier: ^3.24.1
-        version: 3.24.1(eslint@10.15.0(jiti@2.7.0)(supports-color@7.2.0))(svelte@5.59.1(@typescript-eslint/types@8.74.0))(ts-node@10.9.2(@types/node@24.19.2)(typescript@6.0.3))
+        version: 3.24.1(eslint@10.15.0(jiti@2.7.0)(supports-color@7.2.0))(svelte@5.59.2(@typescript-eslint/types@8.74.0))(ts-node@10.9.2(@types/node@24.19.2)(typescript@6.0.3))
       globals:
         specifier: ^17.14.0
         version: 17.14.0
@@ -215,7 +215,7 @@ importers:
         version: 9.1.0
       svelte-check:
         specifier: ^4.7.8
-        version: 4.7.8(picomatch@4.0.7)(svelte@5.59.1(@typescript-eslint/types@8.74.0))(typescript@6.0.3)
+        version: 4.7.8(picomatch@4.0.7)(svelte@5.59.2(@typescript-eslint/types@8.74.0))(typescript@6.0.3)
       typescript:
         specifier: 6.0.3
         version: 6.0.3
@@ -226,44 +226,44 @@ importers:
   capacitor:
     dependencies:
       '@capacitor/android':
-        specifier: ^8.6.2
-        version: 8.6.2(patch_hash=feb34321450abba9719802b711c70a7f0931cb1d624dc52ba4c90ff47f7dce3c)(@capacitor/core@8.6.2)
+        specifier: ^8.6.3
+        version: 8.6.3(patch_hash=feb34321450abba9719802b711c70a7f0931cb1d624dc52ba4c90ff47f7dce3c)(@capacitor/core@8.6.3)
       '@capacitor/app':
         specifier: ^8.1.2
-        version: 8.1.2(@capacitor/core@8.6.2)
+        version: 8.1.2(@capacitor/core@8.6.3)
       '@capacitor/browser':
         specifier: ^8.0.5
-        version: 8.0.5(@capacitor/core@8.6.2)
+        version: 8.0.5(@capacitor/core@8.6.3)
       '@capacitor/core':
-        specifier: ^8.6.2
-        version: 8.6.2
+        specifier: ^8.6.3
+        version: 8.6.3
       '@capacitor/device':
         specifier: ^8.0.3
-        version: 8.0.3(@capacitor/core@8.6.2)
+        version: 8.0.3(@capacitor/core@8.6.3)
       '@capacitor/filesystem':
         specifier: ^8.1.5
-        version: 8.1.5(@capacitor/core@8.6.2)
+        version: 8.1.5(@capacitor/core@8.6.3)
       '@capacitor/keyboard':
         specifier: ^8.0.6
-        version: 8.0.6(@capacitor/core@8.6.2)
+        version: 8.0.6(@capacitor/core@8.6.3)
       '@capacitor/local-notifications':
         specifier: ^8.3.1
-        version: 8.3.1(patch_hash=19814e28b5931b3a3f1002244337d1b1eadd0be2773aaa0e3085a1f1d228e8d7)(@capacitor/core@8.6.2)
+        version: 8.3.1(patch_hash=19814e28b5931b3a3f1002244337d1b1eadd0be2773aaa0e3085a1f1d228e8d7)(@capacitor/core@8.6.3)
       '@capacitor/splash-screen':
         specifier: ^8.0.2
-        version: 8.0.2(@capacitor/core@8.6.2)
+        version: 8.0.2(@capacitor/core@8.6.3)
       '@capacitor/toast':
         specifier: ^8.0.1
-        version: 8.0.1(@capacitor/core@8.6.2)
+        version: 8.0.1(@capacitor/core@8.6.3)
       '@capawesome-team/capacitor-android-foreground-service':
         specifier: ^8.1.0
-        version: 8.1.0(@capacitor/core@8.6.2)
+        version: 8.1.0(@capacitor/core@8.6.3)
       '@capgo/capacitor-intent-launcher':
         specifier: ^8.3.45
-        version: 8.3.45(@capacitor/core@8.6.2)
+        version: 8.3.45(@capacitor/core@8.6.3)
       capacitor-nodejs:
         specifier: https://github.com/RockinChaos/capacitor-nodejs/releases/download/v1.0.0-beta.16/capacitor-nodejs-1.0.0-beta.16.tgz
-        version: https://github.com/RockinChaos/capacitor-nodejs/releases/download/v1.0.0-beta.16/capacitor-nodejs-1.0.0-beta.16.tgz(@capacitor/core@8.6.2)
+        version: https://github.com/RockinChaos/capacitor-nodejs/releases/download/v1.0.0-beta.16/capacitor-nodejs-1.0.0-beta.16.tgz(@capacitor/core@8.6.3)
       client:
         specifier: workspace:*
         version: link:../client
@@ -302,8 +302,8 @@ importers:
         specifier: ^4.0.0
         version: 4.0.0(@types/node@24.19.2)(encoding@0.1.13)(supports-color@7.2.0)(typescript@6.0.3)
       '@capacitor/cli':
-        specifier: ^8.6.2
-        version: 8.6.2(supports-color@7.2.0)
+        specifier: ^8.6.3
+        version: 8.6.3(supports-color@7.2.0)
 
   client:
     dependencies:
@@ -333,7 +333,7 @@ importers:
         version: 5.3.0
       '@lucide/svelte':
         specifier: ^1.83.0
-        version: 1.83.0(svelte@5.59.1(@typescript-eslint/types@8.74.0))
+        version: 1.83.0(svelte@5.59.2(@typescript-eslint/types@8.74.0))
       '@rockinchaos/private-ip':
         specifier: ^3.2.0
         version: 3.2.0
@@ -386,24 +386,24 @@ importers:
         specifier: ^1.0.6
         version: 1.0.6
       svelte:
-        specifier: ^5.59.1
-        version: 5.59.1(@typescript-eslint/types@8.74.0)
+        specifier: ^5.59.2
+        version: 5.59.2(@typescript-eslint/types@8.74.0)
       svelte-keybinds:
         specifier: ^1.0.9
         version: 1.0.9(patch_hash=43a6c091a00023e4b5ed856cb3c6c023639929162ba5dd179c7a35d93d20620b)
       svelte-persisted-store:
         specifier: ^0.12.0
-        version: 0.12.0(svelte@5.59.1(@typescript-eslint/types@8.74.0))
+        version: 0.12.0(svelte@5.59.2(@typescript-eslint/types@8.74.0))
       video-deband:
         specifier: ^1.0.9
         version: 1.0.9
     devDependencies:
       '@sveltejs/vite-devtools-svelte':
         specifier: ^0.11.1
-        version: 0.11.1(@devframes/agentic@1.4.0)(cac@7.1.1)(srvx@1.0.8)(svelte@5.59.1(@typescript-eslint/types@8.74.0))(vite@8.4.0)
+        version: 0.11.1(@devframes/agentic@1.4.0)(cac@7.1.1)(srvx@1.0.8)(svelte@5.59.2(@typescript-eslint/types@8.74.0))(vite@8.4.0)
       '@sveltejs/vite-plugin-svelte':
         specifier: ^7.3.2
-        version: 7.3.2(svelte@5.59.1(@typescript-eslint/types@8.74.0))(vite@8.4.0)
+        version: 7.3.2(svelte@5.59.2(@typescript-eslint/types@8.74.0))(vite@8.4.0)
       '@vitejs/devtools':
         specifier: ^0.8.3
         version: 0.8.3(crossws@0.4.17(srvx@1.0.8))(srvx@1.0.8)(vite@8.4.0)
@@ -538,8 +538,8 @@ packages:
   '@cacheable/utils@2.5.0':
     resolution: {integrity: sha512-buipgOVDkkPXNR5+xBpDw7Zk2n1EvU7qBJCNUcL7rhQ//kfpOXPAvQ511Os0vpLYJ1pZnvudNytkQt2hst3wqA==}
 
-  '@capacitor/android@8.6.2':
-    resolution: {integrity: sha512-dWXnXmOVTtxU91n5h11MzoQ7PAMjyzU1qguw0mBJZiwSuhGvLKTG/IlsQ75H8qeE0a1acV2f573x15wYvyzuVA==}
+  '@capacitor/android@8.6.3':
+    resolution: {integrity: sha512-hTRLGYBUr7UoFSvn+1dnTwgPV7q0FgcTAVA6Y2i0wYzEkq3vR3oSaIs6ERO8WiqeIAupbbL74iG3OwM7BA1bcQ==}
     peerDependencies:
       '@capacitor/core': ^8.6.0
 
@@ -558,13 +558,13 @@ packages:
     peerDependencies:
       '@capacitor/core': '>=8.0.0'
 
-  '@capacitor/cli@8.6.2':
-    resolution: {integrity: sha512-3HeNPX3cEWBSljJT0sJviZCxXRoToTLAufhUcIJh+JMj1xOhLFZpuj8oFRnJ0kNYAf7DIBHQDmilIXloK9+YYg==}
+  '@capacitor/cli@8.6.3':
+    resolution: {integrity: sha512-HBZ5mb9CNv5TzEW+vjB3aWKi7JIZRb7ExxsVaH/OLd19qXlarWxc2vUXAKtM6Zl2LmTb/rX8hN1q1BvwO7gb7w==}
     engines: {node: '>=22.0.0'}
     hasBin: true
 
-  '@capacitor/core@8.6.2':
-    resolution: {integrity: sha512-UEb9crRuqEAe2Iu2eGOEuQ8rLQxpwg7ZZIpl17UJoytEpnV1e4oXXW0K7yYS2NsCOGmJjyLeKjNlgG7tkAoX8g==}
+  '@capacitor/core@8.6.3':
+    resolution: {integrity: sha512-WJ/DM2OTriEED5sI4jUyJU0NL3QJ/YenS2+SepW/nghMA5ixFJhm8NqGWdqDYYg+eRtJkjD8PcXtIxy4zTP0PA==}
 
   '@capacitor/device@8.0.3':
     resolution: {integrity: sha512-rliPCCZwxtjU6200jJNDAsQhioyozV3fGgiP+NgRqtDOI7i+Jdz+DYNwEup+3MGZZ4NEmkuFaBeWLM3T01vJRg==}
@@ -2361,8 +2361,9 @@ packages:
   detect-node@2.1.0:
     resolution: {integrity: sha512-T0NIuQpnTvFDATNuHN5roPwSBG83rFsuO+MXXH9/3N1eFbn4wcPjttvjMLEPWJ0RGUYgQE7cGgS3tNxbqCGM7g==}
 
-  devalue@5.9.4:
-    resolution: {integrity: sha512-sPAT4pztbu6586/hrhOnMKS17IJrvg12mXiSPSS3W5qDeN2RGgvZ0diZCm31dBbnevfVmujNO3IM2wrS4Y2Rhg==}
+  devalue@6.0.4:
+    resolution: {integrity: sha512-8L3d5HaKt6/wnWKRtwmJu7qrLM6YiGb6mxktIFfgjQzQzIAR5vAZdHioZv/252Pp4SN/xu47oxe7RlwoZzWTTA==}
+    engines: {node: '>=18'}
 
   devframe@1.4.0:
     resolution: {integrity: sha512-NwXHetQRcBTbAVBSF8duDPFmaB4h673VBLr6oJ6BOGcAxfUc9XLB2FqsRzWkTeRbTIRqPp/dT//PhhqokETz/Q==}
@@ -4328,8 +4329,8 @@ packages:
     peerDependencies:
       svelte: ^3.48.0 || ^4 || ^5
 
-  svelte@5.59.1:
-    resolution: {integrity: sha512-ADG20W/jYSQut/79AavRRfbXQYebFKMVWT/xAbjVVZfZA4XzIoFfcpanEfYTyN+uWQUaPP+nstFx4qVKwEVnQQ==}
+  svelte@5.59.2:
+    resolution: {integrity: sha512-XsSgJYzoRJ1GfD5IOJorwRy77eIEv8I1p+3wDQGkDIEbVd8BFXCy4PTQ8diPtuazRRHq6IWidBg2m3rDrqNtcA==}
     engines: {node: '>=18'}
 
   tar-fs@2.1.4:
@@ -4958,13 +4959,13 @@ snapshots:
       hashery: 1.5.1
       keyv: 5.6.0
 
-  '@capacitor/android@8.6.2(patch_hash=feb34321450abba9719802b711c70a7f0931cb1d624dc52ba4c90ff47f7dce3c)(@capacitor/core@8.6.2)':
+  '@capacitor/android@8.6.3(patch_hash=feb34321450abba9719802b711c70a7f0931cb1d624dc52ba4c90ff47f7dce3c)(@capacitor/core@8.6.3)':
     dependencies:
-      '@capacitor/core': 8.6.2
+      '@capacitor/core': 8.6.3
 
-  '@capacitor/app@8.1.2(@capacitor/core@8.6.2)':
+  '@capacitor/app@8.1.2(@capacitor/core@8.6.3)':
     dependencies:
-      '@capacitor/core': 8.6.2
+      '@capacitor/core': 8.6.3
 
   '@capacitor/assets@4.0.0(@types/node@24.19.2)(encoding@0.1.13)(supports-color@7.2.0)(typescript@6.0.3)':
     dependencies:
@@ -4988,11 +4989,11 @@ snapshots:
       - supports-color
       - typescript
 
-  '@capacitor/browser@8.0.5(@capacitor/core@8.6.2)':
+  '@capacitor/browser@8.0.5(@capacitor/core@8.6.3)':
     dependencies:
-      '@capacitor/core': 8.6.2
+      '@capacitor/core': 8.6.3
 
-  '@capacitor/cli@8.6.2(supports-color@7.2.0)':
+  '@capacitor/cli@8.6.3(supports-color@7.2.0)':
     dependencies:
       '@ionic/cli-framework-output': 2.2.8(supports-color@7.2.0)
       '@ionic/utils-subprocess': 3.0.1(supports-color@7.2.0)
@@ -5015,44 +5016,44 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@capacitor/core@8.6.2':
+  '@capacitor/core@8.6.3':
     dependencies:
       tslib: 2.8.1
 
-  '@capacitor/device@8.0.3(@capacitor/core@8.6.2)':
+  '@capacitor/device@8.0.3(@capacitor/core@8.6.3)':
     dependencies:
-      '@capacitor/core': 8.6.2
+      '@capacitor/core': 8.6.3
 
-  '@capacitor/filesystem@8.1.5(@capacitor/core@8.6.2)':
+  '@capacitor/filesystem@8.1.5(@capacitor/core@8.6.3)':
     dependencies:
-      '@capacitor/core': 8.6.2
+      '@capacitor/core': 8.6.3
       '@capacitor/synapse': 1.0.4
 
-  '@capacitor/keyboard@8.0.6(@capacitor/core@8.6.2)':
+  '@capacitor/keyboard@8.0.6(@capacitor/core@8.6.3)':
     dependencies:
-      '@capacitor/core': 8.6.2
+      '@capacitor/core': 8.6.3
 
-  '@capacitor/local-notifications@8.3.1(patch_hash=19814e28b5931b3a3f1002244337d1b1eadd0be2773aaa0e3085a1f1d228e8d7)(@capacitor/core@8.6.2)':
+  '@capacitor/local-notifications@8.3.1(patch_hash=19814e28b5931b3a3f1002244337d1b1eadd0be2773aaa0e3085a1f1d228e8d7)(@capacitor/core@8.6.3)':
     dependencies:
-      '@capacitor/core': 8.6.2
+      '@capacitor/core': 8.6.3
 
-  '@capacitor/splash-screen@8.0.2(@capacitor/core@8.6.2)':
+  '@capacitor/splash-screen@8.0.2(@capacitor/core@8.6.3)':
     dependencies:
-      '@capacitor/core': 8.6.2
+      '@capacitor/core': 8.6.3
 
   '@capacitor/synapse@1.0.4': {}
 
-  '@capacitor/toast@8.0.1(@capacitor/core@8.6.2)':
+  '@capacitor/toast@8.0.1(@capacitor/core@8.6.3)':
     dependencies:
-      '@capacitor/core': 8.6.2
+      '@capacitor/core': 8.6.3
 
-  '@capawesome-team/capacitor-android-foreground-service@8.1.0(@capacitor/core@8.6.2)':
+  '@capawesome-team/capacitor-android-foreground-service@8.1.0(@capacitor/core@8.6.3)':
     dependencies:
-      '@capacitor/core': 8.6.2
+      '@capacitor/core': 8.6.3
 
-  '@capgo/capacitor-intent-launcher@8.3.45(@capacitor/core@8.6.2)':
+  '@capgo/capacitor-intent-launcher@8.3.45(@capacitor/core@8.6.3)':
     dependencies:
-      '@capacitor/core': 8.6.2
+      '@capacitor/core': 8.6.3
 
   '@chainsafe/is-ip@2.1.0': {}
 
@@ -5632,9 +5633,9 @@ snapshots:
 
   '@keyv/serialize@1.1.1': {}
 
-  '@lucide/svelte@1.83.0(svelte@5.59.1(@typescript-eslint/types@8.74.0))':
+  '@lucide/svelte@1.83.0(svelte@5.59.2(@typescript-eslint/types@8.74.0))':
     dependencies:
-      svelte: 5.59.1(@typescript-eslint/types@8.74.0)
+      svelte: 5.59.2(@typescript-eslint/types@8.74.0)
 
   '@malept/cross-spawn-promise@2.0.0':
     dependencies:
@@ -5894,10 +5895,10 @@ snapshots:
 
   '@sveltejs/load-config@0.2.3': {}
 
-  '@sveltejs/vite-devtools-svelte@0.11.1(@devframes/agentic@1.4.0)(cac@7.1.1)(srvx@1.0.8)(svelte@5.59.1(@typescript-eslint/types@8.74.0))(vite@8.4.0)':
+  '@sveltejs/vite-devtools-svelte@0.11.1(@devframes/agentic@1.4.0)(cac@7.1.1)(srvx@1.0.8)(svelte@5.59.2(@typescript-eslint/types@8.74.0))(vite@8.4.0)':
     dependencies:
       devframe: 1.4.0(@devframes/agentic@1.4.0)(cac@7.1.1)(srvx@1.0.8)
-      svelte: 5.59.1(@typescript-eslint/types@8.74.0)
+      svelte: 5.59.2(@typescript-eslint/types@8.74.0)
       vite: 8.4.0(@types/node@24.19.2)(@vitejs/devtools@0.8.3)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1)
     transitivePeerDependencies:
       - '@devframes/agentic'
@@ -5905,11 +5906,11 @@ snapshots:
       - ocache
       - srvx
 
-  '@sveltejs/vite-plugin-svelte@7.3.2(svelte@5.59.1(@typescript-eslint/types@8.74.0))(vite@8.4.0)':
+  '@sveltejs/vite-plugin-svelte@7.3.2(svelte@5.59.2(@typescript-eslint/types@8.74.0))(vite@8.4.0)':
     dependencies:
       deepmerge: 4.3.1
       obug: 3.0.0
-      svelte: 5.59.1(@typescript-eslint/types@8.74.0)
+      svelte: 5.59.2(@typescript-eslint/types@8.74.0)
       vite: 8.4.0(@types/node@24.19.2)(@vitejs/devtools@0.8.3)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1)
       vitefu: 1.1.4(vite@8.4.0)
 
@@ -6550,9 +6551,9 @@ snapshots:
 
   caniuse-lite@1.0.30001793: {}
 
-  capacitor-nodejs@https://github.com/RockinChaos/capacitor-nodejs/releases/download/v1.0.0-beta.16/capacitor-nodejs-1.0.0-beta.16.tgz(@capacitor/core@8.6.2):
+  capacitor-nodejs@https://github.com/RockinChaos/capacitor-nodejs/releases/download/v1.0.0-beta.16/capacitor-nodejs-1.0.0-beta.16.tgz(@capacitor/core@8.6.3):
     dependencies:
-      '@capacitor/core': 8.6.2
+      '@capacitor/core': 8.6.3
 
   chalk@2.4.2:
     dependencies:
@@ -6912,7 +6913,7 @@ snapshots:
   detect-node@2.1.0:
     optional: true
 
-  devalue@5.9.4: {}
+  devalue@6.0.4: {}
 
   devframe@1.4.0(@devframes/agentic@1.4.0)(cac@7.1.1)(srvx@1.0.8):
     dependencies:
@@ -7139,7 +7140,7 @@ snapshots:
 
   escape-string-regexp@4.0.0: {}
 
-  eslint-plugin-svelte@3.24.1(eslint@10.15.0(jiti@2.7.0)(supports-color@7.2.0))(svelte@5.59.1(@typescript-eslint/types@8.74.0))(ts-node@10.9.2(@types/node@24.19.2)(typescript@6.0.3)):
+  eslint-plugin-svelte@3.24.1(eslint@10.15.0(jiti@2.7.0)(supports-color@7.2.0))(svelte@5.59.2(@typescript-eslint/types@8.74.0))(ts-node@10.9.2(@types/node@24.19.2)(typescript@6.0.3)):
     dependencies:
       '@eslint-community/eslint-utils': 4.9.1(eslint@10.15.0(jiti@2.7.0)(supports-color@7.2.0))
       '@jridgewell/sourcemap-codec': 1.5.5
@@ -7151,9 +7152,9 @@ snapshots:
       postcss-load-config: 3.1.4(postcss@8.5.15)(ts-node@10.9.2(@types/node@24.19.2)(typescript@6.0.3))
       postcss-safe-parser: 7.0.1(postcss@8.5.15)
       semver: 7.8.6
-      svelte-eslint-parser: 1.10.1(svelte@5.59.1(@typescript-eslint/types@8.74.0))
+      svelte-eslint-parser: 1.10.1(svelte@5.59.2(@typescript-eslint/types@8.74.0))
     optionalDependencies:
-      svelte: 5.59.1(@typescript-eslint/types@8.74.0)
+      svelte: 5.59.2(@typescript-eslint/types@8.74.0)
     transitivePeerDependencies:
       - ts-node
 
@@ -8925,7 +8926,7 @@ snapshots:
 
   supports-preserve-symlinks-flag@1.0.0: {}
 
-  svelte-check@4.7.8(picomatch@4.0.7)(svelte@5.59.1(@typescript-eslint/types@8.74.0))(typescript@6.0.3):
+  svelte-check@4.7.8(picomatch@4.0.7)(svelte@5.59.2(@typescript-eslint/types@8.74.0))(typescript@6.0.3):
     dependencies:
       '@jridgewell/trace-mapping': 0.3.31
       '@sveltejs/load-config': 0.2.3
@@ -8933,12 +8934,12 @@ snapshots:
       fdir: 6.5.0(picomatch@4.0.7)
       picocolors: 1.1.1
       sade: 1.8.1
-      svelte: 5.59.1(@typescript-eslint/types@8.74.0)
+      svelte: 5.59.2(@typescript-eslint/types@8.74.0)
       typescript: 6.0.3
     transitivePeerDependencies:
       - picomatch
 
-  svelte-eslint-parser@1.10.1(svelte@5.59.1(@typescript-eslint/types@8.74.0)):
+  svelte-eslint-parser@1.10.1(svelte@5.59.2(@typescript-eslint/types@8.74.0)):
     dependencies:
       eslint-scope: 8.4.0
       eslint-visitor-keys: 4.2.1
@@ -8948,15 +8949,15 @@ snapshots:
       postcss-selector-parser: 7.1.1
       semver: 7.8.6
     optionalDependencies:
-      svelte: 5.59.1(@typescript-eslint/types@8.74.0)
+      svelte: 5.59.2(@typescript-eslint/types@8.74.0)
 
   svelte-keybinds@1.0.9(patch_hash=43a6c091a00023e4b5ed856cb3c6c023639929162ba5dd179c7a35d93d20620b): {}
 
-  svelte-persisted-store@0.12.0(svelte@5.59.1(@typescript-eslint/types@8.74.0)):
+  svelte-persisted-store@0.12.0(svelte@5.59.2(@typescript-eslint/types@8.74.0)):
     dependencies:
-      svelte: 5.59.1(@typescript-eslint/types@8.74.0)
+      svelte: 5.59.2(@typescript-eslint/types@8.74.0)
 
-  svelte@5.59.1(@typescript-eslint/types@8.74.0):
+  svelte@5.59.2(@typescript-eslint/types@8.74.0):
     dependencies:
       '@jridgewell/remapping': 2.3.5
       '@jridgewell/sourcemap-codec': 1.6.0
@@ -8966,7 +8967,7 @@ snapshots:
       aria-query: 5.3.1
       axobject-query: 4.1.0
       clsx: 2.1.1
-      devalue: 5.9.4
+      devalue: 6.0.4
       esm-env: 1.2.2
       esrap: 2.4.2(@typescript-eslint/types@8.74.0)
       is-reference: 3.0.3
