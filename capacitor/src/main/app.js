@@ -117,6 +117,9 @@ export default class App {
     ipcWire.on('torrent:reload', () => NodeJS.send({ eventName: 'torrent:reload', args: [] }))
 
     LocalNotifications.registerActionTypes({ types: this.notifyTypes })
+    LocalNotifications.createChannel({ id: 'notifications', name: 'Notifications', description: 'Episode releases, announcements, and app updates', importance: 3, sound: 'ic_notification.wav' })
+      .then(() => LocalNotifications.deleteChannel({ id: 'sound_ic_notification' }))
+      .catch(console.debug)
     LocalNotifications.checkPermissions().then(value => {
       if (value?.display !== 'granted') {
         try {
@@ -139,13 +142,16 @@ export default class App {
     })
     ipcWire.on('common:notify', (event, opts) => {
       if (!this.canNotify) return
+      const id = Math.max(Number(localStorage.getItem('notificationId')) || 0, this.NOTIFICATION_FG_ID)
+      localStorage.setItem('notificationId', String(id >= 2147483647 ? this.NOTIFICATION_FG_ID : id + 1))
       LocalNotifications.schedule({
         notifications: [{
           smallIcon: 'ic_filled',
           largeIcon: opts.icon || opts.iconXL,
           sound: 'ic_notification.wav',
           iconColor: '#2F4F4F',
-          id: this.NOTIFICATION_FG_ID++,
+          id,
+          channelId: 'notifications',
           title: opts.title,
           body: opts.message,
           actionTypeId: opts.button?.length > 1 ? opts.button[0].text?.includes('Start') ? 'start_watching' : (opts.button[0].text?.includes('Continue') ? 'continue_watching' : (opts.button[0].text?.includes('Update') ? 'update_app' : 'watch_now')) : (opts.button?.length ? 'view_anime' : undefined),

@@ -156,9 +156,10 @@ export default class App {
 
     ipcMain.on('electron:setUnreadCount', async (e, notificationCount) => this.setTrayIcon(notificationCount))
     ipcMain.on('common:notify', async (e, opts) => {
-      opts.icon = opts.icon ? ((await getImage(opts.id, opts.icon)) || this.icon) : this.icon
+      opts.icon &&= (await getImage(opts.id, opts.icon)) || this.icon
       let notification
       if (process.platform === 'win32') {
+        if (opts.icon && typeof opts.icon !== 'string') opts.icon = join(__dirname, 'icon_filled.png')
         opts.heroImg &&= await getImage(opts.id, opts.heroImg, true)
         opts.inlineImg &&= await getImage(opts.id, opts.inlineImg)
         notification = new Notification({ toastXml: toXmlString(opts) })
@@ -179,7 +180,8 @@ export default class App {
     })
 
     if (process.platform === 'win32') {
-      app.setAppUserModelId('com.github.rockinchaos.shiru')
+      // Development uses its own id so a dev shortcut never claims an installed app's identity.
+      app.setAppUserModelId(development ? process.execPath : 'com.github.rockinchaos.shiru')
       // this message usually fires in dev-mode from the parent process
       process.on('message', data => {
         if (data === 'graceful-exit') this.destroy()

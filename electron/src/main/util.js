@@ -103,11 +103,13 @@ try {
 export async function getImage(id, url, wideScreen) {
   const cacheKey = `${id}_${url}_${wideScreen}`
   if (imageCache.has(cacheKey)) return imageCache.get(cacheKey)
-  const res = await fetch(url)
+  const res = await fetch(url).catch(() => null)
+  if (!res?.ok) return
   const arrayBuffer = await res.arrayBuffer()
   const uniqueName = `${id}_${wideScreen ? 'wide' : 'square'}.png`
   const imagePath = join(imageDir, uniqueName)
   const image = nativeImage.createFromBuffer(Buffer.from(arrayBuffer))
+  if (image.isEmpty()) return
   const { width, height } = image.getSize()
   imageCache.set(cacheKey, imagePath)
   let cropped
@@ -140,8 +142,8 @@ export async function getImage(id, url, wideScreen) {
     }, 90_000)
     timeout.unref?.()
     timeouts.add(timeout)
+    return imagePath
   }
-  return imagePath
 }
 
 export function getWindowState() {
