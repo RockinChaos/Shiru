@@ -16,8 +16,8 @@
 
 <Menubar primary={false} />
 <div class='migration-backdrop position-fixed inset-0 d-flex align-items-center justify-content-center bg-dark' class:hidden={done} class:pointer-events-none={done}>
-  <div class='migration-card d-flex flex-column align-items-center w-full wm-1000 text-center gap-5 py-20 px-40 z-100'>
-    <Database class='block-scale-160' size={192} strokeWidth={1.25} color='var(--dm-muted-text-color)' />
+  <div class='migration-card d-flex flex-column align-items-center w-full max-w-1000 text-center gap-5 py-20 px-40 z-100'>
+    <Database class='h-scale-130' size={192} strokeWidth={1.25} color='var(--text-color-muted)' />
     <span class='font-size-34 font-weight-bold text-white mt-10'>Migrating Your Data</span>
     <span class='font-size-22 text-muted'>Shiru is reorganizing your cached data, this only happens once.</span>
     <div class='migration-status-row d-flex align-items-center gap-10 mb-10 mt-30'>
@@ -69,10 +69,6 @@
   }
   :global(.migration-card svg) {
     animation: float 3s ease-in-out infinite;
-  }
-  @keyframes float {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-1rem); }
   }
   .particle {
     bottom: 20%;

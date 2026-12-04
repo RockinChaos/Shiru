@@ -699,7 +699,7 @@ export function clampToViewport(node, padding = 0) {
 
 /**
  * General work-around for preventing the reactive animations for specific classes when they are not needed.
- * Importing this and adding {$reactive ? `` : `not-reactive`} will disable reactivity for the added element when a trigger class is clicked.
+ * Importing this and adding {$reactive ? `` : `no-feedback`} will disable reactivity for the added element when a trigger class is clicked.
  *
  * @param {[string]} triggerClasses The classes which need to be clicked to prevent reactivity.
  * @returns { { reactive: Writable<boolean>, init: (create: boolean, boundary?: boolean) => void } } The initializer and reactive listener.

@@ -148,8 +148,8 @@
   const isNightlyVersion = $derived($updateVersion && semver.prerelease($updateVersion))
 </script>
 
-<SoftModal class='m-0 d-flex flex-column bg-very-dark scrollbar-none vp-md-wh-4-3 border-md w-full h-full rounded-md-10 p-md-mwh-safe-area' css='z-105 m-0 p-0 modal-soft-ellipse' innerCss='m-0 p-0' showModal={$modal[modal.UPDATE_PROMPT]} close={() => {}} id={modal.UPDATE_PROMPT}>
-  <div class='update-header bg-very-dark px-20 px-md-40 mt-md-15 mb-1 pb-15 border-bottom' class:mt-15={!SUPPORTS.isAndroid}>
+<SoftModal class='m-0 d-flex flex-column bg-dark-dim scrollbar-none spacious-window border-md w-full h-full rounded-md-10 p-compact-safe-area' css='z-105 m-0 p-0 modal-soft-ellipse' innerCss='m-0 p-0' showModal={$modal[modal.UPDATE_PROMPT]} close={() => {}} id={modal.UPDATE_PROMPT}>
+  <div class='update-header bg-dark-dim px-20 px-md-40 mt-md-15 mb-1 pb-15 border-bottom' class:mt-15={!SUPPORTS.isAndroid}>
     <div class='text-muted w-full mt-20 mt-md-0'>
       <div class='d-flex align-items-center mb-10'>
         <Sparkles class='mr-15 text-white' size='3.6rem' strokeWidth='2'/>
@@ -165,13 +165,13 @@
         </div>
       </div>
       {#await getChangelog($updateVersion)}
-        <div class='skeloader rounded w-120 h-20 bg-ske'></div>
+        <div class='skeleton-loader rounded w-120 h-20 bg-skeleton'></div>
       {:then changelog}
         {#if changelog?.entry?.date}
           <div class='font-size-14 text-muted select-text'>{new Date(changelog.entry.date).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</div>
         {/if}
       {:catch}
-        <div class='skeloader rounded w-120 h-20 bg-ske'></div>
+        <div class='skeleton-loader rounded w-120 h-20 bg-skeleton'></div>
       {/await}
     </div>
   </div>
@@ -186,7 +186,7 @@
           <div>
             <strong class='d-block mb-5'>Nightly Build</strong>
             <div class='select-text'>This pre-release version may contain experimental features and bugs, use at your own risk. {!semver.prerelease($appVersion) ? 'You are currently on a stable release, once updated you will not be able to downgrade.' : ''}</div>
-            <div class='mt-10 select-text' class:d-none={!isLesser}>It looks like you're upgrading from an earlier version, consider checking out the <span class='custom-link' use:click={() => COMMON.openURI(atob('aHR0cHM6Ly9yZWxlYXNlcy5zaGlydS5hcHAv'))}>previous release notes</span></div>
+            <div class='mt-10 select-text' class:d-none={!isLesser}>It looks like you're upgrading from an earlier version, consider checking out the <span class='text-link' use:click={() => COMMON.openURI(atob('aHR0cHM6Ly9yZWxlYXNlcy5zaGlydS5hcHAv'))}>previous release notes</span></div>
           </div>
         </div>
       {/if}
@@ -194,7 +194,7 @@
         <Info class='mr-10 flex-shrink-0' size='2rem' />
         <div class='upgrade-notice'>
           <strong class='d-block mb-5'>Upgrade Notice</strong>
-          <span class='select-text'>It looks like you're upgrading from an earlier version, consider checking out the <span class='custom-link' use:click={() => COMMON.openURI(atob('aHR0cHM6Ly9yZWxlYXNlcy5zaGlydS5hcHAv'))}>previous release notes</span>.</span>
+          <span class='select-text'>It looks like you're upgrading from an earlier version, consider checking out the <span class='text-link' use:click={() => COMMON.openURI(atob('aHR0cHM6Ly9yZWxlYXNlcy5zaGlydS5hcHAv'))}>previous release notes</span>.</span>
         </div>
       </div>
       {#if manualInstall}
@@ -211,7 +211,7 @@
         </div>
       {/if}
       <hr class='my-20' class:d-none={!isNightlyVersion && !isLesser && !manualInstall}/>
-      <span class='select-text'>Consider <span class='custom-link' use:click={() => COMMON.openURI('https://contribute.shiru.app/')}>donating on GitHub</span> to help support future Shiru development.</span>
+      <span class='select-text'>Consider <span class='text-link' use:click={() => COMMON.openURI('https://contribute.shiru.app/')}>donating on GitHub</span> to help support future Shiru development.</span>
       <hr class='my-20'/>
       {#if changelog?.entry?.body?.trim().length}
         <div class='whats-new'>
@@ -234,7 +234,7 @@
           </div>
         </div>
       {/if}
-      <div class='mt-10 mb-20'><span class='custom-link font-weight-bold d-none' class:d-flex={changelog?.entry?.url} use:click={() => COMMON.openURI(changelog.entry.url)}>View Release <ExternalLink class='ml-10' size='1.8rem' /></span></div>
+      <div class='mt-10 mb-20'><span class='text-link font-weight-bold d-none' class:d-flex={changelog?.entry?.url} use:click={() => COMMON.openURI(changelog.entry.url)}>View Release <ExternalLink class='ml-10' size='1.8rem' /></span></div>
       <div class='mt-30 mb-20 font-italic' class:d-none={!SUPPORTS.isAndroid}>{deliveryText}</div>
     </div>
   {:catch}
@@ -242,8 +242,8 @@
   {/await}
   <div class='mt-auto border-top px-40'>
     <div class='d-flex my-20 flex-column-reverse flex-md-row font-enlarge-14 gap-10'>
-      <button class='btn btn-close font-weight-bold rounded-2 w-full py-10 h-auto py-md-2 w-md-auto px-md-30' type='button' disabled={updating} onclick={() => close(true)}>Not now</button>
-      <button class='btn btn-secondary update-button position-relative overflow-hidden border-0 text-dark font-weight-bold ml-md-auto rounded-2 w-full py-10 h-auto py-md-2 w-md-auto px-md-30' type='button' disabled={updating} onclick={confirm} style={updating && $updateProgress > 0 ? `--update-progress: ${$updateProgress}%` : ''}>{manualInstall ? 'Manually Download' : SUPPORTS.isAndroid && $updateState !== 'aborted' ? (!updating ? 'Download' : 'Downloading...') : (!updating ? 'Update' : 'Updating...')}</button>
+      <button class='btn btn-close font-weight-bold rounded-2 w-full py-10 h-auto py-md-2 w-md-auto' type='button' disabled={updating} onclick={() => close(true)}>Not now</button>
+      <button class='btn btn-secondary update-button position-relative overflow-hidden border-0 text-dark font-weight-bold ml-md-auto rounded-2 w-full py-10 h-auto py-md-2 w-md-auto' type='button' disabled={updating} onclick={confirm} style={updating && $updateProgress > 0 ? `--update-progress: ${$updateProgress}%` : ''}>{manualInstall ? 'Manually Download' : SUPPORTS.isAndroid && $updateState !== 'aborted' ? (!updating ? 'Download' : 'Downloading...') : (!updating ? 'Update' : 'Updating...')}</button>
     </div>
   </div>
 </SoftModal>

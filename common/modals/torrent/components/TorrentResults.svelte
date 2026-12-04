@@ -383,10 +383,10 @@
 </script>
 
 <div class='h-full overflow-hidden d-flex flex-column' bind:this={containerEl}>
-  <div class='controls w-full bg-very-dark position-sticky top-0 z-10 pb-5 px-30 mb-10' style='padding-top: max(var(--safe-area-top), var(--pt-md-wh-20, 0px)) !important'>
+  <div class='controls fade-below w-full bg-dark-dim position-sticky top-0 z-10 pb-5 px-30 mb-10' style='padding-top: max(var(--safe-area-top), var(--spacious-padding-top, 0px)) !important'>
     <div class='d-flex align-items-center'>
       <h3 class='mb-0 font-weight-bold text-white title mr-10 font-scale-40'>{anilistClient.title(search?.media)}</h3>
-      <button type='button' class='btn btn-square bg-dark-very-light ml-auto d-flex align-items-center justify-content-center rounded-2 flex-shrink-0' use:click={close}><X size='1.7rem' strokeWidth='3'/></button>
+      <button type='button' class='btn btn-square bg-dark-very-light ml-auto d-flex align-items-center justify-content-center rounded-2 flex-shrink-0' data-toggle='tooltip' data-shortcut='Escape' data-placement='left' aria-label='Close' use:click={close}><X size='1.7rem' strokeWidth='3'/></button>
       <div class='position-absolute top-0 left-0 w-full h-full z--1'>
         <div class='position-absolute w-full h-full overflow-hidden' >
           <SmartImage class='img-cover w-full h-full' images={[
@@ -407,7 +407,7 @@
       </div>
     </div>
     <div class='input-group mt-20 h-40 long-input z-11'>
-      <Search size='2.6rem' strokeWidth='2.5' class='position-absolute z-10 text-dark-light h-full pl-10 pointer-events-none' />
+      <Search size='2.6rem' strokeWidth='2.5' class='position-absolute z-10 text-gray-light h-full pl-10 pointer-events-none' />
       <input
         type='search'
         class='form-control bg-dark-very-light pl-40 pr-35 rounded-3 h-40 text-truncate'
@@ -435,7 +435,7 @@
               })),
             }
           ]}>
-          <button type='button' class='options h-full bg-transparent shadow-none border-0 pointer p-0 pr-10 muted d-flex align-items-center z-10' title='More Options'>
+          <button type='button' class='options h-full bg-transparent shadow-none border-0 cursor-pointer p-0 pr-10 muted-button d-flex align-items-center z-10' data-toggle='tooltip' aria-label='More Options'>
             <EllipsisVertical size='2rem' />
           </button>
         </NestedDropdown>
@@ -443,9 +443,9 @@
     </div>
     <div class='row mt-10'>
       <div class='col-12 col-sm-6 d-flex align-items-center justify-content-center justify-content-sm-start'>
-        <div class='d-flex align-items-center mr-5' title='Toggle Autoplay'>
-          <Timer size='2.75rem' class='position-absolute z-10 text-dark-light pl-10 pointer-events-none' />
-          <button type='button' class='form-control w-full bg-dark-very-light pointer control text-nowrap {!$settings.rssAutoplay ? `pl-15` : `px-25`}' use:click={() => ($settings.rssAutoplay = !$settings.rssAutoplay)}>
+        <div class='d-flex align-items-center mr-5'>
+          <Timer size='2.75rem' class='position-absolute z-10 text-gray-light pl-10 pointer-events-none' />
+          <button type='button' aria-label='Toggle Autoplay' class='form-control w-full bg-dark-very-light cursor-pointer control text-nowrap {!$settings.rssAutoplay ? `pl-15` : `px-25`}' use:click={() => ($settings.rssAutoplay = !$settings.rssAutoplay)}>
           <span class:ml-20={!$settings.rssAutoplay} class:ml-10={$settings.rssAutoplay}>
             {#if $settings.rssAutoplay}
               Autoplay [{countdown}]
@@ -455,9 +455,9 @@
           </span>
           </button>
         </div>
-        <div class='d-flex align-items-center mr-5' style='width: calc(5.2rem + {(String(episodeSearch).length <= 10 ? String(episodeSearch).length : 10) * 1}rem) !important' title='Episode'>
-          <Clapperboard size='2.75rem' class='position-absolute z-10 text-dark-light pl-10 pointer-events-none' />
-          <input type='number' inputmode='numeric' pattern='[0-9]*' max={maxEpisode} class='form-control bg-dark-very-light pl-40 control' placeholder='5' step='1' value={episodeSearch} oninput={episodeInput} disabled={(!search.episode && search.episode !== 0) || movie} />
+        <div class='d-flex align-items-center mr-5' style='width: calc(5.2rem + {(String(episodeSearch).length <= 10 ? String(episodeSearch).length : 10) * 1}rem) !important' data-toggle='tooltip' data-placement='top' data-title='Episode'>
+          <Clapperboard size='2.75rem' class='position-absolute z-10 text-gray-light pl-10 pointer-events-none' />
+          <input type='number' aria-label='Episode' inputmode='numeric' pattern='[0-9]*' max={maxEpisode} class='form-control bg-dark-very-light pl-40 control' placeholder='5' step='1' value={episodeSearch} oninput={episodeInput} disabled={(!search.episode && search.episode !== 0) || movie} />
         </div>
       </div>
       <div class='col-12 col-sm-6 d-flex align-items-center mt-5 justify-content-center mt-sm-0 justify-content-sm-end'>
@@ -465,11 +465,11 @@
           <button type='button' class='btn btn-square bg-dark-very-light ml-auto d-flex align-items-center justify-content-center rounded-2 flex-shrink-0' use:click={handleScrape} disabled={!$results?.resolved || !$results?.torrents?.length || scraping}><Radio size='1.8rem' class={scraping ? 'pulsing' : ''} /></button>
         </div>
         <div class='d-flex align-items-center mr-5' data-toggle='tooltip' data-placement='top' data-title='Refresh Search Results'>
-          <button type='button' class='btn btn-square bg-dark-very-light ml-auto d-flex align-items-center justify-content-center rounded-2 flex-shrink-0' use:click={() => { search = { ...search } }} disabled={!$results?.resolved}><RefreshCw size='1.8rem' class={!$results?.resolved ? 'spinning' : ''} /></button>
+          <button type='button' class='btn btn-square bg-dark-very-light ml-auto d-flex align-items-center justify-content-center rounded-2 flex-shrink-0' use:click={() => { search = { ...search } }} disabled={!$results?.resolved}><RefreshCw size='1.8rem' class={!$results?.resolved ? 'spin' : ''} /></button>
         </div>
-        <div class='d-flex align-items-center pr-5' title='Sorting Preference'>
-          <ArrowDownWideNarrow size='2.75rem' class='position-absolute z-10 text-dark-light pl-10 pointer-events-none' />
-          <select class='form-control w-full bg-dark-very-light pl-40 control' bind:value={$settings.torrentSort}>
+        <div class='d-flex align-items-center pr-5' data-toggle='tooltip' data-placement='top' data-title='Sorting Preference'>
+          <ArrowDownWideNarrow size='2.75rem' class='position-absolute z-10 text-gray-light pl-10 pointer-events-none' />
+          <select class='form-control w-full bg-dark-very-light pl-40 control' aria-label='Sorting Preference' bind:value={$settings.torrentSort}>
             <option value='seeders' selected>Seeders</option>
             <option value='smallest' selected>Smallest</option>
             <option value='new' selected>Newest</option>
@@ -478,9 +478,9 @@
             <option value='best' selected>Best</option>
           </select>
         </div>
-        <div class='d-flex align-items-center' title='Video Quality'>
-          <MonitorCog size='2.75rem' class='position-absolute z-10 text-dark-light pl-10 pointer-events-none' />
-          <select class='form-control w-full bg-dark-very-light pl-40 control' bind:value={$settings.rssQuality}>
+        <div class='d-flex align-items-center' data-toggle='tooltip' data-placement='top' data-title='Video Quality'>
+          <MonitorCog size='2.75rem' class='position-absolute z-10 text-gray-light pl-10 pointer-events-none' />
+          <select class='form-control w-full bg-dark-very-light pl-40 control' aria-label='Video Quality' bind:value={$settings.rssQuality}>
             <option value='1080' selected>1080p</option>
             <option value='720'>720p</option>
             <option value='540'>540p</option>
@@ -530,7 +530,7 @@
       {/each}
     {/if}
     {#if lookupHidden?.length && $results?.torrents?.length && filterResults(lookupHidden, searchText)?.length}
-      <button type='button' class='long-button mb-10 control bd-highlight h-50 btn w-full p-5 rounded-3 d-flex align-items-center font-size-16 font-weight-semi-bold overflow-hidden' class:bg-dark={!viewHidden} class:bg-primary={viewHidden} use:click={()=> { viewHidden = !viewHidden }}>
+      <button type='button' class='long-button mb-10 control border-hover-highlight h-50 btn w-full p-5 rounded-3 d-flex align-items-center font-size-16 font-weight-semi-bold overflow-hidden' class:bg-dark={!viewHidden} class:bg-primary={viewHidden} use:click={()=> { viewHidden = !viewHidden }}>
         <span class='ml-20'>{lookupHidden?.length} Unseeded Result{lookupHidden?.length > 1 ? 's' : ''} (Unavailable)</span>
         <UnseededToggleIcon class='ml-auto mr-10' size='2.2rem' />
       </button>
@@ -563,17 +563,6 @@
   .unavailable {
     opacity: 0.6;
   }
-  .controls::after {
-    content: '';
-    position: absolute;
-    bottom: -2.2rem;
-    left: 0;
-    right: 0;
-    height: 1.2rem;
-    background: linear-gradient(to bottom, var(--dark-color-dim), transparent);
-    pointer-events: none;
-    z-index: 1;
-  }
   .scroll-container :global(> *:first-child) {
     margin-top: 1rem !important;
   }
@@ -598,16 +587,5 @@
   @keyframes pulse {
     0%, 100% { opacity: 1; }
     50% { opacity: 0.4; }
-  }
-  :global(.spinning) {
-    animation: spin 1s linear infinite;
-  }
-  @keyframes spin {
-    from {
-      transform: rotate(0deg);
-    }
-    to {
-      transform: rotate(360deg);
-    }
   }
 </style>

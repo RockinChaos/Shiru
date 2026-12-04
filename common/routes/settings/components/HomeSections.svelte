@@ -149,15 +149,15 @@
 {/if}
 {#each homeSections as item, index (index)}
   {#if index === 0}
-    <div class='d-flex mb-5 w-509 mw-full'>
+    <div class='d-flex mb-5 w-509 max-w-full'>
       <div class='flex-shrink-1 w-150 font-size-16 text-center font-weight-bold' style='margin-left: 2.5rem'>Section</div>
       <div class='flex-shrink-1 w-150 font-size-16 text-center font-weight-bold'>Sort</div>
       <div class='flex-shrink-1 w-150 ml-10 font-size-16 text-center font-weight-bold'>Format</div>
       <div class='flex-shrink-1 font-size-16 text-center font-weight-bold' style='width: 3rem'></div>
     </div>
   {/if}
-  <div class='d-flex mb-10 w-509 mw-full not-reactive' class:tp={draggingItem === item} role='menuitem' tabindex='-1'>
-    <div class='input-group-prepend grab touch-none' class:tp={draggingItem === item} draggable='true' role='button' tabindex='0' data-drag-index={index} aria-label={controlDragging && draggingItemIndex === index ? 'Dragging. Use arrow keys to move, Space or Enter to drop, Escape to cancel' : 'Press Space or Enter to start dragging'}
+  <div class='d-flex mb-10 w-509 max-w-full no-feedback' class:tp={draggingItem === item} role='menuitem' tabindex='-1'>
+    <div class='input-group-prepend cursor-grab touch-none' class:tp={draggingItem === item} draggable='true' role='button' tabindex='0' data-drag-index={index} aria-label={controlDragging && draggingItemIndex === index ? 'Dragging. Use arrow keys to move, Space or Enter to drop, Escape to cancel' : 'Press Space or Enter to start dragging'}
          ondragstart={({ clientY, target }) => { if (!SUPPORTS.isAndroid) { mouseYCoordinate = clientY; draggingItem = item; draggingItemIndex = index; distanceTopGrabbedVsPointer = target.offsetTop - clientY } }}
          ondrag={e => { if (e.clientY !== 0 && !SUPPORTS.isAndroid) { mouseYCoordinate = clampYCoordinate(e.clientY); hoveredItemIndex = calculateHoverIndexFromY(e.clientY) } }}
          ondragend={() => { if (!SUPPORTS.isAndroid) { mouseYCoordinate = null; draggingItem = null; hoveredItemIndex = null } }}
@@ -170,8 +170,8 @@
         <ArrowDownUp size='1.8rem' />
       </span>
     </div>
-    <div class='position-relative flex-shrink-1 w-170 mw-full'>
-      <select class='form-control flex-shrink-1 bg-dark fix-border text-truncate w-full' onchange={(event) => { if (event.target.value !== homeSections[index][0]) homeSections[index] = allowedHomeSections.find(([title]) => title === event.target.value) }} value={homeSections[index][0]}>
+    <div class='position-relative flex-shrink-1 w-170 max-w-full'>
+      <select class='form-control flex-shrink-1 bg-dark rounded-0 text-truncate w-full' onchange={(event) => { if (event.target.value !== homeSections[index][0]) homeSections[index] = allowedHomeSections.find(([title]) => title === event.target.value) }} value={homeSections[index][0]}>
         {#each allowedHomeSections as section, sectionIndex (sectionIndex)}
           {#if !homeSections.some(([title]) => title === section[0]) || homeSections[index][0] === section[0]}
             <option>{section[0]}</option>
@@ -179,8 +179,8 @@
         {/each}
       </select>
     </div>
-    <div class='position-relative flex-shrink-1 w-150 bg-dark mw-full'>
-      <select class='form-control bg-dark fix-border text-truncate' bind:value={homeSections[index][1]} disabled={homeSections[index][1]?.includes('N/A')}>
+    <div class='position-relative flex-shrink-1 w-150 bg-dark max-w-full'>
+      <select class='form-control bg-dark rounded-0 text-truncate' bind:value={homeSections[index][1]} disabled={homeSections[index][1]?.includes('N/A')}>
         <option value='N/A' selected hidden>N/A</option>
         <option value='TRENDING_DESC'>Trending</option>
         <option value='POPULARITY_DESC'>Popularity</option>
@@ -208,7 +208,7 @@
       <CustomDropdown id={`format-hs-${index}`} options={{ TV: 'TV Show', MOVIE: 'Movie', TV_SHORT: 'TV Short', SPECIAL: 'Special', OVA: 'OVA', ONA: 'ONA' }} bind:value={homeSections[index][2]} disabled={homeSections[index][2]?.includes('N/A')}/>
     </div>
     <div class='input-group-append'>
-      <button type='button' use:click={() => { homeSections.splice(index, 1); homeSections = homeSections }} class='btn btn-danger btn-square input-group-append px-5 d-flex align-items-center'><Trash2 size='1.8rem' /></button>
+      <button type='button' data-toggle='tooltip' aria-label='Remove Section' use:click={() => { homeSections.splice(index, 1); homeSections = homeSections }} class='btn btn-danger btn-square input-group-append px-5 d-flex align-items-center'><Trash2 size='1.8rem' /></button>
     </div>
   </div>
 {/each}
@@ -217,9 +217,6 @@
 <style>
   .w-509 {
     width: 50.9rem;
-  }
-  .fix-border {
-    border-radius: 0 !important;
   }
   .ghost {
     margin-bottom: 10px;

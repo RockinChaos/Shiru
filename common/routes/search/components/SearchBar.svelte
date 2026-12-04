@@ -188,15 +188,15 @@
   ))
 </script>
 
-<form class='container-fluid px-md-10 bg-dark position-sticky top-0 search-container z-40' class:px-10={search.fileEdit} class:px-md-50={!search.fileEdit} class:pt-20={!search.fileEdit} class:mt-20={!SUPPORTS.isAndroid && !search.fileEdit} class:mt-md-0={!SUPPORTS.isAndroid && !search.fileEdit} class:bg-very-dark={search.fileEdit} style:--container-color={search.fileEdit ? 'var(--dark-color-dim)' : 'var(--dark-color)'} oninput={oninput} bind:this={form}>
+<form class='container-fluid px-md-10 bg-dark position-sticky top-0 search-container z-40' class:px-10={search.fileEdit} class:px-md-50={!search.fileEdit} class:pt-20={!search.fileEdit} class:mt-20={!SUPPORTS.isAndroid && !search.fileEdit} class:mt-md-0={!SUPPORTS.isAndroid && !search.fileEdit} class:bg-dark-dim={search.fileEdit} style:--container-color={search.fileEdit ? 'var(--dark-color-dim)' : 'var(--dark-color)'} oninput={oninput} bind:this={form}>
   <div class='row'>
     <div class='col-lg col-4 p-10 d-flex flex-column justify-content-end' class:d-advanced-title={advancedSearch}>
       <div class='pb-10 font-weight-semi-bold d-flex align-items-center {advancedSearch} font-scale-24'>
-        <Type class='mr-10 block-scale-30'/>
+        <Type class='mr-10 h-scale-30'/>
         <div>Title</div>
       </div>
       <div class='input-group'>
-        <Search size='2.6rem' strokeWidth='2.5' class='position-absolute z-10 text-dark-light h-full pl-10 pointer-events-none'/>
+        <Search size='2.6rem' strokeWidth='2.5' class='position-absolute z-10 text-gray-light h-full pl-10 pointer-events-none'/>
         <input
             bind:this={searchTextInput}
             type='search'
@@ -211,21 +211,21 @@
     </div>
     <div class='col-lg col-4 p-10 z-4 d-flex {advancedSearch} flex-column justify-content-end'>
       <div class='pb-10 font-weight-semi-bold d-flex align-items-center font-scale-24'>
-        <Hash class='mr-10 block-scale-30'/>
+        <Hash class='mr-10 h-scale-30'/>
         <div>Genres</div>
       </div>
-      <div class='input-group' title={(!alToken && Helper.isUserSort(search)) ? 'Cannot use with sort: ' + sortOptions[search.sort] : ''}>
+      <div class='input-group' data-toggle='tooltip' data-placement='top' data-title={(!alToken && Helper.isUserSort(search)) ? 'Cannot use with sort: ' + sortOptions[search.sort] : ''}>
         <CustomDropdown id='tags-input' {form} headers={searchTags.headers} options={[...toArray($genreList), ...toArray($tagList)]} bind:value={searchTags.tags} bind:altValue={searchTags.tags_not} constrainAlt={false} disabled={search.disableSearch || (!alToken && Helper.isUserSort(search))}/>
       </div>
     </div>
     <div class='col-lg col-4 p-10 z-4 d-none {advancedSearch} flex-column justify-content-end' class:d-flex={!search.scheduleList}>
       <div class='pb-10 font-weight-semi-bold d-flex align-items-center font-scale-24'>
-        <CalendarRange class='mr-10 block-scale-30'/>
+        <CalendarRange class='mr-10 h-scale-30'/>
         <div>Season</div>
       </div>
       <div class='d-flex align-items-center'>
         <div class='input-group'>
-          <select class='form-control bg-dark-light border-right-dark radius-right-0' required bind:value={search.season} disabled={search.disableSearch}>
+          <select class='form-control bg-dark-light rounded-right-0' required bind:value={search.season} disabled={search.disableSearch}>
             <option value='' selected>Any</option>
             <option value='WINTER'>Winter</option>
             <option value='SPRING'>Spring</option>
@@ -234,13 +234,13 @@
           </select>
         </div>
         <div class='input-group'>
-          <CustomDropdown id='year-input' class='radius-left-0' {form} options={Array.from({ length: currentYear - 1940 + 2 }, (_, i) => currentYear + 1 - i)} bind:value={search.year} arrayValue={false} displaySize={40} disabled={search.disableSearch}/>
+          <CustomDropdown id='year-input' class='rounded-left-0' {form} options={Array.from({ length: currentYear - 1940 + 2 }, (_, i) => currentYear + 1 - i)} bind:value={search.year} arrayValue={false} displaySize={40} disabled={search.disableSearch}/>
         </div>
       </div>
     </div>
     <div class='col p-10 z-3 d-flex {advancedSearch} flex-column justify-content-end'>
       <div class='pb-10 font-weight-semi-bold d-flex align-items-center font-scale-24'>
-        <Tv class='mr-10 block-scale-30'/>
+        <Tv class='mr-10 h-scale-30'/>
         <div>Format</div>
       </div>
       <div class='input-group'>
@@ -249,7 +249,7 @@
     </div>
     <div class='col p-10 z-2 d-none {advancedSearch} flex-column justify-content-end' class:d-flex={!search.scheduleList}>
       <div class='pb-10 font-weight-semi-bold d-flex align-items-center font-scale-24'>
-        <MonitorPlay class='mr-10 block-scale-30'/>
+        <MonitorPlay class='mr-10 h-scale-30'/>
         <div>Status</div>
       </div>
       <div class='input-group'>
@@ -258,7 +258,7 @@
     </div>
     <div class='col p-10 d-none {advancedSearch} flex-column justify-content-end' class:d-flex={!search.scheduleList}>
       <div class='pb-10 font-weight-semi-bold d-flex align-items-center font-scale-24'>
-        <ArrowDownWideNarrow class='mr-10 block-scale-30'/>
+        <ArrowDownWideNarrow class='mr-10 h-scale-30'/>
         <div>Sort</div>
       </div>
       <div class='input-group'>
@@ -293,8 +293,8 @@
     </div>
     <div class='col-auto p-10 d-none d-advanced-search-toggle'>
       <div class='align-self-end'>
-        <button class='btn btn-square bg-dark-light px-5 align-self-end border-0 z-1' type='button' data-toggle='tooltip' data-placement='bottom' data-target-breakpoint='md' data-title='Advanced Search' use:click={toggleAdvancedSearch} disabled={search.disableHide || search.disableSearch} class:text-primary={!advancedSearch?.length}>
-          <label for='d-advanced-search-toggle' class='pointer mb-0 d-flex align-items-center justify-content-center'>
+        <button class='btn btn-square bg-dark-light px-5 align-self-end border-0 z-1' type='button' data-toggle='tooltip' data-placement='top' data-title='Advanced Search' use:click={toggleAdvancedSearch} disabled={search.disableHide || search.disableSearch} class:text-primary={!advancedSearch?.length}>
+          <label for='d-advanced-search-toggle' class='cursor-pointer mb-0 d-flex align-items-center justify-content-center'>
             <SlidersHorizontal size='1.625rem' />
           </label>
         </button>
@@ -303,11 +303,11 @@
     {#if !search.fileEdit}
       <div class='col-auto p-10 d-flex'>
         <div class='align-self-end'>
-          <button class='btn btn-square bg-dark-light px-5 align-self-end border-0 z-1' type='button' data-toggle='tooltip' data-placement='bottom' data-target-breakpoint='md' data-title='{search.showMyAnime ? `Show My Anime` : `Hide My Anime`}' use:click={toggleHideMyAnime} oncontextmenu={event => {
+          <button class='btn btn-square bg-dark-light px-5 align-self-end border-0 z-1' type='button' data-toggle='tooltip' data-placement='top' data-title='{search.showMyAnime ? `Show My Anime` : `Hide My Anime`}' use:click={toggleHideMyAnime} oncontextmenu={event => {
             event.preventDefault()
             toggleShowMyAnime(event)
           }} disabled={search.disableHide || search.disableSearch || !isAuthorized()} class:text-primary={search.hideMyAnime} class:text-octonary={search.showMyAnime}>
-            <label for='hide-my-anime' class='pointer mb-0 d-flex align-items-center justify-content-center'>
+            <label for='hide-my-anime' class='cursor-pointer mb-0 d-flex align-items-center justify-content-center'>
               <MyAnimeIcon size='1.625rem' />
             </label>
           </button>
@@ -315,8 +315,8 @@
       </div>
       <div class='col-auto p-10 d-flex'>
         <div class='align-self-end'>
-          <button class='btn btn-square bg-dark-light px-5 align-self-end border-0 z-1' type='button' data-toggle='tooltip' data-placement='bottom' data-target-breakpoint='md' data-title='Dubbed Audio' use:click={toggleSubs} disabled={search.disableSearch} class:text-primary={search.hideSubs}>
-            <label for='hide-subs' class='pointer mb-0 d-flex align-items-center justify-content-center'>
+          <button class='btn btn-square bg-dark-light px-5 align-self-end border-0 z-1' type='button' data-toggle='tooltip' data-placement='top' data-title='Dubbed Audio' use:click={toggleSubs} disabled={search.disableSearch} class:text-primary={search.hideSubs}>
+            <label for='hide-subs' class='cursor-pointer mb-0 d-flex align-items-center justify-content-center'>
               <Mic size='1.625rem' />
             </label>
           </button>
@@ -329,8 +329,8 @@
       }} />
       <div class='col-auto p-10 d-none' class:d-flex={!search.scheduleList}>
         <div class='align-self-end'>
-          <button class='btn btn-square bg-dark-light px-5 align-self-end border-0 z-1' type='button' data-toggle='tooltip' data-placement='bottom' data-target-breakpoint='md' data-title='Image Search'>
-            <label for='search-image' class='pointer mb-0 d-flex align-items-center justify-content-center'>
+          <button class='btn btn-square bg-dark-light px-5 align-self-end border-0 z-1' type='button' data-toggle='tooltip' data-placement='top' data-title='Image Search'>
+            <label for='search-image' class='cursor-pointer mb-0 d-flex align-items-center justify-content-center'>
               <ImageUp size='1.625rem' />
             </label>
           </button>
@@ -339,7 +339,7 @@
     {/if}
     <div class='col-auto p-10 d-flex'>
       <div class='align-self-end'>
-        <button class='btn btn-square bg-dark-light d-flex align-items-center justify-content-center px-5 align-self-end border-0 z-1' type='button' data-toggle='tooltip' data-placement='bottom' data-target-breakpoint='md' data-title='Reset Filters' use:click={searchClear} disabled={(sanitisedSearch.length <= 0) && !search.clearNext} class:text-danger={!!sanitisedSearch?.length || search.disableSearch || search.clearNext}>
+        <button class='btn btn-square bg-dark-light d-flex align-items-center justify-content-center px-5 align-self-end border-0 z-1' type='button' data-toggle='tooltip' data-placement='top' data-title='Reset Filters' use:click={searchClear} disabled={(sanitisedSearch.length <= 0) && !search.clearNext} class:text-danger={!!sanitisedSearch?.length || search.disableSearch || search.clearNext}>
           {#if !!sanitisedSearch?.length || search.disableSearch || search.clearNext}
             <FilterX size='1.625rem' />
           {:else}
@@ -349,14 +349,14 @@
       </div>
     </div>
   </div>
-  <div class='w-full p-10 d-flex flex-colum'>
+  <div class='w-full p-10 d-flex'>
     <div>
-      <div class='not-reactive' role='button' tabindex='0'>
+      <div class='no-feedback' role='button' tabindex='0'>
         {#if sanitisedSearch?.length}
           {const filteredBadges = $derived(sanitisedSearch.filter(badge => badge.key !== 'hideStatus' && badge.key !== 'showStatus' && (search.userList || badge.key !== 'title')))}
           <div class='d-flex flex-wrap flex-row align-items-center'>
             {#if filteredBadges.length > 0}
-              <Tags class='text-dark-light mr-20 block-scale-30 mb-5'/>
+              <Tags class='text-gray-light mr-20 h-scale-30 mb-5'/>
             {/if}
             {#each badgeKeys as key (key)}
               {const matchingBadges = $derived(filteredBadges.filter(badge => badge.key === key))}
@@ -364,9 +364,9 @@
                 {#if badge.key === key && (badge.key !== 'hideStatus' && badge.key !== 'showStatus' && (search.userList || badge.key !== 'title')) && !(badge.key === 'sort' && badge.value === 'TRENDING_DESC')}
                   {const BadgeIcon = $derived(badge.key === 'genre' ? genreIcons[badge.value] || badgeDisplayNames[badge.key] : badgeDisplayNames[badge.key])}
                   <div use:click={() => removeBadge(badge)} class='badge border-0 py-5 px-10 text-capitalize mr-10 text-white text-nowrap d-flex align-items-center mb-5' style='max-width: 60vw' class:bg-dark-light={!badge.key.includes('_not')} class:bg-danger-very-dim={badge.key.includes('_not')}>
-                    <BadgeIcon class='mr-5 square-scale-18'/>
+                    <BadgeIcon class='mr-5 size-scale-18'/>
                     <span class='text-truncate'>{badge.key === 'sort' ? getSortDisplayName(badge.value) : (badge.key === 'format' || badge.key === 'format_not') ? getFormatDisplayName(badge.value) : (badge.key === 'hideMyAnime' ? 'Hide My Anime' : badge.key === 'showMyAnime' ? 'Show My Anime' : badge.key === 'hideSubs' ? 'Dubbed' : ('' + badge.value).replace(/_/g, ' ').toLowerCase())}</span>
-                    <button onclick={() => removeBadge(badge)} class='pointer bg-transparent border-0 icon text-white position-relative pl-0 pr-0 pt-0 x-filter d-flex align-items-center z-1' type='button' data-toggle='tooltip' data-placement='bottom' data-target-breakpoint='md' data-title='Remove Filter'><X size='1.3rem' strokeWidth='3'/></button>
+                    <button onclick={() => removeBadge(badge)} class='cursor-pointer bg-transparent border-0 icon text-white position-relative pl-0 pr-0 pt-0 x-filter d-flex align-items-center z-1' type='button' data-toggle='tooltip' data-placement='top' data-title='Remove Filter'><X size='1.3rem' strokeWidth='3'/></button>
                   </div>
                 {/if}
               {/each}
@@ -375,8 +375,8 @@
         {/if}
       </div>
     </div>
-    <span class='mr-10 filled ml-auto icon text-dark-light pointer' class:d-advanced-search={!advancedSearch?.length} class:d-none={!(!search.disableSearch && !search.clearNext)} data-toggle='tooltip' data-placement='bottom' data-target-breakpoint='md' data-title='Small Cards' class:text-muted={$settings.cards === 'small'} use:click={() => { if ($settings.cards !== 'small') changeCardMode('small') }}><Grid3X3 size='2.25rem' /></span>
-    <span class='icon text-dark-light pointer' class:d-advanced-search={!advancedSearch?.length} class:d-none={!(!search.disableSearch && !search.clearNext)} data-toggle='tooltip' data-placement='bottom' data-target-breakpoint='md' data-title='Large Cards' class:text-muted={$settings.cards === 'full'} use:click={() => { if ($settings.cards !== 'full') changeCardMode('full') }}><Grid2X2 size='2.25rem' /></span>
+    <span class='mr-10 filled ml-auto icon text-gray-light cursor-pointer' class:d-advanced-search={!advancedSearch?.length} class:d-none={!(!search.disableSearch && !search.clearNext)} data-toggle='tooltip' data-placement='top' data-title='Small Cards' class:text-muted={$settings.cards === 'small'} use:click={() => { if ($settings.cards !== 'small') changeCardMode('small') }}><Grid3X3 size='2.25rem' /></span>
+    <span class='icon text-gray-light cursor-pointer' class:d-advanced-search={!advancedSearch?.length} class:d-none={!(!search.disableSearch && !search.clearNext)} data-toggle='tooltip' data-placement='top' data-title='Large Cards' class:text-muted={$settings.cards === 'full'} use:click={() => { if ($settings.cards !== 'full') changeCardMode('full') }}><Grid2X2 size='2.25rem' /></span>
   </div>
 </form>
 
@@ -388,7 +388,7 @@
   .badge .x-filter {
     opacity: 0;
     max-width: 0;
-    transition: opacity 0.2s ease-in-out, max-width 0.2s, margin-left 0.2s ease-in-out;
+    transition: opacity 0.2s ease-in-out, max-width 0.2s, margin-left 0.2s ease-in-out, scale 0.2s ease;
   }
   .badge:hover .x-filter {
     opacity: 1;
@@ -412,7 +412,7 @@
     box-shadow: 0 0 0 0.2rem var(--danger-color) !important;
   }
   select.form-control:invalid {
-    color: var(--dm-input-placeholder-text-color);
+    color: var(--placeholder-color);
   }
 
   @media (max-width: 768px), (max-height: 450px), (max-width: 1000px) and (max-height: 540px) {

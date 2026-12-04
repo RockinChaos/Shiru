@@ -34,7 +34,7 @@
 <svelte:window onkeydown={handleKeydown} />
 
 <div class='modal-soft position-absolute d-flex align-items-center justify-content-center z-50 w-full h-full {css}' class:hide={!showModal} class:show={showModal} id={`${id}_modal`}>
-  <div class='modal-soft-dialog d-flex align-items-center justify-content-center pt-md-wh-40 {innerCss}' tabindex='-1' role='button' class:hide={!showModal} class:show={showModal} onpointerdown={event => {
+  <div class='modal-soft-dialog d-flex align-items-center justify-content-center pt-spacious-40 {innerCss}' tabindex='-1' role='button' class:hide={!showModal} class:show={showModal} onpointerdown={event => {
     if (event.target !== event.currentTarget) return
     close(event)
   }}>

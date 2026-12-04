@@ -133,15 +133,15 @@
 <div use:trackNavSize={sidebar && !$settings.expandingSidebar && $settings.showLabels !== undefined} class='nav-items h-full w-full overflow-hidden d-flex {rest.class}'>
   {#each barItems as item (item)}
     {#if sidebar && item === firstBottom}
-      <div class='mt-md-h-auto'></div>
+      <div class='mt-tall-auto'></div>
     {/if}
-    <NavItem {item} {sidebar} size='var(--nav-button-size)' class={sidebar ? `my-sm-h-auto ${item === page.HOME ? 'mt-md-h-auto' : ''}` : ''} {closeDrawer} />
+    <NavItem {item} {sidebar} size='var(--nav-button-size)' class={sidebar ? `my-short-auto ${item === page.HOME ? 'mt-tall-auto' : ''}` : ''} {closeDrawer} />
   {/each}
   {#if drawerItems.length}
     {#if sidebar && !firstBottom}
-      <div class='mt-md-h-auto'></div>
+      <div class='mt-tall-auto'></div>
     {/if}
-    <NavLink {sidebar} click={() => (drawerOpen = !drawerOpen)} text='More' class={`more-button ${drawerActive ? 'active' : ''} ${sidebar ? 'my-sm-h-auto' : ''}`}>
+    <NavLink {sidebar} click={() => (drawerOpen = !drawerOpen)} text='More' class={`more-button ${drawerActive ? 'active' : ''} ${sidebar ? 'my-short-auto' : ''}`}>
       <div class='more-icon d-flex flex-column align-items-center justify-content-center flex-shrink-0 m-5' class:open={drawerOpen} class:active={drawerActive}>
         <span></span><span></span><span></span>
       </div>
@@ -152,7 +152,7 @@
 <style>
   .more-icon {
     --line-width: calc(var(--nav-button-size) * .6);
-    --line-height: .25rem;
+    --bar-thickness: .25rem;
     --line-gap: calc(var(--nav-button-size) * .13);
     gap: var(--line-gap);
     width: var(--nav-button-size);
@@ -161,7 +161,7 @@
   .more-icon span {
     display: block;
     width: var(--line-width);
-    height: var(--line-height);
+    height: var(--bar-thickness);
     border-radius: .25rem;
     transform-origin: center;
     background: var(--gray-color-very-dim);
@@ -169,7 +169,7 @@
   }
   .more-icon.open span:nth-child(1) {
     background: currentColor;
-    transform: translateY(calc(var(--line-gap) + var(--line-height))) rotate(45deg);
+    transform: translateY(calc(var(--line-gap) + var(--bar-thickness))) rotate(45deg);
   }
   .more-icon.open span:nth-child(2) {
     width: 0;
@@ -177,7 +177,7 @@
   }
   .more-icon.open span:nth-child(3) {
     background: currentColor;
-    transform: translateY(calc(-1 * (var(--line-gap) + var(--line-height)))) rotate(-45deg);
+    transform: translateY(calc(-1 * (var(--line-gap) + var(--bar-thickness)))) rotate(-45deg);
   }
   .more-icon.active span {
     background: var(--highlight-color);

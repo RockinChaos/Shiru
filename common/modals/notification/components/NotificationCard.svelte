@@ -75,7 +75,7 @@
 </script>
 
 <div
-    class='notification-item shadow-lg position-relative d-flex align-items-center mx-20 my-5 p-5 scale pointer'
+    class='notification-item shadow-lg position-relative d-flex align-items-center mx-20 my-5 p-5 scale cursor-pointer'
     style:--status-color={notWatching && !delayed ? 'var(--gray-color-very-dim)' : completed && !delayed ? 'var(--completed-color)' : announcement ? 'var(--duodenary-color)' : (behind && !notWatching) || delayed ? 'var(--dropped-color)' : !behind && !notWatching && !repeating ? 'var(--current-color)' : !behind && !notWatching && repeating ? 'var(--repeating-color)' : ''}
     role='button'
     tabindex='0'
@@ -86,7 +86,7 @@
     class:not-watching={notWatching}
     class:completed={completed}
     class:announcement={announcement}
-    class:not-reactive={!$reactive}
+    class:no-feedback={!$reactive}
     class:mt-15={index === 0}
     use:blurExit={dismissPrompt}
     use:hoverExit={dismissPrompt}
@@ -98,7 +98,7 @@
   {#if notification.heroImg}
     <div class='position-absolute top-0 left-0 w-full h-full'>
       <SmartImage class='img-cover w-full h-full' images={[notification.heroImg, media?.bannerImage, (media?.trailer?.id && `https://i.ytimg.com/vi/${media?.trailer?.id}/hqdefault.jpg`)]} style='border-radius: .75rem;'/>
-      <div class='position-absolute rounded-5 opacity-transition-hack' style='background: var(--notification-card-gradient)'></div>
+      <div class='position-absolute rounded-5 bleed-1px' style='background: var(--notification-card-gradient)'></div>
     </div>
   {/if}
   <div class='rounded-5 d-flex justify-content-center align-items-center overflow-hidden mr-10 z-10 icon-container'>
@@ -106,11 +106,11 @@
   </div>
   <div class='notification-content z-10 w-full'>
     <div class='d-flex'>
-      <p class='notification-title overflow-hidden font-weight-bold my-0 mt-5 mr-10 font-scale-18 {SUPPORTS.isAndroid ? `line-clamp-1` : `line-clamp-2`}'>
+      <p class='notification-title overflow-hidden font-weight-bold my-0 mt-5 mr-10 font-scale-18 {SUPPORTS.isAndroid ? `title-clamp-1` : `title-clamp-2`}'>
         {notification.title}
       </p>
       <div class='ml-auto d-flex '>
-        <div aria-hidden='true' class='position-absolute n-safe-area top-0 right-0 h-50 bg-transparent border-0 shadow-none not-reactive z-1 {notification.hash || resolvedHash ? `w-90` : `w-50`}' use:blockPointerEvents></div> <!-- HACK: Prevents accidental tapping -->
+        <div aria-hidden='true' class='position-absolute n-safe-area top-0 right-0 h-50 bg-transparent border-0 shadow-none no-feedback z-1 {notification.hash || resolvedHash ? `w-90` : `w-50`}' use:blockPointerEvents></div> <!-- HACK: Prevents accidental tapping -->
         {#if notification.hash || resolvedHash}
           <TorrentButton
               class='torrent-button btn btn-square mr-5 z-1'
@@ -118,7 +118,7 @@
               torrentID={notification.magnet}
               search={{ media: { id: notification.id }, episode: notification.episode }}/>
         {/if}
-        <button type='button' class='read-button btn btn-square d-flex align-items-center justify-content-center z-1' class:not-allowed={completed} class:not-reactive={completed} use:click={handleToggleRead}>
+        <button type='button' class='read-button btn btn-square d-flex align-items-center justify-content-center z-1' class:cursor-not-allowed={completed} class:no-feedback={completed} data-toggle='tooltip' aria-label={isUnread ? 'Mark as Read' : 'Mark as Unread'} use:click={handleToggleRead}>
           {#if !isUnread}
             <MailOpen size='1.7rem' strokeWidth='3' />
           {:else}
@@ -152,7 +152,7 @@
         {/if}
       </div>
     </div>
-    <div class='position-absolute bd-highlight rounded-5 opacity-transition-hack' style='left: -.5rem'></div>
+    <div class='position-absolute border-hover-highlight rounded-5 bleed-1px' style='left: -.5rem'></div>
   </div>
   <div class='prompt position-absolute w-full h-full z-40 d-none flex-column align-items-center' class:d-flex={prompt}>
     <p class='mx-20 font-scale-20 text-white text-center mt-auto mb-0'>
@@ -162,7 +162,7 @@
         Your Current Progress Is At <b>Episode {media?.mediaListEntry?.progress}</b>
       {/if}
     </p>
-    <button type='button' class='continue-button btn btn-lg btn-secondary w-230 h-33 text-dark font-scale-16 font-weight-bold shadow-none border-0 d-flex align-items-center mt-10 mb-auto' use:click={handlePromptPlay}>
+    <button type='button' class='continue-button btn btn-lg btn-secondary h-33 text-dark font-scale-16 font-weight-bold shadow-none border-0 d-flex align-items-center mt-10 mb-auto' use:click={handlePromptPlay}>
       <Play class='mr-10' fill='currentColor' size='1.4rem' />
       Continue Anyway?
     </button>
@@ -170,9 +170,6 @@
 </div>
 
 <style>
-  .h-33 {
-    height: 3.3rem !important;
-  }
   .mr-80 {
     margin-right: 8rem !important;
   }
@@ -212,12 +209,12 @@
     text-overflow: ellipsis;
     word-wrap: break-word;
   }
-  .line-clamp-1 {
+  .title-clamp-1 {
     line-height: 1.8;
     line-clamp: 1;
     -webkit-line-clamp: 1;
   }
-  .line-clamp-2 {
+  .title-clamp-2 {
     line-height: 1.2;
     line-clamp: 2;
     -webkit-line-clamp: 2;

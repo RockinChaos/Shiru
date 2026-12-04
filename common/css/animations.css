@@ -1,0 +1,62 @@
+/* Shared animations. */
+
+.load-in {
+  animation: .4s ease 0s 1 load-in;
+  will-change: transform;
+}
+
+@keyframes load-in {
+  0% { transform: translateY(1.5rem) scale(0.98) }
+  60% { transform: translateY(-0.25rem) scale(1.015) }
+  100% { transform: none }
+}
+
+.favourite {
+  animation: favourite_glow 1s ease-in-out infinite alternate;
+  will-change: filter;
+}
+
+@keyframes favourite_glow {
+  from { filter: drop-shadow(0 0 1.5rem var(--tertiary-color)) }
+  to { filter: drop-shadow(0 0 0.4rem var(--tertiary-color)) }
+}
+
+@keyframes pink_glow {
+  from { filter: drop-shadow(0 0 1rem var(--quattuordenary-color)); }
+  to { filter: drop-shadow(0 0 0.5rem var(--quattuordenary-color)); }
+}
+
+@keyframes purple_glow {
+  from { filter: drop-shadow(0 0 2rem var(--notify-color)); }
+  to { filter: drop-shadow(0 0 0.2rem var(--notify-color)); }
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg) }
+  to { transform: rotate(360deg) }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0) }
+  50% { transform: translateY(-1rem) }
+}
+
+@keyframes airing-pulse {
+  0% { box-shadow: 0 0 0 0 var(--success-color); opacity: 0.9 }
+  25% { box-shadow: 0 0 0 .7rem var(--dark-color); opacity: 0.6 }
+  40% { box-shadow: 0 0 0 0 var(--dark-color); opacity: 0.4 }
+  100% { box-shadow: 0 0 0 0 var(--dark-color); opacity: 0 }
+}
+
+/* Short shake, then a pause. */
+@keyframes bell_shake {
+  0%, 7.5% { transform: rotate(0deg); }
+  1.5% { transform: rotate(-15deg); }
+  3% { transform: rotate(15deg); }
+  4.5% { transform: rotate(-10deg); }
+  6% { transform: rotate(10deg); }
+}

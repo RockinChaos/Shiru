@@ -1,3 +1,5 @@
+/* Preset themes, picked with the data-theme attribute. */
+
 :root[data-theme='default-amoled'] {
   --accent-color: #DA0101;
   --highlight-color: #E0E0E0 !important;
@@ -8,7 +10,7 @@
   --dark-color-very-light-hsl: var(--dark-color-base-hue), var(--dark-color-base-saturation), 8%;
   --dark-color-dim-hsl: var(--dark-color-base-hue), var(--dark-color-base-saturation), 3%;
   --dark-color-very-dim-hsl: var(--dark-color-base-hue), var(--dark-color-base-saturation), 4%;
-  --dm-shadow: 0px 4px 7px hsla(var(--dark-color-very-light-hsl), 0.25);
+  --shadow: 0px 4px 7px hsla(var(--dark-color-very-light-hsl), 0.25);
   --white-color-hsl: var(--white-color-hue), var(--white-color-saturation), 90%;
   --gray-color-light: hsl(var(--gray-color-light-hsl));
   --gray-color-light-hsl: var(--gray-color-base-hue), 10%, 28%;

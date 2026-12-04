@@ -115,7 +115,7 @@
 </SettingCard>
 <SettingCard title='Update Channel' description={'Choose which type of updates you receive. Stable provides tested releases only, while Nightly includes frequent pre-release builds with the latest features and fixes but may include bugs.' + '\n\n' + 'Once you switch to Nightly and update you cannot downgrade back to the previous stable release. Nightly users automatically receive stable updates when available.'}>
   <div>
-    <select class='form-control bg-dark mw-150 w-150 text-truncate' bind:value={settings.updateChannel}>
+    <select class='form-control bg-dark min-w-150 w-150 text-truncate' bind:value={settings.updateChannel}>
       <option value='stable'>Stable</option>
       <option value='nightly'>Nightly (Beta)</option>
     </select>
@@ -123,7 +123,7 @@
 </SettingCard>
 {#if SUPPORTS.discord}
   <SettingCard title='Discord Rich Presence' description={'Enables the use of Discord rich presence to display app activity.' + '\n' + 'Full enables complete rich presence support showing anime details, limited reduces what is seen not showing the currently played anime and episode, disabled completely disables rich presence.'}>
-    <select class='form-control bg-dark w-100 mw-full text-truncate' bind:value={settings.enableRPC}>
+    <select class='form-control bg-dark w-100 max-w-full text-truncate' bind:value={settings.enableRPC}>
       <option value='full' selected>Full</option>
       <option value='limited'>Limited</option>
       <option value='disabled'>Disabled</option>
@@ -133,7 +133,7 @@
 {#if !SUPPORTS.isAndroid}
   <SettingCard title='Exit Action' description='Choose the functionality of the close button for the app. You can choose to receive a Prompt to Minimize or Exit, default to Minimize, or default to Exiting the app.'>
     <div>
-      <select class='form-control bg-dark mw-150 w-150 text-truncate' bind:value={settings.closeAction}>
+      <select class='form-control bg-dark min-w-150 w-150 text-truncate' bind:value={settings.closeAction}>
         <option value='Prompt'>Prompt</option>
         <option value='Minimize'>Minimize</option>
         <option value='Close'>Exit</option>
@@ -142,14 +142,14 @@
   </SettingCard>
 {/if}
 <SettingCard title='Offline Sync' description='When enabled, any changes made to your list while offline will be automatically synced to your profile when you reconnect. Disable this if you only want changes to be synced when you have an active connection.'>
-  <div class='custom-switch fit-content'>
+  <div class='custom-switch w-fit'>
     <input type='checkbox' id='offline-sync' bind:checked={settings.offlineSync} />
     <label for='offline-sync'>{settings.offlineSync ? 'On' : 'Off'}</label>
   </div>
 </SettingCard>
 <SettingCard title='Query Complexity' description="Complex queries result in slower loading times but help in reducing the chances of hitting AniList's rate limit. Simple queries split up the requests into multiple queries which are requested as needed.">
   <div>
-    <select class='form-control bg-dark mw-180 w-180 text-truncate' bind:value={settings.queryComplexity}>
+    <select class='form-control bg-dark min-w-180 w-180 text-truncate' bind:value={settings.queryComplexity}>
       <option value='Complex'>Complex (slow)</option>
       <option value='Simple'>Simple (fast)</option>
     </select>
@@ -192,7 +192,7 @@
 
 <h4 class='mb-10 font-weight-bold'>Debug Settings</h4>
 <SettingCard title='Logging Levels' description='Enable logging of specific parts of the app.{!SUPPORTS.isAndroid ? ` These logs are saved to ${COMMON.getPlatformInfo().platform === `win32` ? `%appdata%` : `~/config`}/Shiru/logs/main.log.` : ``}'>
-  <select class='form-control bg-dark mw-150 w-150 text-truncate' bind:value={$debugStore}>
+  <select class='form-control bg-dark min-w-150 w-150 text-truncate' bind:value={$debugStore}>
     <option value='' selected>None</option>
     <option value='*'>All</option>
     <option value='ui:*'>Interface</option>
@@ -203,7 +203,7 @@
   </select>
 </SettingCard>
 <SettingCard title='Toast Levels' description='Changes what toasts are shown in the app, limiting what toasts are shown could be useful if an api is down to prevent spam.'>
-  <select class='form-control bg-dark mw-220 w-220 text-truncate' bind:value={settings.toasts}>
+  <select class='form-control bg-dark min-w-220 w-220 text-truncate' bind:value={settings.toasts}>
     <option value='All' selected>All</option>
     <option value='Warnings / Successes'>Warnings / Successes</option>
     <option value='Errors'>Errors</option>

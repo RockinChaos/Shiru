@@ -1,0 +1,265 @@
+/* Shared colors, sizes and layout values. Each shade also has an -hsl version for hsla(). */
+
+:root {
+  color-scheme: dark;
+
+  /* White, black and grays. */
+  --white-color-hue: 0deg;
+  --white-color-saturation: 0%;
+  --white-color-hsl: var(--white-color-hue), var(--white-color-saturation), 100%;
+  --white-color-dim-hsl: var(--white-color-hue), var(--white-color-saturation), 60%;
+  --white-color-very-dim-hsl: var(--white-color-hue), var(--white-color-saturation), 50%;
+  --white-color: hsl(var(--white-color-hsl));
+  --white-color-dim: hsl(var(--white-color-dim-hsl));
+  --white-color-very-dim: hsl(var(--white-color-very-dim-hsl));
+
+  --black-color-hsl: 0, 0%, 0%;
+  --black-color: hsl(var(--black-color-hsl));
+
+  --dark-color-base-hue: 220deg !important;
+  --dark-color-base-saturation: 10% !important;
+  --dark-color-hsl: var(--dark-color-base-hue), var(--dark-color-base-saturation), 10% !important;
+  --dark-color-light-hsl: var(--dark-color-base-hue), var(--dark-color-base-saturation), 14%;
+  --dark-color-very-light-hsl: var(--dark-color-base-hue), var(--dark-color-base-saturation), 16%;
+  --dark-color-dim-hsl: var(--dark-color-base-hue), var(--dark-color-base-saturation), 8%;
+  --dark-color-very-dim-hsl: var(--dark-color-base-hue), var(--dark-color-base-saturation), 4%;
+  --dark-color: hsl(var(--dark-color-hsl));
+  --dark-color-light: hsl(var(--dark-color-light-hsl));
+  --dark-color-very-light: hsl(var(--dark-color-very-light-hsl));
+  --dark-color-dim: hsl(var(--dark-color-dim-hsl));
+  --dark-color-glass: hsla(var(--dark-color-hsl), .8);
+
+  --gray-color-base-hue: 216;
+  --gray-color-base-saturation: 5%;
+  --gray-color-hsl: var(--gray-color-base-hue), var(--gray-color-base-saturation), 87%;
+  --gray-color-light-hsl: var(--gray-color-base-hue), 10%, 28%;
+  --gray-color-very-light-hsl: var(--gray-color-base-hue), var(--gray-color-base-saturation), 97%;
+  --gray-color-dim-hsl: var(--gray-color-base-hue), var(--gray-color-base-saturation), 73%;
+  --gray-color-very-dim-hsl: var(--gray-color-base-hue), var(--gray-color-base-saturation), 35%;
+  --gray-color-light: hsl(var(--gray-color-light-hsl));
+  --gray-color-very-light: hsl(var(--gray-color-very-light-hsl));
+  --gray-color-dim: hsl(var(--gray-color-dim-hsl));
+  --gray-color-very-dim: hsl(var(--gray-color-very-dim-hsl));
+
+  /* Base hues. */
+  --blue-color-base-hue: 209;
+  --blue-color-base-saturation: 100%;
+  --blue-color-hsl: var(--blue-color-base-hue), var(--blue-color-base-saturation), 55%;
+  --blue-color-light-hsl: var(--blue-color-base-hue), var(--blue-color-base-saturation), 65%;
+  --blue-color-dim-hsl: var(--blue-color-base-hue), var(--blue-color-base-saturation), 45%;
+  --blue-color: hsl(var(--blue-color-hsl));
+  --blue-color-light: hsl(var(--blue-color-light-hsl));
+  --blue-color-dim: hsl(var(--blue-color-dim-hsl));
+
+  --green-color-base-hue: 106;
+  --green-color-base-saturation: 100%;
+  --green-color-hsl: var(--green-color-base-hue), var(--green-color-base-saturation), 27%;
+  --green-color-light-hsl: var(--green-color-base-hue), var(--green-color-base-saturation), 40%;
+  --green-color-dim-hsl: var(--green-color-base-hue), var(--green-color-base-saturation), 40%;
+  --green-color-very-dim-hsl: var(--green-color-base-hue), 25%, 15%;
+  --green-color: hsl(var(--green-color-hsl));
+  --green-color-light: hsl(var(--green-color-light-hsl));
+  --green-color-dim: hsl(var(--green-color-dim-hsl));
+  --green-color-very-dim: hsl(var(--green-color-very-dim-hsl));
+
+  --yellow-color-base-hue: 49;
+  --yellow-color-base-saturation: 100%;
+  --yellow-color-hsl: var(--yellow-color-base-hue), var(--yellow-color-base-saturation), 50%;
+  --yellow-color-light-hsl: var(--yellow-color-base-hue), var(--yellow-color-base-saturation), 70%;
+  --yellow-color: hsl(var(--yellow-color-hsl));
+  --yellow-color-light: hsl(var(--yellow-color-light-hsl));
+
+  --red-color-base-hue: 359;
+  --red-color-base-saturation: 100%;
+  --red-color-hsl: var(--red-color-base-hue), var(--red-color-base-saturation), 65%;
+  --red-color-light-hsl: var(--red-color-base-hue), var(--red-color-base-saturation), 70%;
+  --red-color-dim-hsl: var(--red-color-base-hue), var(--red-color-base-saturation), 35%;
+  --red-color-very-dim-hsl: var(--red-color-base-hue), 66%, 15%;
+  --red-color: hsl(var(--red-color-hsl));
+  --red-color-light: hsl(var(--red-color-light-hsl));
+  --red-color-dim: hsl(var(--red-color-dim-hsl));
+  --red-color-very-dim: hsl(var(--red-color-very-dim-hsl));
+
+  /* Role colors. */
+  --primary-color-hsl: var(--blue-color-hsl);
+  --primary-color-light-hsl: var(--blue-color-light-hsl);
+  --primary-color-dim-hsl: var(--blue-color-dim-hsl);
+  --primary-color: var(--blue-color);
+  --primary-color-light: var(--blue-color-light);
+  --primary-color-dim: var(--blue-color-dim);
+
+  --success-color-hsl: var(--green-color-hsl);
+  --success-color-dim-hsl: var(--green-color-dim-hsl);
+  --success-color: var(--green-color);
+  --success-color-light: var(--green-color-light);
+  --success-color-dim: var(--green-color-dim);
+  --success-color-very-dim: var(--green-color-very-dim);
+
+  --secondary-color-hsl: var(--yellow-color-hsl);
+  --secondary-color: var(--yellow-color);
+
+  --danger-color-hsl: var(--red-color-hsl);
+  --danger-color-light-hsl: var(--red-color-light-hsl);
+  --danger-color-dim-hsl: var(--red-color-dim-hsl);
+  --danger-color: var(--red-color);
+  --danger-color-light: var(--red-color-light);
+  --danger-color-dim: var(--red-color-dim);
+  --danger-color-very-dim: var(--red-color-very-dim);
+
+  --warning-color-base-hue: 48;
+  --warning-color-base-saturation: 80%;
+  --warning-color-hsl: var(--warning-color-base-hue), var(--warning-color-base-saturation), 46%;
+  --warning-color-dim-hsl: var(--warning-color-base-hue), var(--warning-color-base-saturation), 31%;
+  --warning-color-very-dim-hsl: var(--warning-color-base-hue), var(--warning-color-base-saturation), 19%;
+  --warning-color: hsl(var(--warning-color-hsl)) !important;
+  --warning-color-dim: hsl(var(--warning-color-dim-hsl)) !important;
+  --warning-color-very-dim: hsl(var(--warning-color-very-dim-hsl)) !important;
+
+  --error-color-hue: 0deg;
+  --error-color-saturation: 89%;
+  --error-hsl: var(--error-color-hue), var(--error-color-saturation), 15%;
+  --error-color-light-hsl: var(--error-color-hue), var(--error-color-saturation), 25%;
+  --error-color-very-light-hsl: var(--error-color-hue), var(--error-color-saturation), 35%;
+  --error-color: hsl(var(--error-hsl));
+  --error-color-light: hsl(var(--error-color-light-hsl));
+  --error-color-very-light: hsl(var(--error-color-very-light-hsl));
+
+  /* App colors. */
+  --accent-color: #e5204c;
+  --highlight-color: #FFFFFF !important;
+
+  --slateblue-color-base-hue: 215;
+  --slateblue-color-base-saturation: 55%;
+  --slateblue-color-hsl: var(--slateblue-color-base-hue), var(--slateblue-color-base-saturation), 68%;
+  --slateblue-color: hsl(var(--slateblue-color-hsl));
+
+  --myanimelist-color-hue: 221deg;
+  --myanimelist-color-saturation: 57%;
+  --myanimelist-color-hsl: var(--myanimelist-color-hue), var(--myanimelist-color-saturation), 40%;
+  --myanimelist-color-light-hsl: var(--myanimelist-color-hue), var(--myanimelist-color-saturation), 55%;
+  --myanimelist-color: hsl(var(--myanimelist-color-hsl));
+  --myanimelist-color-light: hsl(var(--myanimelist-color-light-hsl));
+
+  --anilist-color-hue: 215deg;
+  --anilist-color-saturation: 25%;
+  --anilist-color-hsl: var(--anilist-color-hue), var(--anilist-color-saturation), 21%;
+  --anilist-color-light-hsl: var(--anilist-color-hue), var(--anilist-color-saturation), 35%;
+  --anilist-color: hsl(var(--anilist-color-hsl));
+  --anilist-color-light: hsl(var(--anilist-color-light-hsl));
+
+  --tertiary-color-hue: 217deg;
+  --tertiary-color-saturation: 77%;
+  --tertiary-color-hsl: var(--tertiary-color-hue), var(--tertiary-color-saturation), 54%;
+  --tertiary-color-light-hsl: var(--tertiary-color-hue), var(--tertiary-color-saturation), 64%;
+  --tertiary-color-very-light-hsl: var(--tertiary-color-hue), var(--tertiary-color-saturation), 79%;
+  --tertiary-color-dim-hsl: var(--tertiary-color-hue), var(--tertiary-color-saturation), 30%;
+  --tertiary-color: hsl(var(--tertiary-color-hsl)) !important;
+  --tertiary-color-light: hsl(var(--tertiary-color-light-hsl)) !important;
+  --tertiary-color-very-light: hsl(var(--tertiary-color-very-light-hsl)) !important;
+  --tertiary-color-dim: hsl(var(--tertiary-color-dim-hsl)) !important;
+  --quaternary-color: #98C379 !important;
+  --quinary-color: #D7060A !important;
+  --senary-color: #FFD600 !important;
+  --septenary-color: #8927FF !important;
+  --octonary-color: #FF6B35 !important;
+  --nonary-color: #F7931E !important;
+  --denary-color: #BC2023 !important;
+  --undenary-color-hue: 240deg;
+  --undenary-color-saturation: 100%;
+  --undenary-color-hsl: var(--undenary-color-hue), var(--undenary-color-saturation), 90%;
+  --undenary-color-dim-hsl: var(--undenary-color-hue), var(--undenary-color-saturation), 84%;
+  --undenary-color: hsl(var(--undenary-color-hsl)) !important;
+  --undenary-color-dim: hsl(var(--undenary-color-dim-hsl)) !important;
+  --duodenary-color: #FFFFF0 !important;
+  --quattuordenary-color: #FA68B6 !important;
+  --quindenary-color: #FFB088 !important;
+
+  /* List status colors. */
+  --current-color: #3DB4F2 !important;
+  --planning-color: #F79A63 !important;
+  --completed-color-hue: 110deg;
+  --completed-color-saturation: 60%;
+  --completed-hsl: var(--completed-color-hue), var(--completed-color-saturation), 58%;
+  --completed-dim-hsl: var(--completed-color-hue), var(--completed-color-saturation), 42%;
+  --completed-color: hsl(var(--completed-hsl)) !important;
+  --completed-color-dim: hsl(var(--completed-dim-hsl)) !important;
+  --paused-color: #FA7A7A !important;
+  --repeating-color: #3BAEEA !important;
+  --dropped-color: #E85D75 !important;
+  --notify-color: #Af68FA !important;
+
+  /* Text, borders and shadows. */
+  --text-color: hsla(var(--white-color-hsl), 0.8);
+  --text-color-muted: hsla(var(--white-color-hsl), 0.6);
+  --text-color-very-muted: hsla(var(--white-color-hsl), 0.3);
+  --placeholder-color: hsla(var(--white-color-hsl), 0.2);
+  --border-color: hsla(var(--white-color-hsl), 0.2);
+  --divider-color: hsla(var(--gray-color-dim-hsl), 0.2);
+  --shadow: 0px 4px 7px hsla(var(--black-color-hsl), 0.25);
+  --shadow-lg: 0 0.4rem 1.2rem hsla(var(--black-color-hsl), 0.4);
+  --theme-color: var(--dark-color) !important;
+
+  /* Shapes and sizes. */
+  --border-width: 1px;
+  --border-radius: 0.4rem;
+  --border-radius-md: calc(var(--border-radius) + 0.2rem);
+  --border-radius-lg: calc(var(--border-radius) + 0.4rem);
+  --line-height: 1.5;
+  --control-height: 3.2rem;
+  --switch-width: 3.2rem;
+  --switch-height: 1.8rem;
+  --scrollbar-thumb-color: hsla(var(--white-color-hsl), 0.25);
+  --scrollbar-thumb-radius: 1rem;
+
+  /* Layout. */
+  --ui-scale: 1;
+  --sidebar-width: 0px;
+  --sidebar-minimised: 0px;
+  --default-bottombar-height: 7rem;
+  --bottombar-height: var(--default-bottombar-height);
+  --nav-button-size: 3.1rem;
+  /* Navigation bar heights. Some components override these. */
+  --navbar-height: 5rem;
+  --navbar-fixed-bottom-height: var(--navbar-height);
+  --statusbar-height: 28px;
+
+  /* Injected by Capacitor's SystemBars plugin. */
+  --safe-area-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --safe-area-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  --safe-area-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+  --safe-area-right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
+  /* Injected by our MainActivity. */
+  --safe-area-notch-right: var(--notch-inset-right, 0px);
+  --safe-area-navigation-right: var(--navigation-inset-right, 0px);
+  --safe-area-navigation-bottom: var(--navigation-inset-bottom, 0px);
+  --safe-area-gesture-bottom: var(--gesture-inset-bottom, 0px);
+
+  /* Loading placeholders and gradients. */
+  --skeleton-swipe-background: var(--dark-color-light);
+  --sidebar-gradient: linear-gradient(90deg, var(--dark-color) 15.62%, hsla(var(--dark-color-hsl), 0.92) 36.46%, hsla(var(--dark-color-hsl), 0.62) 70.83%, hsla(var(--black-color-hsl), 0) 100%);
+  --banner-gradient-bottom: linear-gradient(0deg, var(--dark-color) 0%, hsla(var(--dark-color-hsl), 0) 15%, hsla(var(--dark-color-hsl), 0) 100%);
+  --banner-gradient-left: linear-gradient(90deg, var(--dark-color) 0%, rgba(23, 25, 29, 0.5) 75%, rgba(25, 28, 32, 0) 100%);
+  --torrent-card-gradient: linear-gradient(90deg, hsla(var(--dark-color-hsl), 0.98) 25%, hsla(var(--dark-color-light-hsl), 0.85) 100%);
+  --torrent-banner-gradient: linear-gradient(0, var(--dark-color-dim) 15%, hsla(var(--dark-color-very-dim-hsl), 0.64) 85%), linear-gradient(to left, var(--dark-color-dim) 0, transparent 1%);
+  --notification-card-gradient: linear-gradient(90deg, hsla(var(--dark-color-light-hsl), 0.98) 32%, hsla(var(--dark-color-hsl), 0.85) 100%);
+  --episode-card-gradient: linear-gradient(180deg, hsla(var(--black-color-hsl), 0) 77.08%, hsla(var(--dark-color-light-hsl), 0.7) 100%);
+  --episode-preview-card-gradient: linear-gradient(180deg, hsla(var(--black-color-hsl), 0) 0%, hsla(var(--black-color-hsl), 0) 80%, var(--dark-color-light) 100%);
+  --preview-card-end-gradient: linear-gradient(180deg, hsla(var(--black-color-hsl), 0) 0%, hsla(var(--black-color-hsl), 0) 85%, hsla(var(--dark-color-light-hsl), 0.85) 95%, var(--dark-color-light) 98%);
+  --preview-card-trailer-gradient: linear-gradient(180deg, hsla(var(--black-color-hsl), 0) 0%, hsla(var(--black-color-hsl), 0) 85%, hsla(var(--dark-color-light-hsl), 0.85) 95%, var(--dark-color-light) 98%, var(--dark-color-light) 100%);
+  --section-end-gradient: linear-gradient(270deg, hsla(var(--dark-color-hsl), .92) 0%, hsla(var(--dark-color-hsl), .68) 24%, hsla(var(--dark-color-light-hsl), .28) 52%, hsla(var(--dark-color-light-hsl), .1) 72%, hsla(var(--dark-color-light-hsl), 0) 88%, hsla(var(--dark-color-light-hsl), 0) 100%);
+  --details-section-end-gradient: linear-gradient(270deg, hsla(var(--dark-color-dim-hsl), .92) 0%, hsla(var(--dark-color-dim-hsl), .68) 24%, hsla(var(--dark-color-dim-hsl), .28) 52%, hsla(var(--dark-color-dim-hsl), .1) 72%, hsla(var(--dark-color-dim-hsl), 0) 88%, hsla(var(--dark-color-dim-hsl), 0) 100%);
+}
+
+@media (min-width: 769px) {
+  :root {
+    --sidebar-minimised: 7rem;
+    --sidebar-width: 7rem;
+    --bottombar-height: 0rem;
+  }
+}
+
+@media (min-width: 769px) and (min-height: 769px) {
+  :root {
+    --spacious-padding-top: 2rem;
+  }
+}

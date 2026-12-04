@@ -386,10 +386,10 @@
   $effect(() => updateGlowColor(countdown))
 </script>
 
-<div class='card bg-dark p-15 d-flex mx-0 mb-10 mt-0 position-relative rounded-3' class:pointer={type !== 'error'} class:scale={type !== 'error'} class:not-reactive={!$reactive || type === 'error'} class:glow={countdown > -1} class:error-card={type === 'error'} role='button' tabindex='0' use:click={() => type !== 'error' && play(result)} oncontextmenu={event => {
+<div class='card bg-dark p-15 d-flex mx-0 mb-10 mt-0 position-relative rounded-3' aria-label={type === 'error' ? `${result.source?.name || 'Unknown Source'}: ${result.title}` : result.parseObject?.file_name} class:cursor-pointer={type !== 'error'} class:scale={type !== 'error'} class:no-feedback={!$reactive || type === 'error'} class:glow={countdown > -1} class:error-card={type === 'error'} role='button' tabindex='0' use:click={() => type !== 'error' && play(result)} oncontextmenu={event => {
   event.preventDefault()
   type !== 'error' && copyToClipboard(result.link, 'magnet URL')
-}} title={type === 'error' ? `${result.source?.name || 'Unknown Source'}: ${result.title}` : result.parseObject?.file_name}>
+}}>
   <div class='position-absolute top-0 left-0 w-full h-full'>
     <div class='position-absolute w-full h-full overflow-hidden rounded-3 error-overlay z-5 pointer-events-none' class:d-none={type !== 'error'}></div>
     <div class='position-absolute w-full h-full overflow-hidden rounded-3' class:image-border={type === 'default'} >
@@ -406,17 +406,17 @@
           metadata?.included?.[0]?.attributes?.coverImage?.tiny])]}
       />
     </div>
-    <div class='position-absolute rounded-3 opacity-transition-hack' style='background: var(--torrent-card-gradient);'></div>
+    <div class='position-absolute rounded-3 bleed-1px' style='background: var(--torrent-card-gradient);'></div>
   </div>
-  <div aria-hidden='true' class='position-absolute torrent-safe-area top-0 right-0 h-full w-50 bg-transparent border-0 shadow-none not-reactive z-1' class:d-none={type === 'error'} use:blockPointerEvents></div>
+  <div aria-hidden='true' class='position-absolute torrent-safe-area top-0 right-0 h-full w-50 bg-transparent border-0 shadow-none no-feedback z-1' class:d-none={type === 'error'} use:blockPointerEvents></div>
   <div class='d-flex pl-10 flex-column justify-content-between w-full h-auto position-relative' style='min-height: 10rem; min-width: 0;'>
     <div class='d-flex w-full'>
       {#if type === 'error'}
-        <div class='d-flex align-items-center justify-content-center mr-10 z-1' class:text-warning-dim={errorType === 'warning'} class:text-danger-dim={errorType === 'error'} title='Extension Error'>
+        <div class='d-flex align-items-center justify-content-center mr-10 z-1' class:text-warning-dim={errorType === 'warning'} class:text-danger-dim={errorType === 'error'} role='img' data-toggle='tooltip' aria-label='Extension Error'>
           <ErrorStatusIcon size='2.5rem' />
         </div>
       {:else if result.accuracy === 'high'}
-        <div class='d-flex align-items-center justify-content-center mr-10 text-success-light z-1' title='High Accuracy'>
+        <div class='d-flex align-items-center justify-content-center mr-10 text-success-light z-1' role='img' data-toggle='tooltip' aria-label='High Accuracy'>
           <BadgeCheck size='2.5rem' />
         </div>
       {/if}
@@ -431,11 +431,11 @@
         {/if}
       </div>
       {#if type !== 'error' && result.type === 'batch'}
-        <div class='d-flex ml-auto mr-10 z-1' title='Batch'><Database size='2.5rem'/></div>
+        <div class='d-flex ml-auto mr-10 z-1' role='img' data-toggle='tooltip' aria-label='Batch'><Database size='2.5rem'/></div>
       {/if}
-      <div class='d-flex z-1' class:ml-auto={type === 'error' || result.type !== 'batch'} >
+      <div class='d-flex z-1' class:ml-auto={type === 'error' || result.type !== 'batch'} data-toggle='tooltip' data-title={result.source?.name || 'Unknown Source'}>
         {#if result.source?.icon}
-          <img class='wh-25' src={(!result.source.icon.startsWith('http') ? 'data:image/png;base64,' : '') + result.source.icon} alt={result.source.name} title={result.source.name}>
+          <img class='size-25' src={(!result.source.icon.startsWith('http') ? 'data:image/png;base64,' : '') + result.source.icon} alt={result.source.name}>
         {:else if result.source?.managed}
           <HardDrive size='2.5rem'/>
         {:else}
@@ -451,7 +451,7 @@
           <span class='overflow-hidden text-truncate'>{fileName}</span>
         {/await}
         <span class='ml-auto mr-5 w-30 h-10 flex-shrink-0'></span>
-        <TorrentButton class='position-absolute btn btn-square btn-highlight shadow-none border-0 bg-transparent bd-highlight h-40 w-40 right-0 mr--8 z-1' hash={result.hash} torrentID={result.link} search={{ media, episode: (media?.format !== 'MOVIE' && result.type !== 'batch') ? episode : undefined }} size='2.5rem' strokeWidth='2.3'/>
+        <TorrentButton class='position-absolute btn btn-square btn-highlight shadow-none border-0 bg-transparent border-hover-highlight h-40 w-40 right-0 mr--8 z-1' hash={result.hash} torrentID={result.link} search={{ media, episode: (media?.format !== 'MOVIE' && result.type !== 'batch') ? episode : undefined }} size='2.5rem' strokeWidth='2.3'/>
       {/if}
     </div>
     {#if type !== 'error'}
@@ -478,7 +478,7 @@
           {#await sanitiseTerms({ media, episode }, result.parseObject) then termObjects}
             {const terms = $derived(termObjects?.map(term => term.term).filter((term, index, self) => index === self.findLastIndex(_term => _term.text === term.text)))}
             {#each terms as term (term.text)}
-              <div class='rounded px-15 py-5 bg-very-dark text-nowrap text-white d-flex align-items-center'>
+              <div class='rounded px-15 py-5 bg-dark-dim text-nowrap text-white d-flex align-items-center'>
                 {term.text}
               </div>
             {/each}
@@ -487,7 +487,7 @@
       </div>
     {/if}
   </div>
-  <div bind:this={card} class='position-absolute rounded-3 bd-highlight opacity-transition-hack' class:border-best={type === 'best'} class:border-magnet={type === 'magnet'} class:border-warning-dim={errorType === 'warning'} class:border-danger-dim={errorType === 'error'}></div>
+  <div bind:this={card} class='position-absolute rounded-3 border-hover-highlight bleed-1px' class:border-best={type === 'best'} class:border-magnet={type === 'magnet'} class:border-warning-dim={errorType === 'warning'} class:border-danger-dim={errorType === 'error'}></div>
 </div>
 
 <style>
@@ -517,8 +517,8 @@
   .glow {
     border: .1rem solid;
     animation: glowPulse 1s ease-in-out infinite alternate;
-    will-change: drop-shadow;
-    transition: border-color 0.5s, drop-shadow 0.5s, transform 0.2s ease;
+    will-change: filter;
+    transition: border-color 0.5s, transform 0.2s ease;
   }
   @keyframes glowPulse {
     from {

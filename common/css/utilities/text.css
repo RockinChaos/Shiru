@@ -1,0 +1,90 @@
+/* Text utilities. */
+
+/* Font size. */
+.font-size-8 { font-size: .8rem !important; }
+.font-size-12 { font-size: 1.2rem !important; }
+.font-size-13 { font-size: 1.3rem !important; }
+.font-size-14 { font-size: 1.4rem !important; }
+.font-size-16 { font-size: 1.6rem !important; }
+.font-size-17 { font-size: 1.7rem !important; }
+.font-size-18 { font-size: 1.8rem !important; }
+.font-size-20 { font-size: 2rem !important; }
+.font-size-22 { font-size: 2.2rem !important; }
+.font-size-24 { font-size: 2.4rem !important; }
+.font-size-26 { font-size: 2.6rem !important; }
+
+.font-weight-light { font-weight: 300 !important; }
+.font-weight-normal { font-weight: 400 !important; }
+.font-weight-medium { font-weight: 500 !important; }
+.font-weight-semi-bold { font-weight: 600 !important; }
+.font-weight-bold { font-weight: 700 !important; }
+.font-weight-bolder { font-weight: bolder !important; }
+.font-weight-very-bold { font-weight: 900; }
+
+.font-italic { font-style: italic !important; }
+.text-monospace { font-family: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace !important; }
+
+.fill-1 {
+  font-variation-settings: 'FILL' 1;
+  transition: color .8s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+/* Alignment and decoration. */
+.text-left { text-align: left !important; }
+.text-right { text-align: right !important; }
+.text-center { text-align: center !important; }
+.align-middle { vertical-align: middle !important; }
+.text-capitalize { text-transform: capitalize !important; }
+.text-decoration-none { text-decoration: none !important; }
+.text-decoration-underline { text-decoration: underline !important; }
+
+@media (min-width: 769px) {
+  .text-md-right { text-align: right !important; }
+}
+
+/* Wrapping. */
+.text-wrap { white-space: normal !important; }
+.text-nowrap { white-space: nowrap !important; }
+.text-pre-wrap { white-space: pre-wrap; }
+.text-break { word-wrap: break-word !important; }
+.text-break-word { word-break: break-word; }
+
+.text-truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.line-height-1 { line-height: 1; }
+.line-height-normal { line-height: normal; }
+
+.line-clamp-2 { display: -webkit-box !important; line-clamp: 2; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.line-clamp-3 { display: -webkit-box !important; line-clamp: 3; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+.line-clamp-4 { display: -webkit-box !important; line-clamp: 4; -webkit-line-clamp: 4; -webkit-box-orient: vertical; }
+
+/* Scaled font sizes shrink on narrow screens (690px or less). */
+.font-scale-12 { font-size: 1.2rem; }
+.font-scale-14 { font-size: 1.4rem; }
+.font-scale-16 { font-size: 1.6rem; }
+.font-scale-18 { font-size: 1.8rem; }
+.font-scale-20 { font-size: 2rem; }
+.font-scale-23 { font-size: 2.3rem; }
+.font-scale-24 { font-size: 2.4rem; }
+.font-scale-34 { font-size: 3.4rem; }
+.font-scale-40 { font-size: 4rem; }
+.font-scale-50 { font-size: 5rem; }
+.font-enlarge-14 { font-size: 1.4rem; }
+
+@media (max-width: 690px) {
+  .font-scale-12 { font-size: 1rem !important; }
+  .font-scale-14 { font-size: 1.2rem !important; }
+  .font-scale-16 { font-size: 1.4rem !important; }
+  .font-scale-18 { font-size: 1.4rem !important; }
+  .font-scale-20 { font-size: 1.6rem !important; }
+  .font-scale-23 { font-size: 1.7rem !important; }
+  .font-scale-24 { font-size: 1.8rem !important; }
+  .font-scale-34 { font-size: 2.8rem !important; }
+  .font-scale-40 { font-size: 2.4rem !important; }
+  .font-scale-50 { font-size: 4.2rem !important; }
+  .font-enlarge-14 { font-size: 1.8rem !important; }
+}

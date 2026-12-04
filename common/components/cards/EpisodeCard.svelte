@@ -151,15 +151,15 @@
   })
 </script>
 
-<div bind:this={container} class='d-flex p-20 pb-10 position-relative episode-card' class:mb-100={section} class:not-reactive={!$reactive} use:hoverClick={[setClickState, setHoverState, viewMedia]} onfocus={handleFocus}>
+<div bind:this={container} class='d-flex p-20 pb-10 position-relative episode-card' class:mb-100={section} class:no-feedback={!$reactive} use:hoverClick={[setClickState, setHoverState, viewMedia]} onfocus={handleFocus}>
   {#if preview}
     <EpisodePreviewCard {data} {zeroEpisode} prompt={$prompt} bind:element={previewCard} />
   {/if}
-  <div class='item load-in d-flex flex-column h-full pointer content-visibility-auto' class:opacity-half={completed}>
+  <div class='item load-in d-flex flex-column h-full cursor-pointer content-visibility-auto' class:opacity-half={completed}>
     <div class='image h-200 w-full position-relative rounded overflow-hidden d-flex justify-content-between align-items-end text-white'>
-      <SmartImage class='cover-img w-full h-full position-absolute {!(data.episodeData?.image || media?.bannerImage) && media?.genres?.includes(`Hentai`) ? `cover-rotated cr-380` : ``}' color={media?.coverImage?.color || 'var(--tertiary-color)'} images={[episodeThumbnail, (!media ? '404_episode.jpg' : 'no_image_episode.jpg')]}/>
+      <SmartImage class='img-cover w-full h-full position-absolute {!(data.episodeData?.image || media?.bannerImage) && media?.genres?.includes(`Hentai`) ? `cover-rotated cover-rotated-380` : ``}' color={media?.coverImage?.color || 'var(--tertiary-color)'} images={[episodeThumbnail, (!media ? '404_episode.jpg' : 'no_image_episode.jpg')]}/>
       {#if data.failed}
-        <div class='pl-10 pt-10 z-10 position-absolute top-0 left-0 text-danger icon-shadow' title='Failed to resolve media'>
+        <div class='pl-10 pt-10 z-10 position-absolute top-0 left-0 text-danger icon-shadow' role='img' data-toggle='tooltip' aria-label='Failed to resolve media'>
           <RefreshCwOff size='3rem' />
         </div>
       {/if}
@@ -189,7 +189,7 @@
       <div class='col pr-10'>
         <div class='text-white font-weight-very-bold font-size-16 title overflow-hidden'>
           {#if media?.mediaListEntry?.status}
-            <div style:--statusColor={statusColorMap[media.mediaListEntry.status]} class='list-status-circle d-inline-flex overflow-hidden mr-5' title={media.mediaListEntry.status}></div>
+            <div style:--statusColor={statusColorMap[media.mediaListEntry.status]} class='list-status-circle d-inline-flex overflow-hidden mr-5' role='img' data-toggle='tooltip' aria-label={media.mediaListEntry.status}></div>
           {/if}
           {anilistClient.title(media) || data.parseObject?.anime_title}
         </div>
@@ -251,12 +251,6 @@
     z-index: 30 !important;
     /* fixes transform scaling on click causing z-index issues */
   }
-  .mt-3 {
-    margin-top: 0.3rem;
-  }
-  .mb-100 {
-    margin-bottom: 10rem !important;
-  }
   .opacity-half {
     opacity: 30%;
   }
@@ -279,11 +273,5 @@
     max-width: 100%;
     margin: 0 auto;
     contain-intrinsic-height: 25.7rem;
-  }
-  .list-status-circle {
-    background: var(--statusColor);
-    height: 1.1rem;
-    width: 1.1rem;
-    border-radius: 50%;
   }
 </style>

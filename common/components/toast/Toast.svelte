@@ -97,7 +97,7 @@
 </script>
 
 <div
-    class='toast position-relative overflow-hidden rounded-10 grab w-full'
+    class='toast position-relative overflow-hidden rounded-10 cursor-grab w-full'
     class:toast-success={data.type === 'success'}
     class:toast-error={data.type === 'error'}
     class:toast-warning={data.type === 'warning'}
@@ -145,14 +145,14 @@
         {/if}
       </div>
     {/key}
-    <div class='toast-body d-flex flex-1 mw-0 flex-column'>
+    <div class='toast-body d-flex flex-1 min-w-0 flex-column'>
       {#if data.title}<span class='toast-title font-weight-bold font-size-14 text-break text-white'>{data.title}</span>{/if}
-      {#if data.description}<span class='toast-description font-size-12 text-break pre-wrap text-muted'>{data.description}</span>{/if}
+      {#if data.description}<span class='toast-description font-size-12 text-break text-pre-wrap text-muted'>{data.description}</span>{/if}
     </div>
     {#if data.action}
       <button
           type='button'
-          class='toast-action position-absolute tr-6 flex-shrink-0 border-0 pointer font-size-12 font-weight-semi-bold text-white'
+          class='toast-action position-absolute tr-6 flex-shrink-0 border-0 cursor-pointer font-size-12 font-weight-semi-bold text-white'
           onclick={event => {
             event.stopPropagation()
             data.action?.onClick?.()
@@ -161,7 +161,7 @@
         {data.action.label}
       </button>
     {:else}
-      <button type='button' class='toast-close position-absolute tr-6 d-flex align-items-center justify-content-center rounded-2 border-0 text-muted bg-transparent pointer m-0 p-0' aria-label='Dismiss' onclick={event => {
+      <button type='button' class='toast-close position-absolute tr-6 d-flex align-items-center justify-content-center rounded-2 border-0 text-muted bg-transparent cursor-pointer m-0 p-0' aria-label='Dismiss' onclick={event => {
         event.stopPropagation()
         dismiss(event)
       }}>
@@ -252,7 +252,7 @@
   }
   .toast-close:hover,
   .toast-close:active {
-    color: var(--text-white) !important;
+    color: var(--white-color) !important;
     scale: 1.15;
   }
 
@@ -343,12 +343,7 @@
     to { opacity: 1; }
   }
   :global(.toast-spin) {
-    animation: toast-spin .9s linear infinite;
-  }
-  @keyframes toast-spin {
-    to {
-      transform: rotate(360deg);
-    }
+    animation: spin .9s linear infinite;
   }
 
   .toast-success {

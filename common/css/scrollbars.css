@@ -1,0 +1,78 @@
+/* Thin scrollbars for mouse input. */
+
+@media (pointer: fine) {
+  .styled-scrollbars *::-webkit-scrollbar {
+    width: 1.4rem;
+    height: 1.4rem;
+    background-color: transparent;
+  }
+
+  .styled-scrollbars *::-webkit-scrollbar-track {
+    border-color: hsla(var(--white-color-hsl), 0.05);
+  }
+
+  .styled-scrollbars *::-webkit-scrollbar-track:vertical {
+    border-left: var(--border-width) solid hsla(var(--white-color-hsl), 0.05);
+  }
+
+  .styled-scrollbars *::-webkit-scrollbar-track:horizontal {
+    border-top: var(--border-width) solid hsla(var(--white-color-hsl), 0.05);
+  }
+
+  /* The transparent border insets the thumb inside the track. */
+  .styled-scrollbars *::-webkit-scrollbar-thumb {
+    min-width: 3rem;
+    min-height: 3rem;
+    border: 0.4rem solid transparent;
+    border-radius: var(--scrollbar-thumb-radius);
+    background-color: var(--scrollbar-thumb-color);
+    background-clip: content-box;
+  }
+
+  .styled-scrollbars *::-webkit-scrollbar-thumb:hover {
+    background-color: hsla(var(--white-color-hsl), 0.4);
+    border-color: transparent;
+  }
+
+  .styled-scrollbars *::-webkit-scrollbar-corner {
+    border-color: hsla(var(--white-color-hsl), 0.05);
+    border-left: var(--border-width) solid hsla(var(--white-color-hsl), 0.05);
+    border-top: var(--border-width) solid hsla(var(--white-color-hsl), 0.05);
+    background-color: transparent;
+  }
+}
+
+/* Keeps the track clear of the title bar. */
+*::-webkit-scrollbar-track {
+  margin-top: var(--scrollbar-title-offset, 0px);
+}
+
+.scrollbar-none {
+  scrollbar-width: none;
+}
+
+/* Positioned by the script with transform. */
+.android-scrollbar-thumb {
+  position: fixed;
+  top: 0;
+  left: 0;
+  will-change: transform;
+  z-index: 9999;
+  border-radius: var(--scrollbar-thumb-radius);
+  background-color: var(--scrollbar-thumb-color);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease-out;
+}
+
+.android-scrollbar-thumb.active {
+  opacity: 1;
+}
+
+.android-scrollbar-thumb-vertical {
+  width: .4rem;
+}
+
+.android-scrollbar-thumb-horizontal {
+  height: .4rem;
+}

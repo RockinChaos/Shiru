@@ -84,8 +84,8 @@
 </script>
 
 {#if $stats && !miniplayer}
-  <div class='position-absolute top-0 bg-tp p-10 ml-20 mt-100 text-monospace rounded z-50'>
-    <button class='close btn btn-square mt-5' type='button' use:click={toggle}>
+  <div class='position-absolute top-0 bg-dark-blur p-10 ml-20 mt-100 text-monospace rounded z-50'>
+    <button class='close btn btn-square mt-5' type='button' data-toggle='tooltip' aria-label='Close Stats' use:click={toggle}>
       <X size='1.4rem' strokeWidth='3'/>
     </button>
     <div>FPS: {$stats.fps}</div>
@@ -101,7 +101,7 @@
       <div class='mt-10'>All files in this batch:</div>
       <div class='overflow-auto ml-10 mt-5' style='max-height: 200px;'>
         {#each playableFiles as file, fileIndex (fileIndex)}
-          <div class='ctrl rounded-10 pl-5 pr-5 pbf' title={file.name} use:click={() => playFile(file)}>
+          <div class='ctrl rounded-10 pl-5 pr-5 pbf' aria-label={file.name} use:click={() => playFile(file)}>
             {file.name || 'UNK'}
           </div>
         {/each}
@@ -115,20 +115,16 @@
     margin-top: 10rem !important;
   }
 
-  .bg-tp {
-    background: hsla(var(--black-color-hsl), 0.73);
-    backdrop-filter: blur(10px);
-  }
 
-  .bg-tp .close {
+  .bg-dark-blur .close {
     position: absolute;
     top: 0;
     right: 0;
     cursor: pointer;
     color: inherit;
-    padding: var(--alert-close-padding);
-    line-height: var(--alert-close-line-height);
-    font-size: var(--alert-close-font-size);
+    padding: 0.4rem 0.6rem;
+    line-height: 1;
+    font-size: 1.6rem;
     background-color: transparent;
     border-color: transparent;
   }

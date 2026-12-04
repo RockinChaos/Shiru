@@ -1,0 +1,193 @@
+/* Tooltips drawn by modules/lib/tooltip.js. */
+
+[data-toggle="tooltip"] {
+  position: relative;
+}
+
+.tooltip {
+  --tooltip-fill: hsla(var(--dark-color-very-dim-hsl), 0.93);
+  --tooltip-border: hsla(var(--white-color-hsl), 0.07);
+  --arrow-size: 1.5rem;
+  --arrow-offset: 0;
+  --arrow-gap: calc(var(--arrow-size) * 1.4142 - 3px);
+  -webkit-backdrop-filter: blur(6px) saturate(130%);
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: 9999;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  width: max-content;
+  max-width: 24rem;
+  margin: 0;
+  padding: 0.6rem 1rem;
+  overflow: visible;
+  border: 1px solid transparent;
+  border-radius: 0.8rem;
+  color: var(--text-color);
+  background: var(--tooltip-fill);
+  box-shadow: 0 0.8rem 1.6rem hsla(var(--black-color-hsl), 0.24);
+  backdrop-filter: blur(6px) saturate(130%);
+  font-size: 1.55rem;
+  font-weight: 600;
+  line-height: 2rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  user-select: none;
+}
+
+.tooltip.visible {
+  display: flex;
+  animation: tooltip-in 0.08s ease-out;
+}
+
+/* Markdown inside the title. */
+.tooltip-text p,
+.tooltip-text ul,
+.tooltip-text ol {
+  margin: 0;
+}
+
+.tooltip-text > * + * {
+  margin-top: 0.4rem;
+}
+
+.tooltip-text ul,
+.tooltip-text ol {
+  padding-left: 1.8rem;
+  list-style-position: outside;
+  text-align: left;
+}
+
+.tooltip-text li {
+  margin: 0;
+  line-height: inherit;
+}
+
+.tooltip-text strong,
+.tooltip-text b {
+  font-weight: 800;
+}
+
+.tooltip .tooltip-text code {
+  padding: 0 0.4rem;
+  border-radius: 0.4rem;
+  color: inherit;
+  background: hsla(var(--white-color-hsl), 0.1);
+  font-size: 0.9em;
+}
+
+.tooltip-text mark {
+  padding: 0 0.2rem;
+  border-radius: 0.3rem;
+  color: inherit;
+  background: hsla(var(--white-color-hsl), 0.18);
+}
+
+.tooltip[data-side="top"] { transform-origin: var(--arrow-offset) 100%; }
+.tooltip[data-side="bottom"] { transform-origin: var(--arrow-offset) 0; }
+.tooltip[data-side="left"] { transform-origin: 100% var(--arrow-offset); }
+.tooltip[data-side="right"] { transform-origin: 0 var(--arrow-offset); }
+
+/* Box outline, with a gap where the arrow attaches. */
+.tooltip::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border: 1px solid var(--tooltip-border);
+  border-radius: inherit;
+  pointer-events: none;
+  --gap-start: calc(var(--arrow-offset) - var(--arrow-gap) / 2);
+  --gap-end: calc(var(--arrow-offset) + var(--arrow-gap) / 2);
+}
+
+.tooltip[data-side="top"]::before {
+  mask: linear-gradient(var(--black-color) 0 0) top / 100% calc(100% - 2px) no-repeat, linear-gradient(to right, var(--black-color) var(--gap-start), transparent 0 var(--gap-end), var(--black-color) 0) bottom / 100% 2px no-repeat;
+}
+.tooltip[data-side="bottom"]::before {
+  mask: linear-gradient(var(--black-color) 0 0) bottom / 100% calc(100% - 2px) no-repeat, linear-gradient(to right, var(--black-color) var(--gap-start), transparent 0 var(--gap-end), var(--black-color) 0) top / 100% 2px no-repeat;
+}
+.tooltip[data-side="left"]::before {
+  mask: linear-gradient(var(--black-color) 0 0) left / calc(100% - 2px) 100% no-repeat, linear-gradient(to bottom, var(--black-color) var(--gap-start), transparent 0 var(--gap-end), var(--black-color) 0) right / 2px 100% no-repeat;
+}
+.tooltip[data-side="right"]::before {
+  mask: linear-gradient(var(--black-color) 0 0) right / calc(100% - 2px) 100% no-repeat, linear-gradient(to bottom, var(--black-color) var(--gap-start), transparent 0 var(--gap-end), var(--black-color) 0) left / 2px 100% no-repeat;
+}
+
+/* Half a square, rotated per side. The bottom right corner is the tip. */
+.tooltip-arrow {
+  position: absolute;
+  width: var(--arrow-size);
+  height: var(--arrow-size);
+  border: 1px solid var(--tooltip-border);
+  border-bottom-right-radius: 0.3rem;
+  background: var(--tooltip-fill);
+  translate: -50% -50%;
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+}
+
+/* Centered on the inner border edge so no seam shows. */
+.tooltip[data-side="top"] .tooltip-arrow { top: 100%; left: calc(var(--arrow-offset) - 1px); rotate: 45deg; }
+.tooltip[data-side="bottom"] .tooltip-arrow { top: 0; left: calc(var(--arrow-offset) - 1px); rotate: 225deg; }
+.tooltip[data-side="left"] .tooltip-arrow { top: calc(var(--arrow-offset) - 1px); left: 100%; rotate: -45deg; }
+.tooltip[data-side="right"] .tooltip-arrow { top: calc(var(--arrow-offset) - 1px); left: 0; rotate: 135deg; }
+
+.tooltip-keys {
+  display: flex;
+  gap: 0.3rem;
+}
+
+.tooltip .tooltip-key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.3rem;
+  height: 2.3rem;
+  margin: 0;
+  padding: 0 0.5rem;
+  border: 1px solid hsla(var(--white-color-hsl), 0.16);
+  border-bottom-width: 0.2rem;
+  border-radius: 0.4rem;
+  color: var(--white-color);
+  background: hsla(var(--white-color-hsl), 0.07);
+  box-shadow: inset 0 1px 0 hsla(var(--white-color-hsl), 0.06);
+  font-family: inherit;
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.tooltip .tooltip-key-symbol {
+  font-family: SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 1.6rem;
+}
+
+/* Holds the last frame until tooltip.js closes it. */
+.tooltip.visible.leaving {
+  animation: tooltip-out 0.06s ease-in forwards;
+}
+
+@keyframes tooltip-in {
+  from {
+    opacity: 0;
+    scale: 0.94;
+  }
+}
+
+@keyframes tooltip-out {
+  to {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tooltip.visible,
+  .tooltip.visible.leaving {
+    animation: none;
+  }
+}

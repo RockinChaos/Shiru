@@ -157,7 +157,7 @@
     const TorrentStatusIcon = $derived($completedTorrents.some(torrent => equalsIgnoreCase(torrent.infoHash, activeHash)) ? ($completedTorrents.find(torrent => equalsIgnoreCase(torrent.infoHash, activeHash))?.incomplete ? FolderX : FolderCheck) : $seedingTorrents.some(torrent => equalsIgnoreCase(torrent.infoHash, activeHash)) ? CloudUpload : $stagingTorrents.some(torrent => equalsIgnoreCase(torrent.infoHash, activeHash)) ? CloudDownload : equalsIgnoreCase($loadedTorrent.infoHash, activeHash) ? TvMinimalPlay : Download)
     const pending = $derived($pendingToasts.has((activeHash || torrentID)?.toLowerCase()) || !!(activeTorrent?.resolving || activeTorrent?.verifying))
 </script>
-<button type='button' class='torrent-button d-flex align-items-center justify-content-center {rest.class}' class:not-allowed={downloaded || disabled || pending} class:not-reactive={downloaded || disabled} class:cursor-wait={pending} disabled={(disabled && !downloaded) || pending} title='' data-toggle='tooltip' data-placement='left' data-title={pending ? (activeTorrent?.resolving ? 'Resolving...' : activeTorrent?.verifying ? 'Verifying...' : 'Adding...') : $completedTorrents.some(torrent => equalsIgnoreCase(torrent.infoHash, activeHash)) ? ($completedTorrents.find(torrent => equalsIgnoreCase(torrent.infoHash, activeHash))?.incomplete ? 'Download Incomplete' : 'Download Completed') : $seedingTorrents.some(torrent => equalsIgnoreCase(torrent.infoHash, activeHash)) ? 'Seeding...' : $stagingTorrents.some(torrent => equalsIgnoreCase(torrent.infoHash, activeHash)) ? 'Downloading...' : equalsIgnoreCase($loadedTorrent.infoHash, activeHash) ? 'Now Playing' : (!disabled ? 'Queue for Download' : 'Enable Persist Files or Increase Seeding Limit')} use:click={() => { if (!disabled && !downloaded && torrentID) queueTorrent(torrentID, search, activeHash) }}>
+<button type='button' class='torrent-button d-flex align-items-center justify-content-center {rest.class}' class:cursor-not-allowed={downloaded || disabled || pending} class:no-feedback={downloaded || disabled} class:cursor-wait={pending} disabled={(disabled && !downloaded) || pending} data-toggle='tooltip' data-placement='top' data-title={pending ? (activeTorrent?.resolving ? 'Resolving...' : activeTorrent?.verifying ? 'Verifying...' : 'Adding...') : $completedTorrents.some(torrent => equalsIgnoreCase(torrent.infoHash, activeHash)) ? ($completedTorrents.find(torrent => equalsIgnoreCase(torrent.infoHash, activeHash))?.incomplete ? 'Download Incomplete' : 'Download Completed') : $seedingTorrents.some(torrent => equalsIgnoreCase(torrent.infoHash, activeHash)) ? 'Seeding...' : $stagingTorrents.some(torrent => equalsIgnoreCase(torrent.infoHash, activeHash)) ? 'Downloading...' : equalsIgnoreCase($loadedTorrent.infoHash, activeHash) ? 'Now Playing' : (!disabled ? 'Queue for Download' : 'Enable Persist Files or Increase Seeding Limit')} use:click={() => { if (!disabled && !downloaded && torrentID) queueTorrent(torrentID, search, activeHash) }}>
     {#if pending}
         <Loader2 {size} {strokeWidth} class='torrent-spin' />
     {:else}
@@ -167,9 +167,6 @@
 
 <style>
     .torrent-button :global(.torrent-spin) {
-        animation: torrent-spin .9s linear infinite;
-    }
-    @keyframes torrent-spin {
-        to { transform: rotate(360deg); }
+        animation: spin .9s linear infinite;
     }
 </style>

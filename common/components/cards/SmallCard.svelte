@@ -118,11 +118,11 @@
   const scale = $derived(Math.max(imageWidth && baseWidth ? Math.min(imageWidth / baseWidth, .9) : .9, .75))
 </script>
 
-<div bind:this={container} class='d-flex px-md-20 px-sm-10 px-5 py-20 position-relative small-card-ct' class:not-reactive={!$reactive} use:hoverClick={[viewMedia, setHoverState, viewMedia, true]} onfocus={handleFocus}>
+<div bind:this={container} class='d-flex px-md-20 px-sm-10 px-5 py-20 position-relative small-card-ct' class:no-feedback={!$reactive} use:hoverClick={[viewMedia, setHoverState, viewMedia, true]} onfocus={handleFocus}>
   {#if preview}
     <PreviewCard {media} {type} _variables={variables} bind:element={previewCard}/>
   {/if}
-  <div class='item load-in small-card d-flex flex-column pointer' class:airing={$airingInfo?.episode?.match(/out for/i)}>
+  <div class='item load-in small-card d-flex flex-column cursor-pointer' class:airing={$airingInfo?.episode?.match(/out for/i)}>
     {#if $airingInfo}
       <div class='w-full text-center pb-10'>
         {$airingInfo.episode}<br />
@@ -131,7 +131,7 @@
     {/if}
     <div use:trackWidth class='d-inline-block position-relative mb-5'>
       <span class='airing-badge rounded-10 font-weight-semi-bold text-light bg-success' class:d-none={!$airingInfo?.episode?.match(/out for/i)}>AIRING</span>
-      <SmartImage class='d-inline-block cover-img cover-ratio w-full h-full rounded' color={media.coverImage?.color || 'var(--tertiary-color)'} images={[media.coverImage.extraLarge, media.coverImage?.medium, 'no_image_cover.jpg']}/>
+      <SmartImage class='d-inline-block img-cover cover-ratio w-full h-full rounded' color={media.coverImage?.color || 'var(--tertiary-color)'} images={[media.coverImage.extraLarge, media.coverImage?.medium, 'no_image_cover.jpg']}/>
       {#if !variables?.scheduleList}
         <AudioLabel {media} style='transform: scaleY(-1) scale({scale}) !important; transform-origin: right !important; width: {100 / scale}% !important; bottom: {.4 * scale}rem !important;' />
       {/if}
@@ -148,7 +148,7 @@
     {/if}
     <div class='text-white font-weight-very-bold font-size-16 title overflow-hidden' class:mb-10={type || type === 0}>
       {#if media.mediaListEntry?.status}
-        <div style:--statusColor={statusColorMap[media.mediaListEntry.status]} class='list-status-circle d-inline-flex overflow-hidden mr-5' title={media.mediaListEntry.status}></div>
+        <div style:--statusColor={statusColorMap[media.mediaListEntry.status]} class='list-status-circle d-inline-flex overflow-hidden mr-5' role='img' aria-label={media.mediaListEntry.status}></div>
       {/if}
       {anilistClient.title(media)}
     </div>
@@ -175,12 +175,6 @@
     animation: airing-pulse 3.5s infinite;
     will-change: box-shadow, opacity;
   }
-  @keyframes airing-pulse {
-    0%   { box-shadow: 0 0 0 0 var(--success-color); opacity: 0.9; }
-    25%  { box-shadow: 0 0 0 .7rem var(--dark-color); opacity: 0.6; }
-    40% { box-shadow: 0 0 0 0 var(--dark-color); opacity: 0.4; }
-    100% { box-shadow: 0 0 0 0 var(--dark-color); opacity: 0; }
-  }
   .airing-badge {
     position: absolute;
     top: -1rem;
@@ -203,11 +197,5 @@
   .item {
     width: 100%;
     aspect-ratio: 152/296;
-  }
-  .list-status-circle {
-    background: var(--statusColor);
-    height: 1.1rem;
-    width: 1.1rem;
-    border-radius: 50%;
   }
 </style>

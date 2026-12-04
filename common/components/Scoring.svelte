@@ -195,7 +195,7 @@
 </script>
 
 <div class='score-dropdown {viewAnime ? `z-10` : `z-1`} {rest.class}' class:ml-10={!rest.class}>
-  <button type='button' id='list-btn' data-toggle='tooltip' data-placement={previewAnime ? 'top-right' : 'top'} data-target-breakpoint='md' data-title='List Editor' class='btn scoring-btn font-size-{viewAnime ? `20 btn-lg` : `16`} btn-square shadow-none border-0 d-flex align-items-center justify-content-center' class:bg-dark-light={!previewAnime} use:click={() => toggleModal({ toggle: !$showModal })} disabled={!isAuthorized()}>
+  <button type='button' id='list-btn' data-toggle='tooltip' data-placement='top' data-title='List Editor' class='btn scoring-btn font-size-{viewAnime ? `20 btn-lg` : `16`} btn-square shadow-none border-0 d-flex align-items-center justify-content-center' class:bg-dark-light={!previewAnime} use:click={() => toggleModal({ toggle: !$showModal })} disabled={!isAuthorized()}>
     {#if media?.mediaListEntry}
       <PencilLine size='1.7rem' />
     {:else}
@@ -203,10 +203,10 @@
     {/if}
   </button>
   {#if isAuthorized()}
-    <div bind:this={scoringModal} class='modal scoring position-absolute bg-very-dark shadow-lg rounded-3 p-20 z-30 {$showModal ? `visible` : `invisible`} {!previewAnime && !viewAnime ? `banner ${SUPPORTS.isAndroid ? `ml--255` : ``}` : !previewAnime ? `viewAnime` : `previewAnime`} {(!previewAnime || !viewAnime) ? `w-auto h-auto` : ``}' use:click={() => {}}>
-      <div class='d-flex justify-content-between align-items-center mb-2'>
+    <div bind:this={scoringModal} class='modal scoring position-absolute bg-dark-dim shadow-lg rounded-3 p-20 z-30 {$showModal ? `visible` : `invisible`} {!previewAnime && !viewAnime ? `banner ${SUPPORTS.isAndroid ? `ml--255` : ``}` : !previewAnime ? `viewAnime` : `previewAnime`} {(!previewAnime || !viewAnime) ? `w-auto h-auto` : ``}' use:click={() => {}}>
+      <div class='d-flex justify-content-between align-items-center'>
         <h5 class='font-weight-bold'>List Editor</h5>
-        <button type='button' class='btn btn-square d-flex align-items-center justify-content-center' use:click={() => toggleModal({ toggle: false })}><X size='1.7rem' strokeWidth='3'/></button>
+        <button type='button' class='btn btn-square d-flex align-items-center justify-content-center' data-toggle='tooltip' aria-label='Close' use:click={() => toggleModal({ toggle: false })}><X size='1.7rem' strokeWidth='3'/></button>
       </div>
       <div class='modal-body'>
         <div class='form-group mb-15'>
@@ -232,7 +232,7 @@
         </div>
         <div class='form-group'>
           <label class='d-block mb-5' for='score'>Your Score</label>
-          <input class='w-full p-2 bg-dark-light' type='range' id='score' min='0' max='10' bind:value={score} />
+          <input class='w-full bg-dark-light' type='range' id='score' min='0' max='10' bind:value={score} />
           <div class='d-flex justify-content-center'>
             {#if score !== 0}
               <span class='text-center text-decoration-underline font-weight-bold'>{score}</span>
@@ -301,7 +301,7 @@
     will-change: transform, opacity;
   }
   .noList {
-    color: var(--dm-input-placeholder-text-color) !important;
+    color: var(--placeholder-color) !important;
   }
   @keyframes load-in {
     from {

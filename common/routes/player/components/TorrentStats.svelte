@@ -22,11 +22,11 @@
 </script>
 
 {#if visible}
-  <span class='icon'><Users class='pt-5 block-scale-30' strokeWidth={3} /> </span>
+  <span class='icon'><Users class='pt-5 h-scale-30' strokeWidth={3} /> </span>
   <span class='stats font-scale-24'>{torrent.peers || 0}</span>
-  <span class='icon'><ArrowDown class='block-scale-30' /></span>
+  <span class='icon'><ArrowDown class='h-scale-30' /></span>
   <span class='stats font-scale-24'>{fastPrettyBytes(torrent.down)}/s</span>
-  <span class='icon'><ArrowUp class='block-scale-30' /></span>
+  <span class='icon'><ArrowUp class='h-scale-30' /></span>
   <span class='stats font-scale-24'>{fastPrettyBytes(torrent.up)}/s</span>
 {/if}
 

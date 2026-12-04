@@ -52,20 +52,20 @@
 </script>
 
 <div class='d-flex px-md-20 px-sm-10 px-5 py-10 position-relative justify-content-center full-card-ct' use:click={viewMedia}>
-  <div class='card load-in m-0 p-0 pointer full-card rounded' class:airing={$airingInfo?.episode?.match(/out for/i)} style:--color={media.coverImage?.color || 'var(--tertiary-color)'}>
+  <div class='card load-in m-0 p-0 cursor-pointer full-card rounded' class:airing={$airingInfo?.episode?.match(/out for/i)} style:--color={media.coverImage?.color || 'var(--tertiary-color)'}>
     <div class='row h-full'>
       <div use:trackWidth class='img-col d-inline-block position-relative col-3 col-md-4'>
         <span class='airing-badge rounded-10 font-weight-semi-bold text-light bg-success' class:d-none={!$airingInfo?.episode?.match(/out for/i)}>AIRING</span>
-        <SmartImage class='cover-img w-full h-270' color={media.coverImage?.color || 'var(--tertiary-color)'} images={[media.coverImage.extraLarge, media.coverImage?.medium, 'no_image_cover.jpg']}/>
+        <SmartImage class='align-middle img-cover w-full h-270' color={media.coverImage?.color || 'var(--tertiary-color)'} images={[media.coverImage.extraLarge, media.coverImage?.medium, 'no_image_cover.jpg']}/>
         {#if !variables?.scheduleList}
           <AudioLabel {media} style='transform: scaleY(-1) scale({scale}) !important; transform-origin: right !important; width: {100 / scale}% !important; bottom: {.4 * scale}rem !important;' />
         {/if}
       </div>
       <div class='col h-full card-grid'>
-        <div class='px-15 py-10 bg-very-dark'>
+        <div class='px-15 py-10 bg-dark-dim'>
           <h5 class='m-0 text-white text-capitalize font-weight-bold title'>
             {#if media.mediaListEntry?.status}
-              <div style:--statusColor={statusColorMap[media.mediaListEntry.status]} class='list-status-circle d-inline-flex overflow-hidden mr-5' title={media.mediaListEntry.status}></div>
+              <div style:--statusColor={statusColorMap[media.mediaListEntry.status]} class='list-status-circle d-inline-flex overflow-hidden mr-5' role='img' aria-label={media.mediaListEntry.status}></div>
             {/if}
             {anilistClient.title(media)}
           </h5>
@@ -90,11 +90,11 @@
                 </span>
             {/if}
             {#if media.season || media.seasonYear || media.startDate?.year || media.status === 'RELEASING'}
-              <span class='badge pl-5 pr-5 font-scale-14'>
+              <span class='badge pl-5 pr-5'>
                 {[media.season?.toLowerCase(), (media.seasonYear || media.startDate?.year || currentYear)].filter(s => s).join(' ')}
               </span>
             {:else if media.status === 'NOT_YET_RELEASED'}
-              <span class='badge pl-5 pr-5 font-scale-14'>
+              <span class='badge pl-5 pr-5'>
                 Not Released
               </span>
             {/if}
@@ -117,12 +117,12 @@
           {/if}
         </div>
         {#if media.description}
-          <div class='overflow-y-auto ml-15 pr-15 pb-5 bg-very-dark card-desc pre-wrap' class:text-spoiler={hasSpoiler && ['strict', 'hermit'].includes($settings.spoilers)}>
+          <div class='overflow-y-auto ml-15 pr-15 pb-5 bg-dark-dim card-desc text-pre-wrap' class:text-spoiler={hasSpoiler && ['strict', 'hermit'].includes($settings.spoilers)}>
             {media.description.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim()}
           </div>
         {/if}
         {#if media.genres.length}
-          <div class='px-15 pb-5 genres bg-very-dark'>
+          <div class='px-15 pb-5 genres bg-dark-dim'>
             {#each media.genres.slice(0, 3) as genre, genreIndex (genreIndex)}
               <span class='badge badge-color text-dark mt-5 mr-5 font-weight-bold'>{genre}</span>
             {/each}
@@ -142,12 +142,6 @@
     pointer-events: none;
     animation: airing-pulse 7.5s infinite;
     will-change: box-shadow, opacity;
-  }
-  @keyframes airing-pulse {
-    0%   { box-shadow: 0 0 0 0 var(--success-color); opacity: 0.9; }
-    25%  { box-shadow: 0 0 0 .7rem var(--dark-color); opacity: 0.6; }
-    40% { box-shadow: 0 0 0 0 var(--dark-color); opacity: 0.4; }
-    100% { box-shadow: 0 0 0 0 var(--dark-color); opacity: 0; }
   }
   .airing-badge {
     position: absolute;
@@ -189,11 +183,5 @@
   .badge-color {
     background-color: var(--color) !important;
     border-color: var(--color) !important;
-  }
-  .list-status-circle {
-    background: var(--statusColor);
-    height: 1.1rem;
-    width: 1.1rem;
-    border-radius: 50%;
   }
 </style>

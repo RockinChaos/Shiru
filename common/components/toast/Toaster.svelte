@@ -105,7 +105,7 @@
 <svelte:window onclick={handleWindowClick} />
 
 <div
-    class='toaster position-fixed z-105 wm-420 {rest.class}'
+    class='toaster position-fixed z-105 max-w-420 {rest.class}'
     class:expanded
     style='height: {expandedHeight}px'
     bind:this={toasterEl}

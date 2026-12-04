@@ -126,7 +126,7 @@
   }
   .draggable {
     -webkit-app-region: drag;
-    color: var(--dm-text-muted-color);
+    color: var(--text-color-muted);
     font-size: 11.2px;
     width: calc(env(titlebar-area-width, 100%) - 1px);
   }
@@ -159,6 +159,6 @@
   }
   .left-width {
     width: 67px;
-    border-bottom-right-radius: var(--rounded-2-border-radius);
+    border-bottom-right-radius: var(--border-radius-md);
   }
 </style>

@@ -46,13 +46,13 @@
     modal.open(modal.FILE_EDITOR, writable(search))
   }
 </script>
-<SoftModal class='w-full mx-20 h-full rounded scrollbar-none bg-very-dark' innerCss='pt-20' showModal={$modal[modal.FILE_EDITOR]} {close} id={modal.FILE_EDITOR}>
+<SoftModal class='w-full mx-20 h-full rounded scrollbar-none bg-dark-dim' innerCss='pt-20' showModal={$modal[modal.FILE_EDITOR]} {close} id={modal.FILE_EDITOR}>
   <div class='d-flex' style='margin-top: max(calc(var(--safe-area-top) - 3rem), 1rem)'>
     <div class='details'>
       <h3 class='mb-0 font-weight-bold text-white title font-size-24 ml-20 line-height-1'>Select a Series</h3>
       <h4 class='mb-0 text-muted title font-size-12 ml-20 line-height-1'>Click or tap the series that is currently playing.</h4>
     </div>
-    <button type='button' class='btn btn-square ml-auto mr-20 d-flex align-items-center justify-content-center rounded-2 flex-shrink-0 mt-10' use:click={close}><X size='1.7rem' strokeWidth='3'/></button>
+    <button type='button' class='btn btn-square ml-auto mr-20 d-flex align-items-center justify-content-center rounded-2 flex-shrink-0 mt-10' data-toggle='tooltip' data-shortcut='Escape' data-placement='left' aria-label='Close' use:click={close}><X size='1.7rem' strokeWidth='3'/></button>
   </div>
   <SearchPage {key} search={$modal[modal.FILE_EDITOR]?.data}/>
 </SoftModal>

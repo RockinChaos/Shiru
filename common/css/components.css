@@ -1,0 +1,230 @@
+/* Shared components. */
+
+/* Alerts. */
+.alert {
+  position: relative;
+  padding: 1.2rem 2rem;
+  border: 0;
+  border-left: .8rem solid;
+  border-radius: .3rem;
+}
+
+.dark-mode .alert {
+  color: var(--text-color);
+  background-color: var(--dark-color-light);
+  background-image: none;
+  border-color: hsla(var(--black-color-hsl), 0.25);
+}
+
+.alert .close {
+  position: absolute;
+  top: 0;
+  right: 0;
+  cursor: pointer;
+  padding: 0.4rem 0.6rem;
+  line-height: 1;
+  font-size: 1.6rem;
+  border: var(--border-width) solid;
+  border-radius: var(--border-radius);
+}
+
+.alert .close:hover {
+  text-decoration: none;
+}
+
+.dark-mode .alert .close, .dark-mode .alert .close:hover {
+  color: inherit;
+  background-color: transparent;
+  background-image: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.dark-mode .alert .close:focus {
+  color: inherit;
+  background-color: transparent;
+  background-image: none;
+  border-color: currentColor;
+  box-shadow: none;
+  outline: none;
+}
+
+.dark-mode .alert .close:focus:hover {
+  color: inherit;
+  background-color: transparent;
+  background-image: none;
+}
+
+.badge {
+  display: inline-block;
+  position: relative;
+  font-size: 1.2rem;
+  line-height: 1.2;
+  padding: 0.2rem 0.8rem;
+  border: var(--border-width) solid;
+  border-radius: var(--border-radius);
+}
+
+.dark-mode .badge {
+  color: var(--text-color);
+  background-color: transparent;
+  border-color: var(--border-color);
+}
+
+a.badge:hover {
+  text-decoration: none;
+}
+
+.dark-mode a.badge:hover {
+  color: var(--text-color);
+  background-color: hsla(var(--white-color-hsl), 0.025);
+  border-color: var(--border-color);
+}
+
+.dark-mode a.badge:focus-visible {
+  box-shadow: 0 0 0 0.2rem hsla(var(--primary-color-hsl), 0.3);
+  outline: none;
+}
+
+.progress {
+  display: flex;
+  overflow: hidden;
+  height: 0.8rem;
+  font-size: 1.2rem;
+  line-height: 0;
+  border-radius: 3.2rem;
+}
+
+.dark-mode .progress {
+  background-color: hsla(var(--white-color-hsl), 0.1);
+}
+
+.progress-bar {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow: hidden;
+  text-align: center;
+  white-space: nowrap;
+  border-radius: inherit;
+}
+
+.dark-mode .progress-bar {
+  color: var(--white-color);
+  background-color: var(--primary-color);
+  -webkit-font-smoothing: auto;
+}
+
+/* Stacked bars only round the outer ends. */
+.progress-bar:not(:only-child) {
+  border-radius: 0;
+}
+
+.progress-bar:not(:only-child):last-child {
+  border-top-right-radius: inherit;
+  border-bottom-right-radius: inherit;
+}
+
+.dropdown {
+  display: inline-block;
+  position: relative;
+}
+
+/* Modals. */
+.modal {
+  position: absolute;
+  top: -100%;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  transition: all .4s cubic-bezier(.25, .8, .25, 1);
+  z-index: 99;
+  outline: none;
+}
+
+.dark-mode .modal {
+  background-color: hsla(var(--black-color-hsl), 0.95);
+}
+
+.modal-title {
+  font-size: 2rem;
+  font-weight: 500;
+  margin-top: 0;
+}
+
+.modal:target, .modal.show {
+  top: 0;
+}
+
+.modal:target ~ .page-wrapper .sidebar,
+.modal:target ~ .page-wrapper .content-wrapper,
+.modal.show ~ .page-wrapper .sidebar,
+.modal.show ~ .page-wrapper .content-wrapper {
+  overflow: hidden;
+}
+
+/* Soft modal backdrop. */
+.modal-soft-ellipse {
+  background: radial-gradient(ellipse at center, transparent 0%, hsla(var(--black-color-hsl), 0.85) 100%), hsla(var(--black-color-hsl), 0.65) !important;
+  backdrop-filter: blur(8px) !important;
+}
+
+.nav-link {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  height: 100%;
+  white-space: nowrap;
+  padding-left: 1.5rem;
+  padding-right: 1.5rem;
+}
+
+.nav-link:hover {
+  text-decoration: none;
+}
+
+.nav-link:focus-visible {
+  border-radius: var(--border-radius-md);
+}
+
+.dark-mode .nav-link {
+  color: var(--text-color);
+  background-color: transparent;
+}
+
+.dark-mode .nav-link:hover {
+  color: var(--primary-color);
+  background-color: transparent;
+}
+
+.sidebar-menu {
+  margin-top: 2.5rem;
+  margin-bottom: 2.5rem;
+}
+
+/* Loading skeletons. */
+.skeleton-loader {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--dark-color);
+}
+
+.skeleton-loader::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(to right, transparent 0%, hsla(var(--dark-color-hsl), 0.5) 50%, transparent 100%);
+  animation: skeleton-swipe 1s infinite;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  will-change: transform;
+  pointer-events: none;
+}
+
+@keyframes skeleton-swipe {
+  0% { transform: translateX(-100%) }
+  100% { transform: translateX(100%) }
+}

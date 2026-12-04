@@ -62,13 +62,12 @@
   })
 </script>
 <img
-    class={(className ? className.split(' ').filter(_class => (_class !== 'cover-rotated' && _class !== 'cr-380' && _class !== 'cr-400') || !resolvedImages[index]?.includes('404')).join(' ') : '') + (color ? ' cover-color' : '')}
+    class={(className ? className.split(' ').filter(_class => (_class !== 'cover-rotated' && _class !== 'cover-rotated-380' && _class !== 'cover-rotated-400') || !resolvedImages[index]?.includes('404')).join(' ') : '') + (color ? ' cover-color' : '')}
     style={(color ? `--color: ${color};` : '') + (style ? `${style}` : '')}
     class:d-none={hidden || failed}
     onerror={handleError}
     onload={validate}
-    alt='preview'
-    title={title}
+    alt={title || 'preview'}
     draggable='false'
     loading='lazy'
     referrerpolicy='no-referrer'

@@ -94,7 +94,7 @@
 </script>
 
 <div class='d-contents'>
-  <button type='button' class='{rest.class} {primaryClass} animate' class:hidden={timeoutId !== null} data-toggle={timeoutId === null && dataToggle || ''} data-placement={timeoutId === null && dataPlacement || ''} {title} data-title={timeoutId === null && dataTitle || ''} {disabled} use:click={() => confirm()}>
+  <button type='button' class='{rest.class} {primaryClass} animate' class:hidden={timeoutId !== null} data-toggle={timeoutId === null && dataToggle || ''} data-placement={timeoutId === null && dataPlacement || ''} aria-label={title || undefined} data-title={timeoutId === null && dataTitle || undefined} {disabled} use:click={() => confirm()}>
     {@render children?.()}
   </button>
 </div>

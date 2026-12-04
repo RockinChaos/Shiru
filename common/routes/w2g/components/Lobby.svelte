@@ -63,26 +63,26 @@
         <Message time={date} {user} {messages} {type} />
       {/each}
       <div class='d-flex my-10'>
-        <button class='btn text-danger d-flex mt-auto align-items-center justify-content-center mr-10 border-0 px-0 shadow-none' title='Leave' type='button' use:click={cleanup} style='height: 3.75rem !important; width: 3.75rem !important;'>
+        <button class='btn text-danger d-flex mt-auto align-items-center justify-content-center mr-10 border-0 px-0 shadow-none' data-toggle='tooltip' aria-label='Leave' type='button' use:click={cleanup} style='height: 3.75rem !important; width: 3.75rem !important;'>
           <DoorOpen size='1.8rem' strokeWidth={2.5} />
         </button>
-        <button class='btn text-success d-flex mt-auto align-items-center justify-content-center mr-20 border-0 px-0 shadow-none' title='Invite' type='button' use:click={invite} style='height: 3.75rem !important; width: 3.75rem !important;'>
+        <button class='btn text-success d-flex mt-auto align-items-center justify-content-center mr-20 border-0 px-0 shadow-none' data-toggle='tooltip' aria-label='Invite' type='button' use:click={invite} style='height: 3.75rem !important; width: 3.75rem !important;'>
           <UserPlus size='1.8rem' strokeWidth={2.5} />
         </button>
         <textarea
           bind:value={message}
-          class='form-control h-auto mt-20 px-15 d-flex align-items-center justify-content-center line-height-normal w-auto flex-grow-1 shadow-0 long-input'
+          class='form-control h-auto mt-20 px-15 d-flex align-items-center justify-content-center line-height-normal w-auto flex-grow-1 long-input'
           {rows}
           style='resize: none; min-height: 0 !important'
           autocomplete='off'
           maxlength='2048'
           placeholder='Message' onkeydown={checkInput}></textarea>
-        <button class='btn d-flex mt-auto align-items-center justify-content-center ml-20 border-0 px-0 shadow-none' title='Send' type='button' use:click={sendMessage} style='height: 3.75rem !important; width: 3.75rem !important;'>
+        <button class='btn d-flex mt-auto align-items-center justify-content-center ml-20 border-0 px-0 shadow-none' data-toggle='tooltip' aria-label='Send' type='button' use:click={sendMessage} style='height: 3.75rem !important; width: 3.75rem !important;'>
           <SendHorizontal size='1.8rem' strokeWidth={2.5} />
         </button>
       </div>
     </div>
-    <div class='d-flex flex-column w-350 mw-full px-20'>
+    <div class='d-flex flex-column w-350 max-w-full px-20'>
       {#if peers}
         <div class='font-size-20 font-weight-bold pl-5 pb-10'>
           {Object.values($peers).length} Member(s)

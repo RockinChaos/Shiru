@@ -54,27 +54,27 @@
 <div class='sidebar z-80 d-md-block' style='height: calc(100% - var(--safe-area-bottom)) !important' class:animated={$settings.expandingSidebar} class:open={$drawerOpen && $settings.expandingSidebar}>
   <div class='z--1 pointer-events-none h-full bg-dark position-absolute' style='width: var(--sidebar-width)'></div>
   <div class='sidebar-overlay z--1 pointer-events-none h-full position-absolute' class:animated={$settings.expandingSidebar}></div>
-  <div class='sidebar-menu h-full d-flex flex-column m-0 pb-5 animate' class:br-10={!$settings.expandingSidebar}>
-    <div class='w-50 top-0 flex-shrink-0 pointer-events-none {$status !== 'online' ? `h-25` : `${COMMON.getPlatformInfo().platform === `darwin` && !fullScreen ? `h-25` : `h-0`}`}' class:status-transition={statusTransition}></div>
+  <div class='sidebar-menu h-full d-flex flex-column m-0 pb-5 animate' class:divider-right={!$settings.expandingSidebar}>
+    <div class='w-50 top-0 flex-shrink-0 pointer-events-none {$status !== 'online' ? `h-25` : `${COMMON.getPlatformInfo().platform === `darwin` && !fullScreen ? `h-25` : `h-0`}`}' class:transition-status={statusTransition}></div>
     <div class='d-flex justify-content-center z-102' style='width: var(--sidebar-width); margin-top: 1rem !important'>
-      <NavLink sidebar={true} center={false} click={goBack} class={`h-auto w-30 ${$canGoBack ? 'active' : ''}`} css='rounded-left-block p-0 m-0'>
+      <NavLink sidebar={true} center={false} click={goBack} tooltip='Back' shortcut='Alt+ArrowLeft' placement='bottom' class={`h-auto w-30 ${$canGoBack ? 'active' : ''}`} css='rounded-left-only p-0 m-0'>
         <ChevronLeft size='2.5rem' class='flex-shrink-0 rounded m-0' strokeWidth='2.5' />
       </NavLink>
-      <NavLink sidebar={true} center={false} click={goForward} class={`h-auto w-30 ${$canGoForward ? 'active' : ''}`} css='rounded-right-block p-0 m-0'>
+      <NavLink sidebar={true} center={false} click={goForward} tooltip='Forward' shortcut='Alt+ArrowRight' placement='bottom' class={`h-auto w-30 ${$canGoForward ? 'active' : ''}`} css='rounded-right-only p-0 m-0'>
         <ChevronRight size='2.5rem' class='flex-shrink-0 rounded m-0' strokeWidth='2.5' />
       </NavLink>
     </div>
     <div class='d-flex flex-column align-items-center' style='width: var(--sidebar-width)'>
-      <img src='icon_filled.png' tabindex='-1' class='w-50 h-50 m-10 pointer d-sm-h-none p-5' alt='ico' use:click={() => page.navigateTo(page.HOME)} />
+      <img src='icon_filled.png' tabindex='-1' class='w-50 h-50 m-10 cursor-pointer d-short-none p-5' alt='ico' use:click={() => page.navigateTo(page.HOME)} />
     </div>
     <NavBar sidebar={true} {closeDrawer} bind:drawerOpen={$drawerOpen} bind:drawerItems={$drawerItems} class='align-items-start flex-column' />
   </div>
 </div>
 
 {#if $drawerOpen}<div class='drawer-backdrop position-fixed inset-0 z-100 pointer-events-none d-none d-md-block' class:z-79={!$settings.expandingSidebar} in:fadeIn={{ y: 0, startScale: 1, duration: 200 }} out:fadeOut={{ y: 0, endScale: 1, duration: 150 }}></div>{/if}
-<div class='drawer position-fixed left-0 bottom-0 mb-navigation-safe-area z-100 bg-very-dark d-none d-md-block' class:open={$drawerOpen} class:expanding={$settings.expandingSidebar} class:z-79={!$settings.expandingSidebar} class:bt-10={!$settings.expandingSidebar} class:br-10={!$settings.expandingSidebar} role='dialog' aria-label='More'>
-  <div class='drawer-handle position-absolute pointer' role='button' aria-label='Close navigation drawer' tabindex='-1' class:d-none={$settings.expandingSidebar} use:click={closeDrawer} onpointerdown={closeDrawer}></div>
-  <div class='overflow-y-auto vh-60'>
+<div class='drawer position-fixed left-0 bottom-0 mb-navigation-safe-area z-100 bg-dark-dim d-none d-md-block' class:open={$drawerOpen} class:expanding={$settings.expandingSidebar} class:z-79={!$settings.expandingSidebar} class:divider-top={!$settings.expandingSidebar} class:divider-right={!$settings.expandingSidebar} role='dialog' aria-label='More'>
+  <div class='drawer-handle position-absolute cursor-pointer' role='button' aria-label='Close navigation drawer' tabindex='-1' class:d-none={$settings.expandingSidebar} use:click={closeDrawer} onpointerdown={closeDrawer}></div>
+  <div class='overflow-y-auto max-h-60vh'>
     {#each $drawerItems as item (item)}
       <NavItem {item} sidebar={true} size='2.4rem' drawer={true} {closeDrawer} />
     {/each}

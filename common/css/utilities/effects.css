@@ -1,0 +1,76 @@
+/* Effect utilities. */
+
+.shadow-none { box-shadow: none !important; }
+.dark-mode .shadow-lg { box-shadow: var(--shadow-lg) !important; }
+.icon-shadow { filter: drop-shadow(0 0 .4rem hsla(var(--black-color-hsl), 1)) }
+
+.vertical-flip { transform: scaleY(-1); }
+.blur-6 { filter: blur(.6rem) saturate(1.5); }
+
+/* Spoilers. */
+.img-spoiler { filter: blur(1rem) brightness(.65) saturate(.4) !important; }
+
+.text-spoiler {
+  color: transparent !important;
+  text-shadow: 0 0 .6rem hsla(var(--white-color-hsl), .4) !important;
+  user-select: none !important;
+}
+
+/* Visibility. */
+.visible { visibility: visible !important; }
+.invisible { visibility: hidden !important; }
+
+:not(.svelte-keybinds *).transparent {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.opacity-55 { opacity: .55; }
+.opacity-90 { opacity: .9; }
+
+.hidden {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.content-visibility-auto { content-visibility: auto; }
+
+/* Cursors and pointer input. */
+.cursor-pointer { cursor: pointer; }
+.cursor-grab { cursor: grab; }
+.cursor-grab:active { cursor: grabbing !important; }
+.cursor-not-allowed { cursor: not-allowed !important; }
+.cursor-wait { cursor: wait !important; }
+.cursor-text { cursor: text; }
+.cursor-default { cursor: default; }
+.pointer-events-auto { pointer-events: auto !important; }
+.pointer-events-none { pointer-events: none !important; }
+.touch-none { touch-action: none; }
+
+/* Transitions. */
+.transition {
+  transition-property: background-color, border-color, color, fill, stroke, opacity, box-shadow, transform !important;
+  transition-timing-function: ease-in-out !important;
+  transition-duration: 150ms !important;
+}
+
+.transition-opacity {
+  transition-property: opacity !important;
+  transition-timing-function: ease-in-out !important;
+  transition-duration: 150ms !important;
+}
+
+.ease-in { transition-timing-function: ease-in !important; }
+.ease-out { transition-timing-function: ease-out !important; }
+.ease-in-out { transition-timing-function: ease-in-out !important; }
+
+.transition-status { transition: height .3s ease 2s, padding .3s ease 2s, top .3s ease 2s; }
+.transition-opacity-slow { transition: opacity .3s ease-in-out; }
+
+.will-transform { will-change: transform; }
+
+.will-transform-opacity {
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+  transform: translateZ(0);
+}

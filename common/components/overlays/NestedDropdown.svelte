@@ -46,7 +46,7 @@
     panelHeight = 42,
     panelWidthPadding = 3,
     panelHeightPadding = 3,
-    panelColor = 'var(--dm-dropdown-menu-bg-color)',
+    panelColor = 'var(--dark-color)',
     containerEl = null, // Optional element to constrain the panels size and clamp positioning within
     alignStart = false,
     isOpen = $bindable(false),
@@ -410,20 +410,19 @@
   })
 </script>
 
-<button type='button' bind:this={triggerWrapEl} class='nd-trigger-wrap d-inline-flex align-items-center bg-transparent border-0 p-0 pointer h-full' use:click={toggle}>
+<button type='button' bind:this={triggerWrapEl} class='nd-trigger-wrap d-inline-flex align-items-center bg-transparent border-0 p-0 cursor-pointer h-full' use:click={toggle}>
   {@render children?.({ isOpen, toggle })}
 </button>
 
 {#if isOpen}
   <div
       bind:this={panelEl}
-      class='nd-panel position-absolute z-20 cursor-default not-reactive'
+      class='nd-panel position-absolute z-20 cursor-default no-feedback'
       style={panelStyle}
       style:--panel-color={panelColor}
       role='dialog'
       tabindex='-1'
       aria-modal='true'
-      title={stack[depth]?.label ?? title}
       aria-label={stack[depth]?.label ?? title}
       in:fadeIn={{ startScale: .95, duration: 150 }}
       out:fadeOut={{ endScale: 1, duration: 120 }}
@@ -433,7 +432,7 @@
         rest.oncontextmenu?.(event)
       }}>
     <div
-        class='nd-caret position-absolute w-0 h-0 pointer-events-none'
+        class='nd-caret position-absolute h-0 pointer-events-none'
         class:nd-caret-top={caretVertical && !caretTop}
         class:nd-caret-bottom={caretVertical && caretTop}
         class:nd-caret-left={!caretVertical && !caretLeft}
@@ -441,33 +440,33 @@
         style={caretStyle}
         aria-hidden='true'
 ></div>
-    <div class='nd-card w-full rounded-5 overflow-hidden mw-0 {rest.class}'>
-      <div class='nd-header d-flex align-items-center overflow-hidden flex-shrink-0 mw-0 pr-20 pl-10' style='height: {headerHeight}rem; opacity: {headerHeight / HEADER_HEIGHT};'>
+    <div class='nd-card w-full rounded-5 overflow-hidden min-w-0 {rest.class}'>
+      <div class='nd-header d-flex align-items-center overflow-hidden flex-shrink-0 min-w-0 pr-20 pl-10' style='height: {headerHeight}rem; opacity: {headerHeight / HEADER_HEIGHT};'>
         {#if depth !== 0}
-          <button type='button' class='nd-back d-flex align-items-center justify-content-center border-0 rounded-circle bg-transparent pointer flex-shrink-0 p-0' use:click={drillBack} title='Back' aria-label='Back' style='transform: scale({headerHeight / HEADER_HEIGHT});'>
+          <button type='button' class='nd-back d-flex align-items-center justify-content-center border-0 rounded-circle bg-transparent cursor-pointer flex-shrink-0 p-0' use:click={drillBack} aria-label='Back' style='transform: scale({headerHeight / HEADER_HEIGHT});'>
             <ChevronLeft size='2rem' strokeWidth='2.5' />
           </button>
         {/if}
-        <span class='nd-title font-size-18 font-weight-medium text-dropdown text-truncate flex-1 mw-0 ml-10' style='transform: scaleY({headerHeight / HEADER_HEIGHT}); transform-origin: center center;'>{stack[depth]?.label ?? title}</span>
+        <span class='nd-title font-size-18 font-weight-medium text-dropdown text-truncate flex-1 min-w-0 ml-10' style='transform: scaleY({headerHeight / HEADER_HEIGHT}); transform-origin: center center;'>{stack[depth]?.label ?? title}</span>
       </div>
       <div class='nd-rule flex-shrink-0' style='opacity: {headerHeight / HEADER_HEIGHT};'></div>
-      <div class='nd-port overflow-hidden mw-0' style='height: {listHeight > renderPanelHeight ? renderPanelHeight : listHeight}rem;'>
+      <div class='nd-port overflow-hidden min-w-0' style='height: {listHeight > renderPanelHeight ? renderPanelHeight : listHeight}rem;'>
         <div bind:this={trackEl} class='nd-track d-flex align-items-start will-transform' style='width: {stack.length * renderPanelWidth}rem;'>
           {#each stack as panel, panelIndex (panelIndex)}
-            <div class='nd-slide flex-shrink-0 mw-0' style='width: {renderPanelWidth}rem;' aria-hidden={panelIndex !== depth ? true : undefined}>
-              <ul role='menu' class='nd-list overflow-y-auto overflow-x-hidden mw-0 py-5 m-0' class:sliding={isSliding}>
+            <div class='nd-slide flex-shrink-0 min-w-0' style='width: {renderPanelWidth}rem;' aria-hidden={panelIndex !== depth ? true : undefined}>
+              <ul role='menu' class='nd-list overflow-y-auto overflow-x-hidden min-w-0 py-5 m-0' class:sliding={isSliding}>
                 {#each filterItems(panel.items) as item, itemIndex (item.type === 'separator' ? `separator-${itemIndex}` : `${item.label ?? 'item'}-${itemIndex}`)}
                   {#if item.type === 'separator'}
                     <li class='nd-separator my-5 mx-0' role='separator'></li>
                   {:else if item.type === 'input'}
-                    <li class='nd-item nd-item-input d-flex align-items-center justify-content-between pointer gap-10 mw-0 px-20 my-5' title={item.label} aria-label={item.label} role='menuitem' tabindex={panelIndex !== depth || item.disabled ? -1 : 0}>
-                      <span class='nd-item-left d-flex flex-1 align-items-center mw-0 {item.labelCSS ? item.labelCSS : ``}'>
+                    <li class='nd-item nd-item-input d-flex align-items-center justify-content-between cursor-pointer gap-10 min-w-0 px-20 my-5' aria-label={item.label} role='menuitem' tabindex={panelIndex !== depth || item.disabled ? -1 : 0}>
+                      <span class='nd-item-left d-flex flex-1 align-items-center min-w-0 {item.labelCSS ? item.labelCSS : ``}'>
                         {#if item.icon}
                           <span class='nd-icon d-flex align-items-center justify-content-center flex-shrink-0 w-20 h-20' aria-hidden='true'>
                             <item.icon size='2rem' strokeWidth='2' />
                           </span>
                         {/if}
-                        <span class='nd-label font-size-17 text-truncate mw-0' class:ml-10={!item.icon}>{item.label}</span>
+                        <span class='nd-label font-size-17 text-truncate min-w-0' class:ml-10={!item.icon}>{item.label}</span>
                       </span>
                     <input
                       class='nd-input font-size-14 text-right text-truncate'
@@ -502,18 +501,18 @@
                     />
                     </li>
                   {:else}
-                    <li class='nd-item d-flex align-items-center justify-content-between pointer gap-10 mw-0 px-20 my-5 ' class:disabled={item.disabled} title={item.label} aria-label={item.label} role='menuitem' tabindex={panelIndex !== depth || item.disabled ? -1 : 0} use:click={() => pick(item)} onkeydown={(/** @type {KeyboardEvent} */ event) => onKey(event, item)}>
-                      <span class='nd-item-left d-flex flex-1 align-items-center mw-0 {item.labelCSS ? item.labelCSS : ``}'>
+                    <li class='nd-item d-flex align-items-center justify-content-between cursor-pointer gap-10 min-w-0 px-20 my-5 ' class:disabled={item.disabled} aria-label={item.label} role='menuitem' tabindex={panelIndex !== depth || item.disabled ? -1 : 0} use:click={() => pick(item)} onkeydown={(/** @type {KeyboardEvent} */ event) => onKey(event, item)}>
+                      <span class='nd-item-left d-flex flex-1 align-items-center min-w-0 {item.labelCSS ? item.labelCSS : ``}'>
                         {#if item.icon}
                           <span class='nd-icon d-flex align-items-center justify-content-center flex-shrink-0 w-20 h-20' aria-hidden='true'>
                               <item.icon size='2rem' strokeWidth='2' />
                           </span>
                         {/if}
-                        <span class='nd-label font-size-17 text-dropdown text-truncate mw-0'>{item.label}</span>
+                        <span class='nd-label font-size-17 text-dropdown text-truncate min-w-0'>{item.label}</span>
                       </span>
                       <span class='nd-item-right d-flex align-items-center flex-shrink-0'>
                         {#if item.value !== undefined}
-                          <span class='nd-value font-size-14 text-nowrap text-truncate mw-0 {item.valueCSS ? item.valueCSS : ``}' class:text-muted={!item.valueCSS}>{item.value}</span>
+                          <span class='nd-value font-size-14 text-nowrap text-truncate min-w-0 {item.valueCSS ? item.valueCSS : ``}' class:text-muted={!item.valueCSS}>{item.value}</span>
                         {/if}
                         {#if item.children?.length}
                           <span class='nd-chevron d-flex align-items-center {item.valueCSS ? item.valueCSS : ``}' class:text-muted={!item.valueCSS} aria-hidden='true'>
@@ -540,8 +539,8 @@
   }
   .nd-card {
     background: var(--panel-color);
-    border: var(--dropdown-menu-border-width) solid var(--dm-dropdown-divider-bg-color);
-    box-shadow: var(--dm-dropdown-menu-box-shadow);
+    border: var(--border-width) solid hsla(var(--white-color-hsl), 0.05);
+    box-shadow: var(--shadow);
   }
 
   .nd-caret {
@@ -573,19 +572,19 @@
   .nd-back {
     width: 4rem;
     height: 4rem;
-    color: var(--dm-base-text-color-light);
-    transition: background .12s, color .12s;
+    color: hsla(var(--white-color-hsl), 0.65);
+    transition: background .12s, color .12s, scale .2s ease;
   }
   .nd-back:hover,
   .nd-back:focus-visible {
-    background: var(--dm-button-bg-color-hover) !important;
-    color: var(--dm-base-text-color) !important;
+    background: hsla(var(--white-color-hsl), 0.1) !important;
+    color: var(--text-color) !important;
     outline: none;
   }
 
   .nd-rule {
-    height: var(--dropdown-divider-height);
-    background: var(--dm-dropdown-divider-bg-color);
+    height: 1px;
+    background: hsla(var(--white-color-hsl), 0.05);
   }
 
   .nd-list {
@@ -599,10 +598,10 @@
   }
 
   .nd-input {
-    background: var(--dm-input-bg-color);
-    border: var(--input-border-width) solid var(--dm-input-border-color);
-    border-radius: var(--input-border-radius);
-    color: var(--dm-base-text-color);
+    background: hsla(var(--white-color-hsl), 0.05);
+    border: none;
+    border-radius: var(--border-radius);
+    color: var(--text-color);
     padding: .4rem .8rem;
     min-width: 4rem;
   }
@@ -613,11 +612,11 @@
     transition: background .1s;
   }
   .nd-item:hover {
-    background: var(--dm-dropdown-item-bg-color-hover, hsla(var(--white-color-hsl), .07));
+    background: hsla(var(--white-color-hsl), 0.025);
   }
   .nd-item:focus-visible {
-    box-shadow: inset .25rem 0 0 var(--dm-base-text-color) !important;
-    background: var(--dm-dropdown-item-bg-color-hover, hsla(var(--white-color-hsl), .07));
+    box-shadow: inset .25rem 0 0 var(--text-color) !important;
+    background: hsla(var(--white-color-hsl), 0.025);
   }
   .nd-item.disabled {
     opacity: .34;
@@ -636,15 +635,15 @@
   }
 
   .nd-icon {
-    color: var(--dm-base-text-color-light);
+    color: hsla(var(--white-color-hsl), 0.65);
   }
 
   .nd-separator {
-    height: var(--dropdown-divider-height);
-    background: var(--dm-dropdown-divider-bg-color);
+    height: 1px;
+    background: hsla(var(--white-color-hsl), 0.05);
   }
 
   .text-dropdown {
-    color: var(--dm-dropdown-menu-text-color);
+    color: var(--text-color);
   }
 </style>

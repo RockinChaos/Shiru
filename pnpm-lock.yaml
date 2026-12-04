@@ -373,9 +373,6 @@ importers:
       p2pt:
         specifier: ^1.6.2
         version: 1.6.2(supports-color@7.2.0)
-      quartermoon:
-        specifier: ^1.2.3
-        version: 1.2.3
       rfdc:
         specifier: ^1.4.1
         version: 1.4.1(patch_hash=c9f93965feee0cc9f6da8f3451b078a567c0bb98da4f0c2f8b552e51a055789b)
@@ -3923,9 +3920,6 @@ packages:
 
   quansync@1.0.0:
     resolution: {integrity: sha512-5xZacEEufv3HSTPQuchrvV6soaiACMFnq1H8wkVioctoH3TRha9Sz66lOxRwPK/qZj7HPiSveih9yAyh98gvqA==}
-
-  quartermoon@1.2.3:
-    resolution: {integrity: sha512-EYfaHqvBB1jN/7qzHEgabSC94d1sRaR4kfmDMjwNKA6XEHaGp0SlV6lSv12l9FzSSSZq9grqPvHbVIkQEzFerg==}
 
   queue-microtask@1.2.3:
     resolution: {integrity: sha512-NuaNSa6flKT5JaSYQzJok04JzTL1CA6aGhv5rfLW3PgqA+M2ChpZQnAC8h8i4ZFkBS8X5RqkDBHA7r4hej3K9A==}
@@ -8472,8 +8466,6 @@ snapshots:
       hookified: 2.2.0
 
   quansync@1.0.0: {}
-
-  quartermoon@1.2.3: {}
 
   queue-microtask@1.2.3: {}
 

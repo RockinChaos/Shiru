@@ -1,0 +1,61 @@
+/* Border utilities. */
+
+.border { border: var(--border-width) solid var(--border-color) !important; }
+.border-top { border-top: var(--border-width) solid var(--border-color) !important; }
+.border-bottom { border-bottom: var(--border-width) solid var(--border-color) !important; }
+
+.dark-mode .border { border-color: var(--border-color) !important; }
+.dark-mode .border-top { border-top-color: var(--border-color) !important; }
+.dark-mode .border-bottom { border-bottom-color: var(--border-color) !important; }
+
+.border-0, .dark-mode .border-0 { border: none !important; }
+.border-bottom-0, .dark-mode .border-bottom-0 { border-bottom: none !important; }
+.border-left-0, .dark-mode .border-left-0 { border-left: none !important; }
+.border-right-0, .dark-mode .border-right-0 { border-right: none !important; }
+
+@media (min-width: 769px) {
+  .border-md { border: .1rem solid var(--gray-color-light); }
+}
+
+/* Dividers. */
+.divider-top { border-top: .10rem var(--divider-color) solid !important; }
+.divider-left { border-left: .10rem var(--divider-color) solid !important; }
+.divider-right { border-right: .10rem var(--divider-color) solid !important; }
+
+/* A border that only shows on hover. */
+.border-hover-highlight { border: .1rem solid transparent; }
+
+@media (hover: hover) and (pointer: fine) {
+  .border-hover-highlight:hover { border: .1rem solid var(--highlight-color) !important; }
+}
+
+/* Rounded corners. */
+.rounded { border-radius: var(--border-radius) !important; }
+.rounded-1 { border-radius: var(--border-radius) !important; }
+.rounded-2 { border-radius: var(--border-radius-md) !important; }
+.rounded-3 { border-radius: var(--border-radius-lg) !important; }
+.rounded-5 { border-radius: .5rem; }
+.rounded-10 { border-radius: 1rem !important; }
+.rounded-circle { border-radius: 50% !important; }
+.rounded-0 { border-radius: 0 !important; }
+
+.rounded-top { border-top-left-radius: var(--border-radius) !important; border-top-right-radius: var(--border-radius) !important; }
+.rounded-left { border-top-left-radius: var(--border-radius) !important; border-bottom-left-radius: var(--border-radius) !important; }
+.rounded-right { border-top-right-radius: var(--border-radius) !important; border-bottom-right-radius: var(--border-radius) !important; }
+.rounded-top-10 { border-radius: 1rem 1rem 0 0; }
+.rounded-bottom-6 { border-radius: 0 0 .6rem .6rem; }
+
+/* Round one side and keep the other square. */
+.rounded-left-only { border-radius: var(--border-radius) 0 0 var(--border-radius) !important; }
+.rounded-right-only { border-radius: 0 var(--border-radius) var(--border-radius) 0 !important; }
+
+.rounded-left-0 { border-top-left-radius: 0 !important; border-bottom-left-radius: 0 !important; }
+.rounded-right-0 { border-top-right-radius: 0 !important; border-bottom-right-radius: 0 !important; }
+
+@media (min-width: 769px) {
+  .rounded-md-10 { border-radius: 1rem !important; }
+}
+
+/* Clipping. */
+.clip-0 { clip-path: inset(0 0 0 0); }
+.clip-0-rounded { clip-path: inset(0 0 0 0 round var(--border-radius)); }

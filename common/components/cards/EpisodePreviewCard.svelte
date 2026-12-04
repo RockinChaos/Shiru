@@ -39,9 +39,9 @@
   const resolvedHash = $derived(media?.id && !data.failed && findTorrents(media.id, data?.episode)[0]?.infoHash)
 </script>
 
-<div class='position-absolute w-400 mw-full mh-400 absolute-container top-0 m-auto bg-dark-light z-30 rounded overflow-hidden pointer d-flex flex-column fade-change' use:clampToViewport in:fadeIn out:fadeOut onintroend={() => (animating = false)} onoutrostart={() => (animating = true)} bind:this={element}>
+<div class='position-absolute w-400 max-w-full absolute-container top-0 m-auto bg-dark-light z-30 rounded overflow-hidden cursor-pointer d-flex flex-column will-transform-opacity' use:clampToViewport in:fadeIn out:fadeOut onintroend={() => (animating = false)} onoutrostart={() => (animating = true)} bind:this={element}>
   <div class='image h-200 w-full position-relative d-flex justify-content-between align-items-end text-white'>
-    <SmartImage class='img-cover w-full h-full position-absolute rounded p-0 m-0 {!(data.episodeData?.image || media?.bannerImage) && media?.genres?.includes(`Hentai`) ? `cover-rotated cr-400` : ``}' color={media?.coverImage?.color || 'var(--tertiary-color)'} images={[episodeThumbnail, (!media ? '404_episode.jpg' : 'no_image_episode.jpg')]}/>
+    <SmartImage class='img-cover w-full h-full position-absolute rounded p-0 m-0 {!(data.episodeData?.image || media?.bannerImage) && media?.genres?.includes(`Hentai`) ? `cover-rotated cover-rotated-400` : ``}' color={media?.coverImage?.color || 'var(--tertiary-color)'} images={[episodeThumbnail, (!media ? '404_episode.jpg' : 'no_image_episode.jpg')]}/>
     {#if data.episodeData?.video && !animating}
       <video src={data.episodeData.video}
         class='img-cover w-full h-full position-absolute'
@@ -54,14 +54,14 @@
         autoplay></video>
     {/if}
     {#if data.failed}
-      <div class='pl-10 pt-10 z-10 position-absolute top-0 left-0 text-danger icon-shadow' title='Failed to resolve media'>
+      <div class='pl-10 pt-10 z-10 position-absolute top-0 left-0 text-danger icon-shadow' role='img' data-toggle='tooltip' aria-label='Failed to resolve media'>
         <RefreshCwOff size='3rem' />
       </div>
     {/if}
     {#if data.hash || resolvedHash}
       <div class='pr-5 pt-5 z-10 position-absolute top-0 right-0 text-danger icon-shadow'>
-        <div aria-hidden='true' class='position-absolute episode-safe-area top-0 right-0 h-50 w-50 bg-transparent border-0 shadow-none not-reactive' use:blockPointerEvents></div>
-        <TorrentButton class='btn btn-square btn-highlight shadow-none bg-transparent bd-highlight h-40 w-40 z-1 position-relative' hash={[...(data.hash && data.hash !== resolvedHash ? [data.hash] : []), ...(resolvedHash ? [resolvedHash] : [])]} torrentID={data.link} search={{ media, episode: data.episode, episodeRange: episodeRange }} size='3rem' strokeWidth='2.3'/>
+        <div aria-hidden='true' class='position-absolute episode-safe-area top-0 right-0 h-50 w-50 bg-transparent border-0 shadow-none no-feedback' use:blockPointerEvents></div>
+        <TorrentButton class='btn btn-square btn-highlight shadow-none bg-transparent border-hover-highlight h-40 w-40 z-1 position-relative' hash={[...(data.hash && data.hash !== resolvedHash ? [data.hash] : []), ...(resolvedHash ? [resolvedHash] : [])]} torrentID={data.link} search={{ media, episode: data.episode, episodeRange: episodeRange }} size='3rem' strokeWidth='2.3'/>
       </div>
     {/if}
     <Play class='mb-5 ml-5 pl-10 pb-10 z-10' fill='currentColor' size='3rem' />
@@ -89,20 +89,20 @@
   <div class='w-full d-flex flex-column flex-grow-1 px-20 pb-15'>
     <div class='row pt-15'>
       <div class='col pr-10'>
-        <div class='text-white font-weight-very-bold font-size-16 title overflow-hidden' title={anilistClient.title(media) || data.parseObject.anime_title}>
+        <div class='text-white font-weight-very-bold font-size-16 title overflow-hidden'>
           {#if media?.mediaListEntry?.status}
-            <div style:--statusColor={statusColorMap[media.mediaListEntry.status]} class='list-status-circle d-inline-flex overflow-hidden mr-5' title={media.mediaListEntry.status}></div>
+            <div style:--statusColor={statusColorMap[media.mediaListEntry.status]} class='list-status-circle d-inline-flex overflow-hidden mr-5' role='img' data-toggle='tooltip' aria-label={media.mediaListEntry.status}></div>
           {/if}
           {anilistClient.title(media) || data.parseObject.anime_title}
         </div>
         {#if data.episodeData?.title?.en || data.episodeData?.title?.['x-jat'] || data.episodeData?.title?.ja || data.episodeData?.title?.jp}
           {const ep_title = $derived(data.episodeData?.title?.en || data.episodeData?.title?.['x-jat'] || data.episodeData?.title?.ja || data.episodeData?.title?.jp)}
-          <div class='font-size-12 title overflow-hidden' title={ep_title} class:text-muted={!isSpoiler || !['strict', 'hermit'].includes($settings.spoilers)} class:text-spoiler={isSpoiler && ['strict', 'hermit'].includes($settings.spoilers)}>
+          <div class='font-size-12 title overflow-hidden' class:text-muted={!isSpoiler || !['strict', 'hermit'].includes($settings.spoilers)} class:text-spoiler={isSpoiler && ['strict', 'hermit'].includes($settings.spoilers)}>
             {ep_title}
           </div>
         {/if}
       </div>
-      <div class='col-auto d-flex flex-column align-items-end text-right mt-3' title={data.parseObject?.file_name} >
+      <div class='col-auto d-flex flex-column align-items-end text-right mt-3' data-toggle='tooltip' data-title={data.parseObject?.file_name}>
         <div class='text-white font-weight-bold font-weight-very-bold'>
           {#if data.episodeRange || data.parseObject?.episodeRange}
             {`Episodes ${(data.episodeRange || data.parseObject.episodeRange).first} ~ ${(data.episodeRange || data.parseObject.episodeRange).last}`}
@@ -212,11 +212,5 @@
     bottom: -1px; /* Extend 1px below to cover gap */
     height: calc(100% + 1px); /* Slightly taller */
     background: var(--episode-preview-card-gradient);
-  }
-  .list-status-circle {
-    background: var(--statusColor);
-    height: 1.1rem;
-    width: 1.1rem;
-    border-radius: 50%;
   }
 </style>

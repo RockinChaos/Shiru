@@ -122,16 +122,15 @@
       role='button'
       tabindex='0'
       class='border-top py-10 text-wrap text-break-word d-flex'
-      class:not-reactive={!$reactive || current || viewOptions}
-      class:pointer={!current}
+      class:no-feedback={!$reactive || current || viewOptions}
+      class:cursor-pointer={!current}
       aria-label={!current ? 'Play Torrent' : 'Currently Playing'}
-      title={!current ? 'Play Torrent' : 'Currently Playing'}
       use:click={() => { if (!current) add(infoHash, search, infoHash) }}
       oncontextmenu={event => {
         event.preventDefault()
         altClick(event)
       }}>
-    <div class='t-grid w-full' class:load-in={showLoadIn} onanimationend={() => (showLoadIn = false)}>
+    <div class='torrent-grid w-full' class:load-in={showLoadIn} onanimationend={() => (showLoadIn = false)}>
 
       <div class='d-flex ml-15 align-items-center' class:watched>
         <div class='rounded-5 d-flex justify-content-center align-items-center overflow-hidden z-10 icon-container position-relative flex-shrink-0'>
@@ -142,20 +141,20 @@
         </div>
         <div class='p-5 name d-flex flex-column'>
           {#if mediaId}
-            <div class='font-scale-14 font-weight-semi-bold line-2 overflow-hidden d-flex align-items-center' title={`${$mediaCache[mediaId] ? (anilistClient.title($mediaCache[mediaId]) + ((episode || episode === 0) ? ` Episode ${episode}` : ``)) : cleanName || ``}`}>
+            <div class='font-scale-14 font-weight-semi-bold line-clamp-2 overflow-hidden d-flex align-items-center'>
               {#if episodeRange || episode || episode === 0}
-                <span class='d-inline-flex align-items-center align-middle px-6 py-1 rounded mb-5 badge-episode gap-5' title={`Episode ${episodeRange || episode}`}><Clapperboard size='1.4rem'/>{episodeRange || episode}</span>
+                <span class='d-inline-flex align-items-center align-middle px-6 py-1 rounded mb-5 badge-episode gap-5'><Clapperboard size='1.4rem'/>{episodeRange || episode}</span>
               {:else if $mediaCache[mediaId]?.format === 'MOVIE'}
-                <span class='d-inline-flex align-items-center align-middle px-6 py-1 rounded mb-5 badge-movie gap-5' title='Movie'><Film size='1.4rem'/>Movie</span>
+                <span class='d-inline-flex align-items-center align-middle px-6 py-1 rounded mb-5 badge-movie gap-5'><Film size='1.4rem'/>Movie</span>
               {:else}
-                <span class='d-inline-flex align-items-center align-middle px-6 py-1 rounded mb-5 badge-batch gap-5' title='Batch'><Database size='1.4rem'/>Batch</span>
+                <span class='d-inline-flex align-items-center align-middle px-6 py-1 rounded mb-5 badge-batch gap-5'><Database size='1.4rem'/>Batch</span>
               {/if}
               {#if $mediaCache[mediaId]}
                 <span class='font-scale-16 font-weight-very-bold'>{anilistClient.title($mediaCache[mediaId])}</span>
               {/if}
             </div>
           {/if}
-          <div class='font-scale-14 text-muted line-2 overflow-hidden' title={cleanName}>{cleanName || '—'}</div>
+          <div class='font-scale-14 text-muted line-clamp-2 overflow-hidden'>{cleanName || '—'}</div>
         </div>
       </div>
 
@@ -248,8 +247,8 @@
             onSelect: () => copyToClipboard(data.magnetURI, 'magnet URL')
           }] : [])
         ]}>
-          <span class='btn btn-square h-full bg-transparent shadow-none border-0 options d-flex align-items-center muted justify-content-center flex-shrink-0 w-40' title='Options'>
-            <EllipsisVertical size='2rem' />
+          <span class='btn btn-square h-full bg-transparent shadow-none border-0 options d-flex align-items-center muted-button justify-content-center flex-shrink-0 w-40' data-toggle='tooltip' aria-label='Options'>
+            <EllipsisVertical size='2rem' data-tooltip-anchor />
           </span>
         </NestedDropdown>
       </div>

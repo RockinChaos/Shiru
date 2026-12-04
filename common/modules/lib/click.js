@@ -97,7 +97,7 @@ if (!SUPPORTS.isAndroid) {
     const selectionRegion = textField || e.target.closest('.select-text')
     if (!selectionRegion) return
     if (!textField) {
-      const excludedTarget = e.target.closest(`a[href], button, input, label, select, option, summary, [role='button'], [role='menuitem'], [draggable='true'], [controls], .pointer, .grab, .touch-none, img, svg`)
+      const excludedTarget = e.target.closest(`a[href], button, input, label, select, option, summary, [role='button'], [role='menuitem'], [draggable='true'], [controls], .cursor-pointer, .cursor-grab, .touch-none, img, svg`)
       if (excludedTarget && selectionRegion.contains(excludedTarget) && excludedTarget !== selectionRegion) return
     }
 
@@ -126,7 +126,7 @@ if (!SUPPORTS.isAndroid) {
 document.addEventListener('pointerdown', (e) => {
   if (e.button !== 0 || !e.target?.closest) return
   const selectionRegion = e.target.closest('.select-text')
-  const excludedTarget = e.target.closest(`a[href], button, input, label, select, option, summary, [role='button'], [role='menuitem'], [draggable='true'], [controls], .pointer, .grab, .touch-none, img, svg`)
+  const excludedTarget = e.target.closest(`a[href], button, input, label, select, option, summary, [role='button'], [role='menuitem'], [draggable='true'], [controls], .cursor-pointer, .cursor-grab, .touch-none, img, svg`)
   if (!selectionRegion || (excludedTarget && excludedTarget !== selectionRegion && selectionRegion.contains(excludedTarget))) {
     window.getSelection()?.removeAllRanges()
   }

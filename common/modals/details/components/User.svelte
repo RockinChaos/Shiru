@@ -40,10 +40,10 @@
 
   onDestroy(() => clearTimeout(hideTimeout))
 </script>
-<div class='popover h-50 w-50 d-inline-block not-reactive rounded-circle {rest.class}' style={style} class:active={$activePopover === user.id} use:hover={handleHover} use:focus={(state) => activePopover.set(state ? user.id : null)}>
-  <button type='button' class='avatar h-50 w-50 align-items-center justify-content-center p-0 rounded-circle bg-dark-light overflow-hidden pointer not-reactive flex-shrink-0' tabindex='-1' style='border: .3rem solid hsla(var(--dark-color-hsl), 0.9);'>
+<div class='popover h-50 w-50 d-inline-block no-feedback rounded-circle {rest.class}' style={style} class:active={$activePopover === user.id} use:hover={handleHover} use:focus={(state) => activePopover.set(state ? user.id : null)}>
+  <button type='button' class='avatar h-50 w-50 align-items-center justify-content-center p-0 rounded-circle bg-dark-light overflow-hidden cursor-pointer no-feedback flex-shrink-0' tabindex='-1' style='border: .3rem solid hsla(var(--dark-color-hsl), 0.9);'>
     {#if avatar}
-      <SmartImage class='w-full h-full cover-img' images={[avatar, getAvatar(user.id)]}/>
+      <SmartImage class='w-full h-full img-cover' images={[avatar, getAvatar(user.id)]}/>
     {:else}
       <div class='align-items-center justify-content-center font-weight-bold text-white font-size-16'>{initials(user.name)}</div>
     {/if}
@@ -52,20 +52,20 @@
     {/if}
   </button>
   {#if $activePopover === user.id}
-    <div class='popover-container position-absolute top-100 left-0 mw-0 z-5 border rounded-10 overflow-hidden test-remove-later fade-change' style:--theme-base-color={user.options?.profileColor ?? `var(--dark-color)`} in:fadeIn={{ duration: 180 }} out:fadeOut={{ duration: 120 }}>
+    <div class='popover-container position-absolute top-100 left-0 min-w-0 z-5 border rounded-10 overflow-hidden will-transform-opacity' style:--theme-base-color={user.options?.profileColor ?? `var(--dark-color)`} in:fadeIn={{ duration: 180 }} out:fadeOut={{ duration: 120 }}>
       <div class='popover-card'>
         <div class='position-relative h-140 p-5 d-flex align-items-end'>
           {#if user.bannerImage}
-            <SmartImage class='position-absolute h-full w-full cover-img opacity-55 inset-0' images={[user.bannerImage]}/>
+            <SmartImage class='position-absolute h-full w-full img-cover opacity-55 inset-0' images={[user.bannerImage]}/>
           {/if}
           <div class='top-inner d-flex align-items-end w-full z-2'>
-            <div role='button' class='rounded-circle' class:pointer={user.siteUrl} data-toggle='{user.siteUrl ? `tooltip` : ``}' data-placement='top-left' data-title='Share to Clipboard' tabindex='-1' use:click={() => copyToClipboard(user.siteUrl, 'user URL')} oncontextmenu={event => {
+            <div role='button' class='rounded-circle' class:cursor-pointer={user.siteUrl} data-toggle='{user.siteUrl ? `tooltip` : ``}' data-placement='top' data-title='Share to Clipboard' tabindex='-1' use:click={() => copyToClipboard(user.siteUrl, 'user URL')} oncontextmenu={event => {
               event.preventDefault()
               if (user.siteUrl) COMMON.openURI(user.siteUrl)
             }}>
               <div class='h-80 w-80 rounded-circle overflow-hidden flex-shrink-0' style='border: .4rem solid hsla(var(--gray-color-hsl), 0.15); clip-path: circle(50% at 50% 50%)'>
                 {#if avatar}
-                  <SmartImage class='w-full h-full cover-img' images={[avatar, getAvatar(user.id)]}/>
+                  <SmartImage class='w-full h-full img-cover' images={[avatar, getAvatar(user.id)]}/>
                 {:else}
                   <div class='w-full h-full d-flex align-items-center justify-content-center font-weight-bold text-white bg-dark-light font-size-22'>{initials(user.name)}</div>
                 {/if}
@@ -74,7 +74,7 @@
                 {/if}
               </div>
             </div>
-            <div class='d-flex flex-column justify-content-center flex-shrink-1 mw-0'>
+            <div class='d-flex flex-column justify-content-center flex-shrink-1 min-w-0'>
               <div class='font-weight-very-bold font-size-26 line-height-1 text-white text-break-word text-truncate'>{user.name}</div>
               {#if user.isFollower}
                 <div class='font-size-16 text-muted text-break-word text-truncate'>Following You</div>
@@ -82,16 +82,16 @@
               <div class='font-size-14 text-muted text-break-word text-truncate'>Joined {capitalize(since(new Date((user.createdAt ?? 0) * 1000)))}</div>
               <div class='d-flex flex-column justify-content-center'>
                 <div class='d-flex flex-wrap gap-5 align-items-center'>
-                  <div class='badge text-white px-8 py-2 text-break-word text-truncate'>
+                  <div class='badge text-white text-break-word text-truncate'>
                     {user.status ? Helper.statusName[user.status] : 'Not on List'}
                   </div>
                   {#if user.status !== 'COMPLETED' && user.status !== 'PLANNING' && user.progress > 0}
-                    <div class='badge text-white px-8 py-2 text-break-word text-truncate'>
+                    <div class='badge text-white text-break-word text-truncate'>
                       Progress: {user.progress}
                     </div>
                   {/if}
                   {#if user.status !== 'CURRENT' && user.score > 0}
-                    <div class='badge text-white px-8 py-2 text-break-word text-truncate'>
+                    <div class='badge text-white text-break-word text-truncate'>
                       Score: {user.score}
                     </div>
                   {/if}
@@ -99,7 +99,7 @@
                 {#if user.moderatorRoles}
                   <div class='d-flex flex-wrap gap-5 align-items-center mt-2'>
                     {#each user.moderatorRoles as moderatorRole, roleIndex (roleIndex)}
-                      <div class='badge text-white font-weight-bold px-8 py-2 text-break-word text-truncate' style='border-color: var(--theme-base-color); background-color: var(--theme-base-color)'>
+                      <div class='badge text-white font-weight-bold text-break-word text-truncate' style='border-color: var(--theme-base-color); background-color: var(--theme-base-color)'>
                         {capitalize(moderatorRole.replace('_', ' ').toLowerCase())}
                       </div>
                     {/each}
@@ -114,7 +114,7 @@
             {/if}
           </div>
         </div>
-        <!--        < html={user.about ?? ''} class='text-white text-wrap pl-20 pr-10 pt-20 font-size-16 overflow-y-auto hm-250' />-->
+        <!--        < html={user.about ?? ''} class='text-white text-wrap pl-20 pr-10 pt-20 font-size-16 overflow-y-auto max-h-250' />-->
         <div class='stats d-flex flex-wrap font-scale-14 text-white w-full justify-content-between'>
           <div class='text-nowrap'>{user.statistics?.anime?.count ?? 0} Anime</div>
           <div class='text-nowrap'>{user.statistics?.anime?.episodesWatched ?? 0} Episodes</div>
@@ -128,7 +128,7 @@
 
 <style>
   .avatar {
-    transition: transform 0.2s ease;
+    transition: transform 0.2s ease, scale 0.2s ease;
   }
   .popover.active > .avatar {
     transform: translateY(-0.3rem);
@@ -151,7 +151,7 @@
   .stats {
     gap: 1.2rem;
     padding: 1.2rem 1.8rem;
-    border-top: var(--base-border-width) solid hsla(var(--white-color-hsl), 0.04);
+    border-top: var(--border-width) solid hsla(var(--white-color-hsl), 0.04);
   }
   .blocked-banner {
     transform: rotate(-45deg);

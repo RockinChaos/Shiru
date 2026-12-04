@@ -1,0 +1,71 @@
+/* Color utilities. Each class is named after its variable. */
+
+/* Border colors. */
+.border-light, .dark-mode .border-light { border-color: var(--border-color) !important; }
+.border-secondary, .dark-mode .border-secondary { border-color: var(--secondary-color) !important; }
+.border-danger-dim, .dark-mode .border-danger-dim { border-color: var(--danger-color-dim) !important; }
+
+/* Backgrounds. */
+.bg-white { background-color: var(--white-color) !important; }
+.bg-light { background-color: var(--gray-color-light) !important; }
+.bg-transparent { background-color: transparent !important; }
+.bg-dark { background-color: var(--dark-color) !important; }
+.bg-dark-light { background-color: var(--dark-color-light) !important; }
+.bg-dark-very-light { background-color: var(--dark-color-very-light) !important; }
+.bg-primary { background-color: var(--primary-color) !important; }
+.bg-success { background-color: var(--success-color) !important; }
+.bg-success-light { background-color: var(--success-color-light) !important; }
+.bg-secondary { background-color: var(--secondary-color) !important; }
+.bg-danger { background-color: var(--danger-color) !important; }
+.bg-danger-dim { background-color: var(--danger-color-dim) !important; }
+.bg-danger-very-dim { background-color: var(--danger-color-very-dim) !important; }
+.bg-dark-dim { background-color: var(--dark-color-dim) !important; }
+
+/* Text. */
+.text-white { color: var(--white-color) !important; }
+.dark-mode .text-muted { color: var(--text-color-muted) !important; }
+.text-light { color: var(--text-color) !important; }
+.text-dark { color: hsla(var(--black-color-hsl), 0.85) !important; }
+.text-primary { color: var(--primary-color) !important; }
+.text-success { color: var(--success-color) !important; }
+.text-success-light { color: var(--success-color-light) !important; }
+.text-secondary { color: var(--secondary-color) !important; }
+.text-danger { color: var(--danger-color) !important; }
+.text-danger-dim { color: var(--danger-color-dim) !important; }
+.text-gray-light { color: var(--gray-color-light); }
+.dark-mode .text-very-muted { color: var(--text-color-very-muted) !important; }
+.text-octonary { color: var(--octonary-color) !important; }
+.text-warning { color: var(--warning-color) !important; }
+.text-warning-dim { color: var(--warning-color-dim) !important; }
+.text-warning-very-dim { color: var(--warning-color-very-dim) !important; }
+
+/* App colors. These set the background and border together. */
+.bg-warning { border-color: var(--warning-color) !important; background-color: var(--warning-color) !important; }
+.border-warning-dim { border-color: var(--warning-color-dim) !important; }
+.bg-error { border-color: var(--error-color) !important; background-color: var(--error-color) !important; }
+.border-error-light { border-color: var(--error-color-light) !important; }
+.bg-quinary { border-color: var(--quinary-color) !important; background-color: var(--quinary-color) !important; }
+.bg-senary { border-color: var(--senary-color) !important; background-color: var(--senary-color) !important; }
+.bg-septenary { border-color: var(--septenary-color) !important; background-color: var(--septenary-color) !important; }
+.bg-octonary { border-color: var(--octonary-color) !important; background-color: var(--octonary-color) !important; }
+.bg-current { border-color: var(--current-color) !important; background-color: var(--current-color) !important; }
+.bg-denary { border-color: var(--denary-color) !important; background-color: var(--denary-color) !important; }
+.bg-undenary { border-color: var(--undenary-color) !important; background-color: var(--undenary-color) !important; }
+.bg-duodenary { border-color: var(--duodenary-color) !important; background-color: var(--duodenary-color) !important; }
+
+.bg-skeleton { background-color: var(--skeleton-swipe-background) !important; }
+
+.bg-black { background: var(--black-color); }
+
+/* Frosted glass. */
+.bg-blur {
+  background: hsla(var(--black-color-hsl), .45);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+}
+
+/* Darker frosted glass for video overlays. */
+.bg-dark-blur {
+  background: hsla(var(--black-color-hsl), 0.73);
+  backdrop-filter: blur(10px);
+}

@@ -519,11 +519,11 @@
 </script>
 
 <div class='root bg-dark d-flex flex-column h-full w-full overflow-y-scroll overflow-x-hidden' bind:this={container} onscroll={handleScroll}>
-  <div class='header w-full pl-20 position-sticky top-0 bg-dark z-20 pb-10 mb-15' class:status-transition={statusTransition} class:pt-28px={$status === 'online'} class:pt-15={$status !== 'online'}>
+  <div class='header w-full pl-20 position-sticky top-0 bg-dark z-20 pb-10 mb-15' class:transition-status={statusTransition} class:pt-28px={$status === 'online'} class:pt-15={$status !== 'online'}>
     <h4 class='font-weight-bold m-0 mb-10'>Manage Torrents</h4>
     <div class='d-flex align-items-center'>
-      <div class='input-group wm-600'>
-        <Search size='2.6rem' strokeWidth='2.4' class='position-absolute z-10 text-dark-light h-full pl-10 pointer-events-none' />
+      <div class='input-group max-w-600'>
+        <Search size='2.6rem' strokeWidth='2.4' class='position-absolute z-10 text-gray-light h-full pl-10 pointer-events-none' />
         <input
             type='search'
             class='form-control bg-dark-very-light pl-40 rounded-1 h-40 text-truncate'
@@ -535,10 +535,10 @@
             bind:value={searchText}
             oninput={(event) => updateSearch(/** @type {HTMLInputElement | null} */ (event.target)?.value)}/>
       </div>
-      <button type='button' use:click={rescan} aria-label='Rescan cache' disabled={disableRescan || $loadingSession} title={disableRescan ? 'Enable Persist Files or Increase Seeding Limit' : $loadingSession ? 'Rescanning Cache...' : 'Rescan Cache'} class='btn btn-primary d-flex align-items-center justify-content-center flex-shrink-0 ml-10 mr-10 px-0 px-md-15 font-scale-16 h-40 w-40 w-md-auto' class:cursor-wait={$loadingSession}>
+      <button type='button' use:click={rescan} aria-label='Rescan cache' disabled={disableRescan || $loadingSession} data-toggle='tooltip' data-title={disableRescan ? 'Enable Persist Files or Increase Seeding Limit' : $loadingSession ? 'Rescanning Cache...' : 'Rescan Cache'} class='btn btn-primary d-flex align-items-center justify-content-center flex-shrink-0 ml-10 mr-10 px-0 px-md-15 font-scale-16 h-40 w-40 w-md-auto' class:cursor-wait={$loadingSession}>
         <RefreshCw class='mr-md-10' size='1.8rem' strokeWidth='2.4'/><span class='d-none d-md-inline'>Rescan</span>
       </button>
-      <button type='button' use:click={handleMedia} aria-label='Add media or torrent files' disabled={disableRescan || $loadingSession} title='Add Media File(s) or Add Torrent File(s)' class='btn btn-primary d-flex align-items-center justify-content-center flex-shrink-0 mr-20 px-0 px-md-15 font-scale-16 h-40 w-40 w-md-auto' class:cursor-wait={$loadingSession}>
+      <button type='button' use:click={handleMedia} aria-label='Add media or torrent files' disabled={disableRescan || $loadingSession} data-toggle='tooltip' data-title='Add Media File(s) or Add Torrent File(s)' class='btn btn-primary d-flex align-items-center justify-content-center flex-shrink-0 mr-20 px-0 px-md-15 font-scale-16 h-40 w-40 w-md-auto' class:cursor-wait={$loadingSession}>
         <HardDriveUpload class='mr-md-10' size='1.8rem' strokeWidth='2.4'/><span class='d-none d-md-inline'>Add File</span>
       </button>
     </div>
@@ -549,23 +549,23 @@
       <TriangleAlert class='flex-shrink-0' size='1.8rem' />
       <span class='ml-10 select-text'>You've reached your pre-download limit. To pre-download more torrents, stop seeding some, increase your seeding limit, or enable Persist Files in Client Settings.</span>
     </div>
-    <div class='disk-bar mb-15 wm-726 text-muted'>
+    <div class='disk-bar mb-15 max-w-726 text-muted'>
       <div class='d-flex align-items-center justify-content-between'>
         <div class='d-flex align-items-end overflow-hidden text-white gap-5'>
           <HardDrive size='2rem' strokeWidth='2.4' class='flex-shrink-0 mb-3'/>
-          <span class='font-size-13 text-truncate select-text' title={$settings.torrentPathNew ?? 'tmp'}>{$settings.torrentPathNew ?? 'tmp'}</span>
+          <span class='font-size-13 text-truncate select-text'>{$settings.torrentPathNew ?? 'tmp'}</span>
         </div>
-        <span class='font-size-13 flex-shrink-0 ml-15' title='{formatBytes($diskSpace?.free)} free of {formatBytes($diskSpace?.total)}'>
+        <span class='font-size-13 flex-shrink-0 ml-15'>
         <span class='font-scale-16 font-weight-bold' class:text-white={!lowDiskSpace && !noDiskSpace} class:text-warning={lowDiskSpace} class:text-danger={noDiskSpace}>{formatBytes($diskSpace?.free)}</span> free of {formatBytes($diskSpace?.total)}
       </span>
       </div>
       <div class='disk-bar-track d-flex h-10 gap-3 w-full overflow-hidden mt-2'>
-        <div class='disk-bar-segment h-full bg-primary' title='Shiru Files' style='width: {$diskSpace?.total ? (shiruBytes / $diskSpace.total) * 100 : 0}%'></div>
-        <div class='disk-bar-segment h-full bg-other' title='Other Files' style='width: {$diskSpace?.total ? (otherBytes / $diskSpace.total) * 100 : 0}%'></div>
-        <div class='disk-bar-segment h-full bg-dark-very-light' title='Free Space' style='width: {freePercent}%'></div>
+        <div class='disk-bar-segment h-full bg-primary' data-toggle='tooltip' data-title='Shiru Files' style='width: {$diskSpace?.total ? (shiruBytes / $diskSpace.total) * 100 : 0}%'></div>
+        <div class='disk-bar-segment h-full bg-other' data-toggle='tooltip' data-title='Other Files' style='width: {$diskSpace?.total ? (otherBytes / $diskSpace.total) * 100 : 0}%'></div>
+        <div class='disk-bar-segment h-full bg-dark-very-light' data-toggle='tooltip' data-title='Free Space' style='width: {freePercent}%'></div>
       </div>
       <div class='d-flex gap-20'>
-        <button type='button' class='disk-bar-legend-item d-flex align-items-center gap-5 border-0 bg-transparent pointer p-5' use:click={() => toggleSort('size')}>
+        <button type='button' class='disk-bar-legend-item d-flex align-items-center gap-5 border-0 bg-transparent cursor-pointer p-5' use:click={() => toggleSort('size')}>
           <span class='disk-bar-dot d-inline-block bg-primary'></span>
           <span class='font-scale-12'>Shiru</span>
           <span class='font-scale-12 font-weight-bold text-white'>{formatBytes(shiruBytes)}</span>
@@ -580,7 +580,7 @@
     <div class='d-flex flex-wrap status-row'>
       {#each (/** @type {StatusKey[]} */ (['stalled', 'staging', 'seeding', 'incomplete', 'completed'])).filter(key => statusCounts[key]) as key (key)}
         {const StatusIcon = $derived(STATUS[key].icon)}
-        <button type='button' class='status-filter text-muted font-size-13 font-weight-bold border-0 bg-transparent p-0 pointer d-flex align-items-center no-scale' disabled={$loadingSession} class:active={statusFilter === key} onclick={() => toggleStatus(key)} animate:flip={{ duration: 200 }} transition:scale={{ duration: 200, start: .7 }}>
+        <button type='button' class='status-filter text-muted font-size-13 font-weight-bold border-0 bg-transparent p-0 cursor-pointer d-flex align-items-center no-scale' disabled={$loadingSession} class:active={statusFilter === key} onclick={() => toggleStatus(key)} animate:flip={{ duration: 200 }} transition:scale={{ duration: 200, start: .7 }}>
           <StatusIcon size='2rem' class='mr-5' strokeWidth='2.4'/>{STATUS[key].label}: {statusCounts[key]}
         </button>
       {/each}
@@ -588,41 +588,41 @@
   </div>
 
   <div class='d-flex flex-column flex-1 w-full text-wrap text-break-word font-scale-16'>
-    <div class='t-grid labels position-sticky bg-dark z-20 bt-10 font-scale-18 mb-5' class:status-transition={statusTransition} style='top: calc(9rem + {$status === 'online' ? `28px` : `1.5rem`})'>
-      <button type='button' class='sort-header border-0 bg-transparent pointer font-weight-bold p-5 d-flex ml-20 mb-0 pb-0 no-scale' disabled={$loadingSession} class:active={sortOrder.key === 'name'} class:desc={sortOrder.key === 'name' && sortOrder.direction === 'desc'} onclick={() => toggleSort('name')}>
+    <div class='torrent-grid labels position-sticky bg-dark z-20 divider-top font-scale-18 mb-5' class:transition-status={statusTransition} style='top: calc(9rem + {$status === 'online' ? `28px` : `1.5rem`})'>
+      <button type='button' class='sort-header border-0 bg-transparent cursor-pointer font-weight-bold p-5 d-flex ml-20 mb-0 pb-0 no-scale' disabled={$loadingSession} class:active={sortOrder.key === 'name'} class:desc={sortOrder.key === 'name' && sortOrder.direction === 'desc'} onclick={() => toggleSort('name')}>
         <span>Name</span>
       </button>
-      <button type='button' class='sort-header border-0 bg-transparent pointer font-weight-bold p-5 d-none d-md-flex mb-0 pb-0 no-scale' disabled={$loadingSession} class:active={sortOrder.key === 'size'} class:desc={sortOrder.key === 'size' && sortOrder.direction === 'desc'} onclick={() => toggleSort('size')}>
+      <button type='button' class='sort-header border-0 bg-transparent cursor-pointer font-weight-bold p-5 d-none d-md-flex mb-0 pb-0 no-scale' disabled={$loadingSession} class:active={sortOrder.key === 'size'} class:desc={sortOrder.key === 'size' && sortOrder.direction === 'desc'} onclick={() => toggleSort('size')}>
         <span>Size</span>
       </button>
-      <button type='button' class='sort-header border-0 bg-transparent pointer font-weight-bold p-5 d-flex mb-0 pb-0 no-scale' disabled={$loadingSession} class:active={sortOrder.key === 'progress'} class:desc={sortOrder.key === 'progress' && sortOrder.direction === 'desc'} onclick={() => toggleSort('progress')}>
+      <button type='button' class='sort-header border-0 bg-transparent cursor-pointer font-weight-bold p-5 d-flex mb-0 pb-0 no-scale' disabled={$loadingSession} class:active={sortOrder.key === 'progress'} class:desc={sortOrder.key === 'progress' && sortOrder.direction === 'desc'} onclick={() => toggleSort('progress')}>
         <span class='d-none d-md-inline'>Progress</span><Percent class='d-md-none' size='2rem'/>
       </button>
-      <button type='button' class='sort-header border-0 bg-transparent pointer font-weight-bold p-5 d-flex mb-0 pb-0 no-scale' disabled={$loadingSession} class:active={sortOrder.key === 'status' && !statusFilter} class:desc={sortOrder.key === 'status' && sortOrder.direction === 'desc'} onclick={() => toggleSort('status')}>
+      <button type='button' class='sort-header border-0 bg-transparent cursor-pointer font-weight-bold p-5 d-flex mb-0 pb-0 no-scale' disabled={$loadingSession} class:active={sortOrder.key === 'status' && !statusFilter} class:desc={sortOrder.key === 'status' && sortOrder.direction === 'desc'} onclick={() => toggleSort('status')}>
         <span class='d-none d-md-inline'>Status</span><Activity class='d-md-none' size='2rem'/>
       </button>
-      <button type='button' class='sort-header border-0 bg-transparent pointer font-weight-bold p-5 d-none d-md-flex mb-0 pb-0 no-scale' disabled={$loadingSession} class:active={sortOrder.key === 'ratio'} class:desc={sortOrder.key === 'ratio' && sortOrder.direction === 'desc'} onclick={() => toggleSort('ratio')}>
+      <button type='button' class='sort-header border-0 bg-transparent cursor-pointer font-weight-bold p-5 d-none d-md-flex mb-0 pb-0 no-scale' disabled={$loadingSession} class:active={sortOrder.key === 'ratio'} class:desc={sortOrder.key === 'ratio' && sortOrder.direction === 'desc'} onclick={() => toggleSort('ratio')}>
         <span>Ratio</span>
       </button>
-      <button type='button' class='sort-header border-0 bg-transparent pointer font-weight-bold p-5 d-flex d-lg-none mb-0 pb-0 no-scale' disabled={$loadingSession} class:active={sortOrder.key === 'down'} class:desc={sortOrder.key === 'down' && sortOrder.direction === 'desc'} onclick={() => toggleSort('down')}>
+      <button type='button' class='sort-header border-0 bg-transparent cursor-pointer font-weight-bold p-5 d-flex d-lg-none mb-0 pb-0 no-scale' disabled={$loadingSession} class:active={sortOrder.key === 'down'} class:desc={sortOrder.key === 'down' && sortOrder.direction === 'desc'} onclick={() => toggleSort('down')}>
         <span class='d-none d-md-inline'>Speed</span><Gauge class='d-md-none' size='2rem'/>
       </button>
-      <button type='button' class='sort-header border-0 bg-transparent pointer font-weight-bold p-5 d-none d-lg-flex mb-0 pb-0 no-scale' disabled={$loadingSession} class:active={sortOrder.key === 'down'} class:desc={sortOrder.key === 'down' && sortOrder.direction === 'desc'} onclick={() => toggleSort('down')}>
+      <button type='button' class='sort-header border-0 bg-transparent cursor-pointer font-weight-bold p-5 d-none d-lg-flex mb-0 pb-0 no-scale' disabled={$loadingSession} class:active={sortOrder.key === 'down'} class:desc={sortOrder.key === 'down' && sortOrder.direction === 'desc'} onclick={() => toggleSort('down')}>
         <span>Down</span>
       </button>
-      <button type='button' class='sort-header border-0 bg-transparent pointer font-weight-bold p-5 d-none d-lg-flex mb-0 pb-0 no-scale' disabled={$loadingSession} class:active={sortOrder.key === 'up'} class:desc={sortOrder.key === 'up' && sortOrder.direction === 'desc'} onclick={() => toggleSort('up')}>
+      <button type='button' class='sort-header border-0 bg-transparent cursor-pointer font-weight-bold p-5 d-none d-lg-flex mb-0 pb-0 no-scale' disabled={$loadingSession} class:active={sortOrder.key === 'up'} class:desc={sortOrder.key === 'up' && sortOrder.direction === 'desc'} onclick={() => toggleSort('up')}>
         <span>Up</span>
       </button>
-      <button type='button' class='sort-header border-0 bg-transparent pointer font-weight-bold p-5 d-none d-sm-flex d-lg-none mb-0 pb-0 no-scale' disabled={$loadingSession} class:active={sortOrder.key === 'seeders'} class:desc={sortOrder.key === 'seeders' && sortOrder.direction === 'desc'} onclick={() => toggleSort('seeders')}>
+      <button type='button' class='sort-header border-0 bg-transparent cursor-pointer font-weight-bold p-5 d-none d-sm-flex d-lg-none mb-0 pb-0 no-scale' disabled={$loadingSession} class:active={sortOrder.key === 'seeders'} class:desc={sortOrder.key === 'seeders' && sortOrder.direction === 'desc'} onclick={() => toggleSort('seeders')}>
         <span class='d-none d-md-inline'>Peers</span><UserSearch class='d-md-none' size='2rem'/>
       </button>
-      <button type='button' class='sort-header border-0 bg-transparent pointer font-weight-bold p-5 d-none d-lg-flex mb-0 pb-0 no-scale' disabled={$loadingSession} class:active={sortOrder.key === 'seeders'} class:desc={sortOrder.key === 'seeders' && sortOrder.direction === 'desc'} onclick={() => toggleSort('seeders')}>
+      <button type='button' class='sort-header border-0 bg-transparent cursor-pointer font-weight-bold p-5 d-none d-lg-flex mb-0 pb-0 no-scale' disabled={$loadingSession} class:active={sortOrder.key === 'seeders'} class:desc={sortOrder.key === 'seeders' && sortOrder.direction === 'desc'} onclick={() => toggleSort('seeders')}>
         <span>Seeders</span>
       </button>
-      <button type='button' class='sort-header border-0 bg-transparent pointer font-weight-bold p-5 d-none d-lg-flex mb-0 pb-0 no-scale' disabled={$loadingSession} class:active={sortOrder.key === 'leechers'} class:desc={sortOrder.key === 'leechers' && sortOrder.direction === 'desc'} onclick={() => toggleSort('leechers')}>
+      <button type='button' class='sort-header border-0 bg-transparent cursor-pointer font-weight-bold p-5 d-none d-lg-flex mb-0 pb-0 no-scale' disabled={$loadingSession} class:active={sortOrder.key === 'leechers'} class:desc={sortOrder.key === 'leechers' && sortOrder.direction === 'desc'} onclick={() => toggleSort('leechers')}>
         <span>Leechers</span>
       </button>
-      <button type='button' class='sort-header border-0 bg-transparent pointer font-weight-bold p-5 d-none d-md-flex mb-0 pb-0 no-scale' disabled={$loadingSession} class:active={sortOrder.key === 'eta'} class:desc={sortOrder.key === 'eta' && sortOrder.direction === 'desc'} onclick={() => toggleSort('eta')}>
+      <button type='button' class='sort-header border-0 bg-transparent cursor-pointer font-weight-bold p-5 d-none d-md-flex mb-0 pb-0 no-scale' disabled={$loadingSession} class:active={sortOrder.key === 'eta'} class:desc={sortOrder.key === 'eta' && sortOrder.direction === 'desc'} onclick={() => toggleSort('eta')}>
         <span class='d-none d-md-inline'>ETA</span><Timer class='d-md-none' size='2rem'/>
       </button>
       <div class='font-weight-bold p-5 mr-5 mr-md-20 mb-0 pb-0'></div>

@@ -336,7 +336,7 @@
             {const largeCard = $derived(image)}
             {const resolvedHash = $derived(findTorrents(media?.id, episode)[0]?.infoHash)}
             <div class='w-full content-visibility-auto scale my-20' class:load-in={!loadScroll} class:opacity-half={completed} class:scale-target={target} class:px-20={!target} class:px-10={target} class:h-150={!SUPPORTS.isAndroid && largeCard} class:h-165={SUPPORTS.isAndroid && largeCard}>
-              <div role='button' tabindex='0' class='episode-card rounded-2 w-full h-full overflow-hidden d-flex flex-xsm-column flex-row position-relative {unreleased ? `unreleased not-allowed` : `pointer`}' class:not-reactive={!$reactive} class:smallCard={!largeCard} class:android={SUPPORTS.isAndroid}  class:border={target || hasFiller} class:bg-black={completed} class:border-secondary={hasFiller} class:bg-dark-light={!completed} use:click={() => play(media, episode)} oncontextmenu={event => {
+              <div role='button' tabindex='0' class='episode-card rounded-2 w-full h-full overflow-hidden d-flex flex-xsm-column flex-row position-relative {unreleased ? `unreleased cursor-not-allowed` : `cursor-pointer`}' class:no-feedback={!$reactive} class:smallCard={!largeCard} class:android={SUPPORTS.isAndroid}  class:border={target || hasFiller} class:bg-black={completed} class:border-secondary={hasFiller} class:bg-dark-light={!completed} use:click={() => play(media, episode)} oncontextmenu={event => {
                 event.preventDefault()
                 play(media, episode, true)
               }}>
@@ -349,7 +349,7 @@
                     {#if resolvedHash}
                       <div class='position-relative torrent-button-container'>
                         <div class='position-absolute top-0 right-0 text-danger icon-padding icon-shadow'>
-                          <TorrentButton class='btn btn-square btn-highlight shadow-none bg-transparent bd-highlight h-40 w-40' hash={[resolvedHash]} search={{ media, episode }} size='3rem' strokeWidth='2.3'/>
+                          <TorrentButton class='btn btn-square btn-highlight shadow-none bg-transparent border-hover-highlight h-40 w-40' hash={[resolvedHash]} search={{ media, episode }} size='3rem' strokeWidth='2.3'/>
                         </div>
                       </div>
                     {/if}
@@ -367,7 +367,7 @@
                 {/if}
                 {#if !image && resolvedHash}
                   <div class='position-absolute bottom-0 right-0 mr-5 mb-5 text-danger icon-shadow torrent-button-container' class:mb-30={hasFiller}>
-                    <TorrentButton class='btn btn-square shadow-none bg-transparent bd-highlight h-40 w-40' hash={[resolvedHash]} search={{ media, episode }} size='3rem' strokeWidth='2.3'/>
+                    <TorrentButton class='btn btn-square shadow-none bg-transparent border-hover-highlight h-40 w-40' hash={[resolvedHash]} search={{ media, episode }} size='3rem' strokeWidth='2.3'/>
                   </div>
                 {/if}
                 <div class='h-full w-full px-20 pt-15 d-flex flex-column'>
@@ -390,7 +390,7 @@
                       <div class='progress-bar' style='width: {progress}%'></div>
                     </div>
                   {/if}
-                  <div class='font-size-12 overflow-hidden {(!completed && !progress) || !dubAiring ? `line-3 line-sm-4` : `line-2 line-sm-3`}' class:text-spoiler={!unreleased && isSpoiler && ['moderate', 'strict', 'hermit'].includes($settings.spoilers)} class:mb-10={!largeCard} class:summary={unreleased} class:font-weight-bold={unreleased}>
+                  <div class='font-size-12 overflow-hidden {(!completed && !progress) || !dubAiring ? `line-clamp-3 line-sm-4` : `line-clamp-2 line-sm-3`}' class:text-spoiler={!unreleased && isSpoiler && ['moderate', 'strict', 'hermit'].includes($settings.spoilers)} class:mb-10={!largeCard} class:summary={unreleased} class:font-weight-bold={unreleased}>
                     {summary?.replace(/\s*\(?source:\s*[\s\S]+?\)?$/i, '') || ''}
                   </div>
                   <div class='font-size-12 mt-auto' class:mb-5={dubAiring} class:mb-10={!dubAiring}>
@@ -491,7 +491,7 @@
     opacity: 1;
   }
   .border {
-    --dm-border-color: white;
+    --border-color: white;
   }
   .progress {
     height: .2rem;

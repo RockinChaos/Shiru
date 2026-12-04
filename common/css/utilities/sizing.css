@@ -1,0 +1,136 @@
+/* Sizing utilities. Numbers are tenths of a rem, so w-150 is 15rem. */
+
+/* Width. */
+.w-20 { width: 2rem; }
+.w-30 { width: 3rem !important; }
+.w-40 { width: 4rem; }
+.w-50 { width: 5rem !important; }
+.w-80 { width: 8rem; }
+.w-90 { width: 9rem; }
+.w-100 { width: 10rem !important; }
+.w-120 { width: 12rem; }
+.w-130 { width: 13rem; }
+.w-150 { width: 15rem !important; }
+.w-160 { width: 16rem; }
+.w-170 { width: 17rem; }
+.w-180 { width: 18rem; }
+.w-200 { width: 20rem !important; }
+.w-220 { width: 22rem; }
+.w-250 { width: 25rem !important; }
+.w-300 { width: 30rem !important; }
+.w-350 { width: 35rem !important; }
+.w-400 { width: 40rem !important; }
+.w-450 { width: 45rem !important; }
+.w-500 { width: 50rem !important; }
+.w-550 { width: 55rem !important; }
+.w-600 { width: 60rem !important; }
+.w-800 { width: 80rem !important; }
+.w-1000 { width: 100rem; }
+.w-auto { width: auto !important; }
+.w-full { width: 100% !important; }
+.w-fit { width: fit-content !important; }
+
+.min-w-0 { min-width: 0; }
+.min-w-100 { min-width: 10rem !important; }
+.min-w-120 { min-width: 12rem; }
+.min-w-150 { min-width: 15rem; }
+.min-w-180 { min-width: 18rem; }
+.min-w-220 { min-width: 22rem; }
+.min-w-350 { min-width: 35rem; }
+
+.max-w-250 { max-width: 25rem; }
+.max-w-300 { max-width: 30rem; }
+.max-w-350 { max-width: 35rem; }
+.max-w-420 { max-width: 42rem; }
+.max-w-600 { max-width: 60rem; }
+.max-w-726 { max-width: 72.6rem; }
+.max-w-1000 { max-width: 100rem; }
+.max-w-1150 { max-width: 115rem; }
+.max-w-1200 { max-width: 120rem; }
+.max-w-full { max-width: 100% !important; }
+
+.w-fluid {
+  width: max-content !important;
+  min-width: min(80rem, calc(100% - 4rem)) !important;
+}
+
+/* Height. */
+.h-0 { height: 0; }
+.h-10 { height: 1rem !important; }
+.h-15 { height: 1.5rem; }
+.h-20 { height: 2rem !important; }
+.h-25 { height: 2.5rem !important; }
+.h-30 { height: 3rem !important; }
+.h-33 { height: 3.3rem !important; }
+.h-40 { height: 4rem; }
+.h-50 { height: 5rem !important; }
+.h-80 { height: 8rem; }
+.h-100 { height: 10rem !important; }
+.h-140 { height: 14rem; }
+.h-150 { height: 15rem !important; }
+.h-165 { height: 16.5rem !important; }
+.h-200 { height: 20rem !important; }
+.h-270 { height: 27rem; }
+.h-300 { height: 30rem !important; }
+.h-400 { height: 40rem !important; }
+.h-600 { height: 60rem !important; }
+.h-auto { height: auto !important; }
+.h-full { height: 100% !important; }
+
+.min-h-200 { min-height: 20rem !important; }
+
+.max-h-250 { max-height: 25rem; }
+.max-h-60vh { max-height: 60vh !important; }
+.max-h-full { max-height: 100% !important; }
+
+.max-h-safe-area {
+  max-height: calc(100% - var(--safe-area-top) - var(--safe-area-bottom));
+}
+
+/* Square sizes. */
+.size-25 {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+/* Images and media. */
+.img-cover { object-fit: cover; }
+.ratio-16-9 { aspect-ratio: 16/9; }
+
+/* Responsive sizing. */
+@media (min-width: 577px) {
+  .w-sm-265 { width: 26.5rem !important; }
+}
+
+@media (min-width: 769px) {
+  .w-md-500 { width: 50rem !important; }
+  .w-md-auto { width: auto !important; }
+}
+
+@media (min-width: 993px) {
+  .w-lg-300 { width: 30rem !important; }
+  .w-lg-full { width: 100% !important; }
+  .h-lg-full { height: 100% !important; }
+}
+
+/* Spacious screens: at least 769px wide and tall. */
+@media (min-width: 769px) and (min-height: 769px) {
+  .spacious-window {
+    width: 80vw !important;
+    height: 60vh !important;
+  }
+}
+
+/* Scaled sizes shrink on narrow (690px or less) and short screens. */
+.size-scale-18 { width: 1.8rem; height: 1.8rem; }
+.h-scale-30 { block-size: 3rem; }
+.h-scale-130 { block-size: 13rem; }
+
+@media (max-width: 690px) {
+  .size-scale-18 { width: 1.4rem; height: 1.4rem; }
+  .h-scale-30 { block-size: 2.5rem !important; }
+}
+
+@media (max-height: 420px) {
+  .h-scale-130 { block-size: 10rem !important; }
+}

@@ -1,0 +1,362 @@
+/* Form controls. */
+
+fieldset {
+  padding: 0;
+  border-width: 0;
+}
+
+label {
+  display: inline-block;
+  margin-bottom: 0.6rem;
+}
+
+legend {
+  box-sizing: border-box;
+  display: block;
+  max-width: 100%;
+  margin-bottom: 0.6rem;
+  padding: 0;
+  color: inherit;
+  white-space: normal;
+}
+
+.form-group {
+  margin-bottom: 2rem;
+}
+
+/* Text inputs, textareas and selects. */
+.form-control {
+  display: block;
+  width: 100%;
+  height: var(--control-height);
+  padding-left: 0.8rem;
+  padding-right: 0.8rem;
+  border: 0 solid;
+  border-radius: var(--border-radius);
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+textarea.form-control {
+  max-width: 100%;
+  min-height: 10rem;
+  padding: 0.8rem;
+  line-height: var(--line-height);
+}
+
+.form-control:focus {
+  outline: none;
+}
+
+.form-control.disabled, .form-control:disabled, .form-control.disabled:hover, .form-control:disabled:hover {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.dark-mode .form-control {
+  color: var(--text-color);
+  background-color: hsla(var(--white-color-hsl), 0.05);
+  border-color: currentcolor;
+  box-shadow: none;
+}
+
+.dark-mode .form-control:hover {
+  color: var(--text-color);
+  background-color: hsla(var(--white-color-hsl), 0.05);
+  border-color: hsla(var(--black-color-hsl), 0.4);
+  box-shadow: none;
+}
+
+.dark-mode .form-control:focus {
+  color: var(--text-color);
+  background-color: hsla(var(--white-color-hsl), 0.05);
+  border-color: hsla(var(--black-color-hsl), 0.4);
+  box-shadow: 0 0 0 0.2rem hsla(var(--primary-color-hsl), 0.3);
+  outline: none;
+}
+
+.dark-mode ::placeholder {
+  color: var(--placeholder-color);
+}
+
+.dark-mode .form-control.disabled, .dark-mode .form-control:disabled, .dark-mode .form-control.disabled:hover, .dark-mode .form-control:disabled:hover {
+  color: var(--text-color);
+  background-color: hsla(var(--black-color-hsl), 0.15);
+  border-color: currentcolor;
+  box-shadow: none;
+}
+
+/* Invalid inputs. */
+.dark-mode .form-control:invalid {
+  color: var(--text-color);
+  background-color: hsla(var(--white-color-hsl), 0.05);
+  border-color: var(--danger-color-dim);
+  box-shadow: none;
+}
+
+.dark-mode .form-control:invalid:hover {
+  color: var(--text-color);
+  background-color: hsla(var(--white-color-hsl), 0.05);
+  border-color: var(--danger-color-dim);
+  box-shadow: none;
+}
+
+.dark-mode .form-control:invalid:focus {
+  color: var(--text-color);
+  background-color: hsla(var(--white-color-hsl), 0.05);
+  border-color: var(--danger-color-dim);
+  box-shadow: 0 0 0 0.1rem hsla(var(--danger-color-hsl), 0.05), 0 0 0 0.3rem hsla(var(--danger-color-hsl), 0.08), 0 0 0 0.4rem hsla(var(--danger-color-hsl), 0.03);
+  outline: none;
+}
+
+.dark-mode .form-control:invalid::placeholder {
+  color: var(--placeholder-color);
+}
+
+/* Single selects draw their own arrow. */
+select.form-control:not([multiple]) {
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'><path d='M1 1l4 4 4-4' fill='none' stroke='white' stroke-opacity='.6' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+  background-size: 1rem;
+  background-repeat: no-repeat;
+  background-position: calc(100% - 1rem) center;
+  padding-right: 3.6rem;
+}
+
+.dark-mode select.form-control:not([multiple]) > option {
+  color: var(--text-color);
+  background-color: var(--dark-color);
+}
+
+.dark-mode select.form-control:not([multiple]) > option:hover {
+  color: var(--text-color);
+  background-color: var(--primary-color);
+}
+
+select.form-control[multiple] {
+  overflow: auto;
+  height: auto;
+  padding: 0.8rem;
+}
+
+.dark-mode select.form-control[multiple] > option:not(:checked) {
+  color: var(--text-color);
+}
+
+.dark-mode select.form-control[multiple] > option:disabled {
+  color: var(--text-color-muted);
+}
+
+/* Switch. The label draws the track (::before) and the knob (::after). */
+.custom-switch {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  line-height: var(--switch-height);
+}
+
+.custom-switch input[type="checkbox"] {
+  position: absolute;
+  opacity: 0;
+  height: 0;
+  width: 0;
+}
+
+.custom-switch label {
+  position: relative;
+  display: inline-block;
+  margin-bottom: 0;
+  padding-left: calc(var(--switch-width) + 0.8rem);
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.custom-switch label.blank {
+  padding-left: var(--switch-width);
+}
+
+.custom-switch label::before {
+  content: "";
+  display: inline-block;
+  position: absolute;
+  height: var(--switch-height);
+  width: var(--switch-width);
+  top: 0;
+  left: 0;
+  border: var(--border-width) solid;
+  border-radius: var(--switch-height);
+}
+
+.dark-mode .custom-switch label::before {
+  background-color: transparent;
+  border-color: hsla(var(--white-color-hsl), 0.15);
+  box-shadow: none;
+}
+
+.dark-mode .custom-switch input[type="checkbox"]:hover ~ label::before {
+  background-color: transparent;
+  border-color: hsla(var(--white-color-hsl), 0.3);
+  box-shadow: none;
+}
+
+.dark-mode .custom-switch input[type="checkbox"]:focus ~ label::before {
+  border-color: hsla(var(--black-color-hsl), 0.4);
+  box-shadow: 0 0 0 0.2rem hsla(var(--primary-color-hsl), 0.3);
+}
+
+.dark-mode .custom-switch input[type="checkbox"]:checked ~ label::before {
+  background-color: var(--primary-color);
+  border-color: var(--primary-color);
+  box-shadow: none;
+}
+
+.dark-mode .custom-switch input[type="checkbox"]:checked:focus ~ label::before {
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 0.3rem hsla(var(--primary-color-hsl), 0.3);
+}
+
+.custom-switch label::after {
+  content: "";
+  position: absolute;
+  height: 1.2rem;
+  width: 1.2rem;
+  top: 0.3rem;
+  left: 0.4rem;
+  border: 0 solid;
+  border-radius: 50%;
+  transition: left .1s;
+}
+
+.dark-mode .custom-switch label::after {
+  background-color: hsla(var(--white-color-hsl), 0.15);
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.custom-switch input[type="checkbox"]:checked ~ label::after {
+  top: 0.3rem;
+  left: calc(var(--switch-width) - 1.2rem - 0.4rem);
+}
+
+.dark-mode .custom-switch input[type="checkbox"]:checked ~ label::after {
+  background-color: var(--white-color);
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.custom-switch input[type="checkbox"]:disabled ~ label {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.dark-mode .custom-switch input[type="checkbox"]:disabled ~ label::before,
+.dark-mode .custom-switch input[type="checkbox"]:hover:disabled ~ label::before {
+  background-color: transparent;
+  border-color: hsla(var(--white-color-hsl), 0.15);
+  box-shadow: none;
+}
+
+.dark-mode .custom-switch input[type="checkbox"]:disabled:checked ~ label::before,
+.dark-mode .custom-switch input[type="checkbox"]:hover:disabled:checked ~ label::before {
+  background-color: var(--primary-color);
+  border-color: var(--primary-color);
+  box-shadow: none;
+}
+
+/* Input groups. */
+.input-group {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  width: 100%;
+}
+
+.input-group > .form-control {
+  position: relative;
+  flex: 1 1 0%;
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+.input-group-prepend, .input-group-append {
+  display: flex;
+}
+
+.input-group-prepend > .btn, .input-group-append > .btn {
+  position: relative;
+}
+
+.input-group-text {
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  text-align: center;
+  height: 100%;
+  padding-left: 0.8rem;
+  padding-right: 0.8rem;
+  border: 0 solid;
+  border-radius: var(--border-radius);
+}
+
+.dark-mode .input-group-text {
+  color: var(--text-color);
+  background-color: hsla(var(--white-color-hsl), 0.1);
+  border-color: currentcolor;
+}
+
+/* Square off the inner corners where the parts meet. */
+.input-group > .form-control:not(:first-child),
+.input-group-prepend:not(:first-child) > .input-group-text,
+.input-group-append:not(:first-child) > .input-group-text,
+.input-group-prepend:not(:first-child) > .btn,
+.input-group-append:not(:first-child) > .btn {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.input-group > .form-control:not(:last-child),
+.input-group-prepend:not(:last-child) > .input-group-text,
+.input-group-append:not(:last-child) > .input-group-text,
+.input-group-prepend:not(:last-child) > .btn,
+.input-group-append:not(:last-child) > .btn {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.input-group > .form-control:focus,
+.input-group-prepend > .btn:focus,
+.input-group-prepend > .btn.active,
+.input-group-append > .btn:focus,
+.input-group-append > .btn.active {
+  z-index: 1;
+}
+
+.input-group > .form-control:not(:first-child),
+.input-group-prepend:not(:first-child) > .input-group-text,
+.input-group-append:not(:first-child) > .input-group-text {
+  margin-left: 0;
+}
+
+.input-group-prepend:not(:first-child) > .btn, .input-group-append:not(:first-child) > .btn {
+  margin-left: calc(-1 * var(--border-width));
+}
+
+.dark-mode .input-group-prepend > .btn, .dark-mode .input-group-append > .btn,
+.dark-mode .input-group-prepend > .btn:hover, .dark-mode .input-group-append > .btn:hover,
+.dark-mode .input-group-prepend > .btn:focus, .dark-mode .input-group-append > .btn:focus,
+.dark-mode .input-group-prepend > .btn.active, .dark-mode .input-group-append > .btn.active {
+  border-color: currentcolor;
+}
+
+.dark-mode .input-group-prepend > .btn:is(.btn-primary, .btn-success, .btn-secondary, .btn-danger),
+.dark-mode .input-group-append > .btn:is(.btn-primary, .btn-success, .btn-secondary, .btn-danger),
+.dark-mode .input-group-prepend > .btn:is(.btn-primary, .btn-success, .btn-secondary, .btn-danger):hover,
+.dark-mode .input-group-append > .btn:is(.btn-primary, .btn-success, .btn-secondary, .btn-danger):hover,
+.dark-mode .input-group-prepend > .btn:is(.btn-primary, .btn-success, .btn-secondary, .btn-danger):focus,
+.dark-mode .input-group-append > .btn:is(.btn-primary, .btn-success, .btn-secondary, .btn-danger):focus,
+.dark-mode .input-group-prepend > .btn:is(.btn-primary, .btn-success, .btn-secondary, .btn-danger).active,
+.dark-mode .input-group-append > .btn:is(.btn-primary, .btn-success, .btn-secondary, .btn-danger).active {
+  border-color: transparent;
+}

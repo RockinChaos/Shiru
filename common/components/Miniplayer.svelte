@@ -461,7 +461,7 @@
   onfocusout={event => { if (!container.contains(event.relatedTarget)) handleEdgeLeave() }}>
   {#if active}
     <div
-      class='shelf-tab position-absolute top-0 bottom-0 d-flex z-5 align-items-center justify-content-center not-reactive'
+      class='shelf-tab position-absolute top-0 bottom-0 d-flex z-5 align-items-center justify-content-center no-feedback'
       class:pointer-events-none={!playbackPaused}
       class:shelf-tab-left={shelveTabLeft}
       class:shelf-tab-right={!shelveTabLeft}

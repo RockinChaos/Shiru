@@ -1,17 +1,17 @@
-<div class='load-in rounded w-full h-full overflow-hidden d-flex flex-xsm-column flex-row pointer position-relative bg-dark'>
-  <div class='h-full bg-ske'>
-    <div class='skeloader bg-ske h-full w-266 overflow-hidden img-cover'></div>
+<div class='load-in rounded w-full h-full overflow-hidden d-flex flex-xsm-column flex-row cursor-pointer position-relative bg-dark'>
+  <div class='h-full bg-skeleton'>
+    <div class='skeleton-loader bg-skeleton h-full w-266 overflow-hidden img-cover'></div>
   </div>
   <div class='h-full w-full px-20 pt-15 d-flex flex-column'>
     <div class='w-full d-flex flex-row mb-20 mt-0 title'>
-      <div class='skeloader episode-title w-full bg-ske h-25 rounded'></div>
-      <div class='skeloader ml-auto bg-ske w-30 h-25 rounded flex-shrink-0'></div>
+      <div class='skeleton-loader episode-title w-full bg-skeleton h-25 rounded'></div>
+      <div class='skeleton-loader ml-auto bg-skeleton w-30 h-25 rounded flex-shrink-0'></div>
     </div>
-    <div class='skeloader bg-ske w-full h-10 overflow-hidden rounded'></div>
-    <div class='skeloader description bg-ske w-full h-10 overflow-hidden rounded'></div>
-    <div class='skeloader n-description bg-ske w-full h-10 overflow-hidden rounded'></div>
-    <div class='skeloader n-description bg-ske w-full h-10 overflow-hidden rounded'></div>
-    <div class='skeloader bg-ske h-20 rounded mt-15 date'></div>
+    <div class='skeleton-loader bg-skeleton w-full h-10 overflow-hidden rounded'></div>
+    <div class='skeleton-loader description bg-skeleton w-full h-10 overflow-hidden rounded'></div>
+    <div class='skeleton-loader n-description bg-skeleton w-full h-10 overflow-hidden rounded'></div>
+    <div class='skeleton-loader n-description bg-skeleton w-full h-10 overflow-hidden rounded'></div>
+    <div class='skeleton-loader bg-skeleton h-20 rounded mt-15 date'></div>
   </div>
 </div>
 

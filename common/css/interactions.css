@@ -1,0 +1,111 @@
+/* Focus ring, press effect and hover grow for controls. */
+
+/* Press effect. .no-feedback opts out. */
+a[href]:active,
+button:not([disabled], .no-feedback):active,
+fieldset:not([disabled]):active,
+input:not([disabled], [type='range'], .no-feedback):active,
+optgroup:not([disabled]):active,
+option:not([disabled]):active,
+select:not([disabled]):active,
+textarea:not([disabled]):active,
+details:active,
+[tabindex]:not([disabled], [tabindex="-1"], [aria-hidden="true"], .seekbar, .dropdown, .scoring, .no-feedback):active,
+[contenteditable]:active,
+[controls]:active {
+  transition: box-shadow 0.1s ease, filter 0.1s ease !important;
+  filter: brightness(0.95) contrast(1.05) !important;
+  box-shadow: 0 0 2rem hsla(var(--black-color-hsl), 0.1), 0 .4rem .6rem hsla(var(--black-color-hsl), 0.05) !important;
+  transform: translateY(0.15rem) !important;
+}
+
+/* Focus ring. */
+.btn-secondary:focus-visible {
+  box-shadow: inset 0 0 0 1.5px var(--black-color) !important;
+}
+
+*:focus-visible {
+  outline: none;
+  border-radius: .5rem;
+  box-shadow: inset 0 0 0 .4rem var(--tertiary-color) !important;
+}
+
+/* Modals can hold focus but never show the ring. */
+.modal:focus-visible {
+  box-shadow: none !important;
+}
+
+/* Hover grow for mouse input. .no-scale opts out. */
+@media (hover: hover) and (pointer: fine) {
+  button:not([disabled], .no-scale),
+  input:not([disabled]),
+  .input-group:not(:has(input:disabled)):not(:has(input.long-input)):not(.long-input),
+  .icon.text-white:not([disabled]) > svg,
+  .icon.text-gray-light:not([disabled]) > svg,
+  .button:not([disabled]) > svg,
+  .custom-switch:not([disabled]),
+  .form-control:not([disabled], .long-input),
+  .progressive:not([disabled]),
+  .long-input:not([disabled]),
+  .long-button:not([disabled]) {
+    transition: scale 0.2s ease;
+  }
+
+  button.bg-dark:not([disabled]):hover {
+    background: var(--dark-color-light) !important;
+  }
+
+  button.bg-dark-light:not([disabled]):hover {
+    background: var(--dark-color-very-light) !important;
+  }
+
+  .progressive:not([disabled]):hover {
+    background: var(--gray-color-light) !important;
+  }
+
+  .icon.text-white:not([disabled]):hover,
+  .icon.text-muted:not([disabled]):hover > svg,
+  .button:not([disabled]):hover > svg {
+    color: var(--white-color-dim) !important;
+  }
+
+  .icon.text-gray-light:not([disabled]):hover > svg {
+    color: var(--white-color-very-dim) !important;
+  }
+
+  .icon.text-white:not([disabled]):hover > svg,
+  .icon.text-gray-light:not([disabled]):hover > svg,
+  .button:not([disabled]):hover > svg,
+  .progressive:not([disabled]):hover {
+    scale: 1.15;
+  }
+
+  button:not([disabled], .long-button, .no-scale):hover {
+    scale: 1.04;
+  }
+
+  .long-button:not([disabled]):hover {
+    scale: 1.01;
+  }
+
+  .custom-switch:not([disabled]):hover {
+    scale: 1.05;
+  }
+
+  button.btn-square:not([disabled]):hover {
+    scale: 1.1;
+  }
+
+  input:not([disabled]):not(.input-group input, .long-input):hover,
+  .form-control:not([disabled], .input-group input, .long-input):hover {
+    scale: 1.02;
+  }
+
+  .input-group:hover:not(:has(input:disabled)):not(:has(input.long-input)):not(.long-input) {
+    scale: 1.02;
+  }
+
+  .long-input:not([disabled]):hover {
+    scale: 1.01;
+  }
+}

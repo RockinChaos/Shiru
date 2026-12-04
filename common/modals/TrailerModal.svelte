@@ -19,7 +19,7 @@
 </script>
 {#await trailer then trailerId}
   {#if trailerId}
-    <button type='button' class='btn bg-dark-light btn-lg btn-square d-flex align-items-center justify-content-center shadow-none border-0 mr-10' data-toggle='tooltip' data-placement='top' data-target-breakpoint='md' data-title='Watch Trailer' use:click={() => modal.toggle(modal.TRAILER)}>
+    <button type='button' class='btn bg-dark-light btn-lg btn-square d-flex align-items-center justify-content-center shadow-none border-0 mr-10' data-toggle='tooltip' data-placement='top' data-title='Watch Trailer' use:click={() => modal.toggle(modal.TRAILER)}>
       <TvMinimalPlay size='1.7rem' />
     </button>
   {/if}
@@ -27,7 +27,7 @@
 <SoftModal class='pointer-events-none w-full scrollbar-none align-items-center mb-30' css='top-0 left-0 position-fixed' showModal={$modal[modal.TRAILER]} shouldRender={true} {close} id={modal.TRAILER}>
   <div class='pointer-events-auto d-flex align-items-center rounded-top-5 w-full wm-calc bg-dark h-40'>
     <span class='title ml-20 font-weight-very-bold text-muted select-text mr-20 font-scale-18'>{anilistClient.title(staticMedia)}</span>
-    <button type='button' class='btn btn-square bg-transparent shadow-none border-0 d-flex align-items-center justify-content-center ml-auto mr-5' use:click={close}><X size='1.7rem' strokeWidth='3'/></button>
+    <button type='button' class='btn btn-square bg-transparent shadow-none border-0 d-flex align-items-center justify-content-center ml-auto mr-5' data-toggle='tooltip' data-placement='left' data-shortcut='Escape' aria-label='Close' use:click={close}><X size='1.7rem' strokeWidth='3'/></button>
   </div>
   <div class='pointer-events-auto ratio-16-9 position-relative w-full wm-calc overflow-hidden rounded-bottom-5'>
 <!--    < css='h-full' bind:hide={$hide} loop={false} bind:autoPause={$modal[modal.TRAILER]} autoPlay={false} autoMute={false} controls={true} fullScreen={true} ids={[staticMedia.trailer?.id, () => episodesList.getMedia(staticMedia.idMal).then(metadata => [metadata?.data?.trailer?.youtube_id])]} title={staticMedia.title.userPreferred}/>-->

@@ -139,58 +139,72 @@ function clipCoveredBounds(element, bounds) {
   return clipped
 }
 
-function positionVerticalThumb(element, bounds) {
+// Snaps to device pixels to keep the thumb sharp.
+function snap(value) {
+  return Math.round(value * devicePixelRatio) / devicePixelRatio
+}
+
+function measureVerticalThumb(element, bounds) {
   bounds = clipCoveredBounds(element, bounds)
   bounds.top += TRACK_INSET
   bounds.bottom -= TRACK_INSET
   const trackSize = bounds.bottom - bounds.top
   const scrollSize = element.scrollHeight - element.clientHeight
-  if (trackSize <= 0 || scrollSize <= 0) {
-    verticalThumb?.classList.remove('active')
-    return
-  }
+  if (trackSize <= 0 || scrollSize <= 0) return
 
   verticalThumb ||= createThumb('vertical')
   const thumbSize = Math.max(MIN_THUMB_SIZE, trackSize * element.clientHeight / element.scrollHeight)
   const travel = Math.max(0, trackSize - thumbSize)
   const progress = Math.min(1, Math.max(0, element.scrollTop / scrollSize))
-  const offset = travel * progress
 
-  verticalThumb.style.top = `${bounds.top + offset}px`
-  verticalThumb.style.left = `${bounds.right - verticalThumb.offsetWidth - EDGE_OFFSET}px`
-  verticalThumb.style.height = `${Math.min(trackSize, thumbSize)}px`
-  verticalThumb.classList.add('active')
+  return {
+    x: bounds.right - verticalThumb.offsetWidth - EDGE_OFFSET,
+    y: bounds.top + travel * progress,
+    length: Math.min(trackSize, thumbSize)
+  }
 }
 
-function positionHorizontalThumb(element, bounds) {
+function measureHorizontalThumb(element, bounds) {
   const trackSize = bounds.right - bounds.left
   const scrollSize = element.scrollWidth - element.clientWidth
-  if (trackSize <= 0 || scrollSize <= 0) {
-    horizontalThumb?.classList.remove('active')
-    return
-  }
+  if (trackSize <= 0 || scrollSize <= 0) return
 
   horizontalThumb ||= createThumb('horizontal')
   const thumbSize = Math.max(MIN_THUMB_SIZE, trackSize * element.clientWidth / element.scrollWidth)
   const travel = Math.max(0, trackSize - thumbSize)
   const progress = Math.min(1, Math.max(0, element.scrollLeft / scrollSize))
-  const offset = travel * progress
 
-  horizontalThumb.style.top = `${bounds.bottom - horizontalThumb.offsetHeight - EDGE_OFFSET}px`
-  horizontalThumb.style.left = `${bounds.left + offset}px`
-  horizontalThumb.style.width = `${Math.min(trackSize, thumbSize)}px`
-  horizontalThumb.classList.add('active')
+  return {
+    x: bounds.left + travel * progress,
+    y: bounds.bottom - horizontalThumb.offsetHeight - EDGE_OFFSET,
+    length: Math.min(trackSize, thumbSize)
+  }
+}
+
+function placeThumb(thumb, place, sizeProperty) {
+  if (!thumb) return
+  if (!place) {
+    thumb.classList.remove('active')
+    return
+  }
+
+  const length = `${place.length}px`
+  if (thumb.style[sizeProperty] !== length) thumb.style[sizeProperty] = length
+  thumb.style.transform = `translate(${snap(place.x)}px, ${snap(place.y)}px)`
+  thumb.classList.add('active')
 }
 
 function updateScrollbar() {
   updateFrame = undefined
   if (!activeElement?.isConnected) return
 
+  // Read everything before writing to avoid forced layouts.
   const bounds = getBounds(activeElement)
-  if (activeAxes.vertical) positionVerticalThumb(activeElement, bounds)
-  else verticalThumb?.classList.remove('active')
-  if (activeAxes.horizontal) positionHorizontalThumb(activeElement, bounds)
-  else horizontalThumb?.classList.remove('active')
+  const vertical = activeAxes.vertical ? measureVerticalThumb(activeElement, bounds) : undefined
+  const horizontal = activeAxes.horizontal ? measureHorizontalThumb(activeElement, bounds) : undefined
+
+  placeThumb(verticalThumb, vertical, 'height')
+  placeThumb(horizontalThumb, horizontal, 'width')
 }
 
 function hideScrollbar() {

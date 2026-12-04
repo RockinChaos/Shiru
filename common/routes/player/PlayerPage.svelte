@@ -28,7 +28,7 @@
 
   import { w2gEmitter, lobbyState } from '@/routes/w2g/WatchTogetherPage.svelte'
   import ManagerModal from '@/modals/manager/ManagerModal.svelte'
-  import Keybinds, { loadWithDefaults, condition } from 'svelte-keybinds'
+  import Keybinds, { loadWithDefaults, condition, binds } from 'svelte-keybinds'
   import { SUPPORTS } from '@/modules/support.js'
   import 'rvfc-polyfill'
   import { ELECTRON, ANDROID, TORRENT } from '@/modules/bridge.js'
@@ -815,6 +815,16 @@
     }
   })
 
+  /**
+   * Gets the key currently bound to a player action, so tooltips follow the user's keybinds.
+   * @param {string} id The keybind id.
+   * @returns {string | undefined} The key code, e.g. 'KeyM'.
+   */
+  function keyFor(id) {
+    // The store is keyed by key code. Each bind's own code field holds its id instead.
+    return Object.entries($binds ?? {}).find(([, bind]) => bind?.id === id)?.[0]
+  }
+
   function immersePlayer () {
     if ((safeduration - currentTime) !== 0) {
       immersed = true
@@ -1129,8 +1139,9 @@
 
 <div
   class='player w-full h-full d-flex flex-column overflow-hidden position-relative'
+  data-tooltips={miniplayer ? 'off' : undefined}
   class:ratio-16-9={!canPlay || !src || externalPlayback}
-  class:pointer={miniplayer}
+  class:cursor-pointer={miniplayer}
   class:rounded-top-10={miniplayer}
   class:miniplayer
   class:pip={$pictureInPicture && !SUPPORTS.isAndroid}
@@ -1146,20 +1157,20 @@
   onmouseleave={immersePlayer}
   onwheel={handleWheel}>
   {#if showKeybinds && !miniplayer}
-    <div class='position-absolute bg-tp w-full h-full z-10 font-size-12 p-20 d-flex align-items-center justify-content-center' onpointerup={event => {
+    <div class='position-absolute bg-dark-blur w-full h-full z-10 font-size-12 p-20 d-flex align-items-center justify-content-center' onpointerup={event => {
       if (event.target !== event.currentTarget) return
       showKeybinds = false
     }} tabindex='-1' role='button'>
       <Keybinds  autosave={true} clickable={true}>
         {#snippet children({ prop: item })}
           {#if item?.type}
-            <div class='bind icon' title={item?.desc} style='pointer-events: all !important;'>
+            <div class='bind icon' data-toggle='tooltip' data-title={item?.desc} data-placement='top' style='pointer-events: all !important;'>
               {#if item?.icon}
                 <item.icon size='2rem' />
               {/if}
             </div>
           {:else}
-            <div class='bind font-weight-normal' title={item?.desc} style='pointer-events: all !important;'>{item?.id || ''}</div>
+            <div class='bind font-weight-normal' data-toggle='tooltip' data-title={item?.desc} data-placement='top' style='pointer-events: all !important;'>{item?.id || ''}</div>
           {/if}
         {/snippet}
       </Keybinds>
@@ -1257,10 +1268,10 @@
             Failed to <b>identify</b> the media from the file name, would you like to fix it?
           </div>
           <div class='d-flex justify-content-center mt-20'>
-            <button class='btn btn-primary mx-2 mr-20 d-flex align-items-center justify-content-center' type='button' use:click={() => resolveResponse(true)}>
+            <button class='btn btn-primary mr-20 d-flex align-items-center justify-content-center' type='button' use:click={() => resolveResponse(true)}>
               <span>Yes</span>
             </button>
-            <button class='btn btn-secondary mx-2 ml-20 d-flex align-items-center justify-content-center' type='button' use:click={() => resolveResponse(false)}>
+            <button class='btn btn-secondary ml-20 d-flex align-items-center justify-content-center' type='button' use:click={() => resolveResponse(false)}>
               <span>No</span>
             </button>
           </div>
@@ -1271,10 +1282,10 @@
             This episode has been marked as a <b>{filler || recap}</b>, do you want to skip?
           </div>
           <div class='d-flex justify-content-center mt-20'>
-            <button class='btn btn-primary mx-2 mr-20 d-flex align-items-center justify-content-center' type='button' use:click={() => skipResponse(true)}>
+            <button class='btn btn-primary mr-20 d-flex align-items-center justify-content-center' type='button' use:click={() => skipResponse(true)}>
               <span>Yes</span>
             </button>
-            <button class='btn btn-secondary mx-2 ml-20 d-flex align-items-center justify-content-center' type='button' use:click={() => skipResponse(false)}>
+            <button class='btn btn-secondary ml-20 d-flex align-items-center justify-content-center' type='button' use:click={() => skipResponse(false)}>
               <span>No</span>
             </button>
           </div>
@@ -1295,23 +1306,23 @@
       if (event.target !== event.currentTarget) return
       handleMiniplayerClick(event)
     }}></div>
-    <span aria-hidden='true' class='icon ctrl align-items-center justify-content-end w-150 mw-full mr-auto' class:hidden={externalPlayback || (SUPPORTS.isAndroid && $pictureInPicture)} class:mb-50={!miniplayer} onclick={rewind}><Rewind size='3rem' /></span>
+    <span aria-hidden='true' class='icon ctrl align-items-center justify-content-end w-150 max-w-full mr-auto' class:hidden={externalPlayback || (SUPPORTS.isAndroid && $pictureInPicture)} class:mb-50={!miniplayer} onclick={rewind}><Rewind size='3rem' /></span>
     <!-- miniplayer buttons -->
     {#if miniplayer && !miniplayerShelved}
-      <span class='position-absolute rounded-10 top-0 right-0 m-10 btn-shadow button' class:ctrl={!SUPPORTS.isAndroid} class:mr-40={!SUPPORTS.isAndroid} class:mr-50={SUPPORTS.isAndroid} title='Minimize' data-name='playPause' use:click={() => (playPage.set(!playPage.value))}>
+      <span class='position-absolute rounded-10 top-0 right-0 m-10 btn-shadow button' class:ctrl={!SUPPORTS.isAndroid} class:mr-40={!SUPPORTS.isAndroid} class:mr-50={SUPPORTS.isAndroid} data-toggle='tooltip' data-tooltips='on' data-title='Minimize' data-placement='bottom' data-name='playPause' use:click={() => (playPage.set(!playPage.value))}>
         <Minus size='1.9rem' strokeWidth='3'/>
       </span>
-      <span class='position-absolute rounded-10 top-0 right-0 m-10 btn-shadow button' class:ctrl={!SUPPORTS.isAndroid} title='Exit' data-name='playPause' use:click={() => { unload(null, null, true); if ($page === page.PLAYER) page.navigateTo(page.HOME)}}>
+      <span class='position-absolute rounded-10 top-0 right-0 m-10 btn-shadow button' class:ctrl={!SUPPORTS.isAndroid} data-toggle='tooltip' data-tooltips='on' data-title='Exit' data-placement='bottom' data-name='playPause' use:click={() => { unload(null, null, true); if ($page === page.PLAYER) page.navigateTo(page.HOME)}}>
         <X size='1.9rem' strokeWidth='3'/>
       </span>
     {/if}
     {#if !miniplayer || !miniplayerShelved}
-      <div class='d-flex align-items-center position-relative' class:mb-50={!miniplayer} style='width: 100%;' title='Play/Pause'>
+      <div class='d-flex align-items-center position-relative' class:mb-50={!miniplayer} style='width: 100%;'>
         <div class='position-absolute bufferingDisplay pointer-events-none' style='left: 50%; margin-left: -20px;' class:d-none={SUPPORTS.isAndroid && $pictureInPicture}></div>
-        <span class='icon ctrl position-absolute rounded-10 text-white' style={externalPlayback ? `left: 5%` : `left: 15%`} title='{hasLast ? `Last` : `No Previous Episode`}' data-name='playPause' disabled={!hasLast} class:not-allowed={!hasLast} class:text-very-muted={!hasLast} class:hidden={SUPPORTS.isAndroid && $pictureInPicture} use:click={playLast}>
+        <span class='icon ctrl position-absolute rounded-10 text-white' style={externalPlayback ? `left: 5%` : `left: 15%`} data-toggle='tooltip' data-title={hasLast ? 'Last' : 'No Previous Episode'} data-shortcut={hasLast ? keyFor('skip_previous') : undefined} data-name='playPause' disabled={!hasLast} class:cursor-not-allowed={!hasLast} class:text-very-muted={!hasLast} class:hidden={SUPPORTS.isAndroid && $pictureInPicture} use:click={playLast}>
           <SkipBack size='3rem' fill='currentColor' />
         </span>
-        <span class='icon ctrl position-absolute rounded-10 text-white' data-name='playPause' style='left: 50%; margin-left: -3rem;' class:hidden={SUPPORTS.isAndroid && $pictureInPicture} use:click={playPause}>
+        <span class='icon ctrl position-absolute rounded-10 text-white' data-toggle='tooltip' data-title={ended && !buffering ? 'Replay' : paused ? 'Play' : 'Pause'} data-shortcut={keyFor('play_arrow')} data-name='playPause' style='left: 50%; margin-left: -3rem;' class:hidden={SUPPORTS.isAndroid && $pictureInPicture} use:click={playPause}>
           {#if ended && !buffering}
             <RotateCw size='3rem' />
           {:else}
@@ -1322,16 +1333,16 @@
             {/if}
           {/if}
         </span>
-        <span class='ui-volume position-absolute z-10 font-weight-bold font-scale-40 rounded-10 pointer-events-none bg-blur py-6px opacity-90 opacity-ts-3' style='left: 50%; margin-left: -3rem;' class:transparent={!$volume.visible} class:text-white={$volume.boosted || !$volume.boostCount} class:boosting={!$volume.boosted && $volume.boostCount} class:muted={$volume.level === 0}>{$volume.text}</span>
+        <span class='ui-volume position-absolute z-10 font-weight-bold font-scale-40 rounded-10 pointer-events-none bg-blur px-6px opacity-90 transition-opacity-slow' style='left: 50%; margin-left: -3rem;' class:transparent={!$volume.visible} class:text-white={$volume.boosted || !$volume.boostCount} class:boosting={!$volume.boosted && $volume.boostCount} class:muted={$volume.level === 0}>{$volume.text}</span>
         {#if subDelayText}
-          <span class='position-absolute z-10 font-weight-bold font-scale-40 text-white rounded-10 pointer-events-none bg-blur py-6px opacity-90 opacity-ts-3' style='left: 50%; margin-left: -3rem;' class:transparent={!subDelayVisible}>{subDelayText}</span>
+          <span class='position-absolute z-10 font-weight-bold font-scale-40 text-white rounded-10 pointer-events-none bg-blur px-6px opacity-90 transition-opacity-slow' style='left: 50%; margin-left: -3rem;' class:transparent={!subDelayVisible}>{subDelayText}</span>
         {/if}
-        <span class='playback-rate-display position-absolute z-10 font-weight-bold font-scale-40 text-white rounded-10 pointer-events-none bg-blur py-6px opacity-90 opacity-ts-3' style='left: 50%; margin-left: -3rem;' class:transparent={!$holdSpeed}>{$holdSpeed}</span>
-        <span class='icon ctrl position-absolute rounded-10 text-white' style={externalPlayback ? `right: 5%` : `right: 15%`} title='{hasNext ? `Next` : `No Next Episode`}' data-name='playPause' disabled={!hasNext} class:not-allowed={!hasNext} class:text-very-muted={!hasNext} class:hidden={SUPPORTS.isAndroid && $pictureInPicture} use:click={playNext}>
+        <span class='playback-rate-display position-absolute z-10 font-weight-bold font-scale-40 text-white rounded-10 pointer-events-none bg-blur px-6px opacity-90 transition-opacity-slow' style='left: 50%; margin-left: -3rem;' class:transparent={!$holdSpeed}>{$holdSpeed}</span>
+        <span class='icon ctrl position-absolute rounded-10 text-white' style={externalPlayback ? `right: 5%` : `right: 15%`} data-toggle='tooltip' data-title={hasNext ? 'Next' : 'No Next Episode'} data-shortcut={hasNext ? keyFor('skip_next') : undefined} data-name='playPause' disabled={!hasNext} class:cursor-not-allowed={!hasNext} class:text-very-muted={!hasNext} class:hidden={SUPPORTS.isAndroid && $pictureInPicture} use:click={playNext}>
             <SkipForward size='3rem' fill='currentColor' />
           </span>
       </div>
-      <span aria-hidden='true' class='icon ctrl align-items-center w-150 mw-full ml-auto' class:hidden={externalPlayback || (SUPPORTS.isAndroid && $pictureInPicture)} class:mb-50={!miniplayer} onclick={forward}><FastForward size='3rem' /></span>
+      <span aria-hidden='true' class='icon ctrl align-items-center w-150 max-w-full ml-auto' class:hidden={externalPlayback || (SUPPORTS.isAndroid && $pictureInPicture)} class:mb-50={!miniplayer} onclick={forward}><FastForward size='3rem' /></span>
       {#if currentSkippable}
         <button type='button' class='skip btn text-dark position-absolute bottom-0 right-0 mr-20 mb-5 font-weight-bold z-30 d-flex align-items-center justify-content-center' class:hidden={SUPPORTS.isAndroid && $pictureInPicture} use:click={skip}>
           <FastForward size='1.8rem' fill='currentColor' /><span class='ml-5'>Skip {currentSkippable}</span>
@@ -1378,7 +1389,7 @@
       />
     </div>
     <div class='d-flex'>
-      <span class='icon ctrl m-5 text-white' title='Play/Pause [Space]' data-name='playPause' use:click={playPause}>
+      <span class='icon ctrl m-5 text-white' data-toggle='tooltip' data-title={ended && !buffering ? 'Replay' : paused ? 'Play' : 'Pause'} data-shortcut={keyFor('play_arrow')} data-placement='top' data-name='playPause' use:click={playPause}>
         {#if ended && !buffering}
           <RotateCw size='2rem' />
         {:else}
@@ -1389,14 +1400,14 @@
           {/if}
         {/if}
       </span>
-      <button type='button' class='icon ctrl m-5 d-btn text-white bg-transparent border-0 no-scale' title='{hasLast ? `Last [B]` : `No Previous Episode`}' disabled={!hasLast} class:not-allowed={!hasLast} class:text-very-muted={!hasLast} use:click={playLast}>
+      <button type='button' class='icon ctrl m-5 d-btn text-white bg-transparent border-0 no-scale' data-toggle='tooltip' data-title={hasLast ? 'Last' : 'No Previous Episode'} data-shortcut={hasLast ? keyFor('skip_previous') : undefined} data-placement='top' disabled={!hasLast} class:cursor-not-allowed={!hasLast} class:text-very-muted={!hasLast} use:click={playLast}>
         <SkipBack size='2rem' fill='currentColor' />
       </button>
-      <button type='button' class='icon ctrl m-5 d-btn text-white bg-transparent border-0 no-scale' title='{hasNext ? `Next [N]` : `No Next Episode`}' disabled={!hasNext} class:not-allowed={!hasNext} class:text-very-muted={!hasNext} use:click={playNext}>
+      <button type='button' class='icon ctrl m-5 d-btn text-white bg-transparent border-0 no-scale' data-toggle='tooltip' data-title={hasNext ? 'Next' : 'No Next Episode'} data-shortcut={hasNext ? keyFor('skip_next') : undefined} data-placement='top' disabled={!hasNext} class:cursor-not-allowed={!hasNext} class:text-very-muted={!hasNext} use:click={playNext}>
         <SkipForward size='2rem' fill='currentColor' />
       </button>
       <div class='d-none w-auto volume' class:d-flex={!externalPlayback}>
-        <span class='icon ctrl m-5 text-white' title='Mute [M]' data-name='toggleMute' use:click={() => volume.toggleMute()}>
+        <span class='icon ctrl m-5 text-white' data-toggle='tooltip' data-title='Mute' data-shortcut={keyFor('volume_off')} data-placement='top' data-name='toggleMute' use:click={() => volume.toggleMute()}>
           {#if $volume.muted}
             <VolumeX size='2rem' fill='currentColor' />
           {:else}
@@ -1409,7 +1420,7 @@
           <input class='ctrl h-full custom-range' class:boost-color={$volume.gain > 1} tabindex='-1' type='range' min='0' max='3' step='any' data-name='setVolume' bind:value={$volume.gain} oninput={event => volume.setGain(event, media)}/>
         {/if}
         {#if ($volume.level === 1) || $volume.boosted}
-          <span class='icon ctrl boost p-0 mt-15 d-flex align-items-center justify-content-center text-white' class:boost-color={$volume.boosted} title='Increase Volume Limit [V]' data-name='toggleGain' use:click={() => volume.toggleGain(video, media)}>
+          <span class='icon ctrl boost p-0 mt-15 d-flex align-items-center justify-content-center text-white' class:boost-color={$volume.boosted} data-toggle='tooltip' data-title='Volume Boost' data-shortcut={keyFor('toggle_gain')} data-placement='top' data-name='toggleGain' use:click={() => volume.toggleGain(video, media)}>
             <SlidersVertical size='1.4rem' fill='currentColor' />
           </span>
         {/if}
@@ -1515,15 +1526,15 @@
             onSelect: () => toggleStats()
           }
         ]}>
-        <span class='icon text-white ctrl d-flex align-items-center h-full' title='More'>
+        <span class='icon text-white ctrl d-flex align-items-center h-full' data-toggle='tooltip' data-title='More' data-placement='top'>
           <EllipsisVertical size='2.5rem' strokeWidth={2.5} />
         </span>
       </NestedDropdown>
-      <span class='icon text-white ctrl d-flex align-items-center keybinds' title='Keybinds [`]' use:click={() => (showKeybinds = true)}>
+      <span class='icon text-white ctrl d-flex align-items-center keybinds' data-toggle='tooltip' data-title='Keybinds' data-shortcut={keyFor('help_outline')} data-placement='top' use:click={() => (showKeybinds = true)}>
         <Keyboard size='2.5rem' strokeWidth={2.5} />
       </span>
       {#if $playPage && media?.media}
-        <span class='icon text-white ctrl d-flex align-items-center' title='Now Playing [O]' use:click={() => modal.toggle(modal.ANIME_DETAILS, media.media)}>
+        <span class='icon text-white ctrl d-flex align-items-center' data-toggle='tooltip' data-title='Now Playing' data-shortcut={keyFor('eye')} data-placement='top' use:click={() => modal.toggle(modal.ANIME_DETAILS, media.media)}>
           <Eye size='2.5rem' strokeWidth={2.5} />
         </span>
       {/if}
@@ -1534,7 +1545,7 @@
           valueCSS: 'text-primary font-size-18 font-weight-very-bold',
           onSelect: () => selectAudio(track.id)
         }))}>
-          <span class='icon text-white ctrl d-flex align-items-center h-full' title='Audio Tracks'>
+          <span class='icon text-white ctrl d-flex align-items-center h-full' data-toggle='tooltip' data-title='Audio Tracks' data-placement='top'>
             <ListMusic size='2.5rem' strokeWidth={2.5} />
           </span>
         </NestedDropdown>
@@ -1546,7 +1557,7 @@
           valueCSS: 'text-primary font-size-18 font-weight-very-bold',
           onSelect: () => selectVideo(track.id)
         }))}>
-          <span class='icon text-white ctrl d-flex align-items-center h-full' title='Video Tracks'>
+          <span class='icon text-white ctrl d-flex align-items-center h-full' data-toggle='tooltip' data-title='Video Tracks' data-placement='top'>
             <ListVideo size='2.5rem' strokeWidth={2.5} />
           </span>
         </NestedDropdown>
@@ -1604,13 +1615,13 @@
               }
             }).filter(Boolean)
           ]}>
-          <span class='icon text-white ctrl d-flex align-items-center h-full' title='Subtitles [C]'>
+          <span class='icon text-white ctrl d-flex align-items-center h-full' data-toggle='tooltip' data-title='Subtitles' data-shortcut={keyFor('subtitles')} data-placement='top'>
             <Captions size='2.5rem' strokeWidth={2.5} />
           </span>
         </NestedDropdown>
       {/if}
       {#if 'pictureInPictureEnabled' in document}
-        <span class='icon text-white ctrl d-none align-items-center' class:d-flex={!externalPlayback} title='Popout Window [P]' data-name='togglePopout' use:click={pictureInPicture.togglePopout}>
+        <span class='icon text-white ctrl d-none align-items-center' class:d-flex={!externalPlayback} data-toggle='tooltip' data-title='Popout Window' data-shortcut={keyFor('picture_in_picture')} data-placement='top' data-name='togglePopout' use:click={pictureInPicture.togglePopout}>
           {#if $pictureInPicture}
             <PictureInPicture size='2.5rem' strokeWidth={2.5} />
           {:else}
@@ -1618,7 +1629,7 @@
           {/if}
         </span>
       {/if}
-      <span class='icon text-white ctrl d-none align-items-center' class:d-flex={!externalPlayback} title='Fullscreen [F]' data-name='toggleFullscreen' use:click={toggleFullscreen}>
+      <span class='icon text-white ctrl d-none align-items-center' class:d-flex={!externalPlayback} data-toggle='tooltip' data-title='Fullscreen' data-shortcut={keyFor('fullscreen')} data-placement='top' data-name='toggleFullscreen' use:click={toggleFullscreen}>
         {#if isFullscreen}
           <Minimize size='2.5rem' strokeWidth={2.5} />
         {:else}
@@ -1755,10 +1766,6 @@
   .miniplayer video {
     position: relative !important;
   }
-  .bg-tp {
-    background: hsla(var(--black-color-hsl), 0.73);
-    backdrop-filter: blur(10px);
-  }
 
   video {
     transition: margin-top 0.2s ease;
@@ -1802,6 +1809,7 @@
     width: 40px;
     height: 40px;
     animation: spin 1s linear infinite;
+    animation-play-state: paused;
     will-change: transform;
     opacity: 0;
     visibility: hidden;
@@ -1810,6 +1818,7 @@
   }
 
   .buffering .bufferingDisplay {
+    animation-play-state: running;
     opacity: 1 !important;
     visibility: visible !important;
   }
@@ -1817,15 +1826,6 @@
     display: none;
   }
 
-  @keyframes spin {
-    0% {
-      transform: rotate(0deg);
-    }
-
-    100% {
-      transform: rotate(360deg);
-    }
-  }
 
   .middle .ctrl {
     font-size: 4rem;
@@ -1868,11 +1868,11 @@
     filter: drop-shadow(0 0 8px var(--black-color));
   }
   .skip {
-    transition: 0.2s opacity ease 0s;
+    transition: opacity 0.2s ease, scale 0.2s ease;
     background: hsla(var(--white-color-hsl), 0.92);
   }
   .skip:hover {
-    background-color: var(--lm-button-bg-color-hover);
+    background-color: var(--gray-color-very-light);
   }
 
   .bottom {
@@ -1919,16 +1919,10 @@
 
   .bottom .volume .custom-range {
     width: 0;
-    transition: width 0.1s ease;
+    transition: width 0.1s ease, scale 0.2s ease;
     height: 100%;
   }
 
-  .h-20 {
-    height: 2rem;
-  }
-  .rounded-10 {
-    border-radius: 1rem;
-  }
 
   @keyframes boostPulse {
     0%, 100% { color: var(--white-color); }
@@ -1952,7 +1946,7 @@
     color: hsla(var(--white-color-hsl), 0.92);
     white-space: nowrap;
     align-self: center;
-    line-height: var(--base-line-height);
+    line-height: var(--line-height);
     padding: 0 1.56rem;
     font-weight: 600;
   }

@@ -59,7 +59,7 @@
   }
 </script>
 
-<div class='position-absolute h-full absolute-container top-0 bottom-0 m-auto bg-dark-light z-30 rounded pointer fade-change overflow-hidden clip-0-rounded' use:clampToViewport in:fadeIn out:fadeOut bind:this={element} onscroll={(e) => (e.target.scrollTop = 0)}>
+<div class='position-absolute h-full absolute-container top-0 bottom-0 m-auto bg-dark-light z-30 rounded cursor-pointer will-transform-opacity overflow-hidden clip-0-rounded' use:clampToViewport in:fadeIn out:fadeOut bind:this={element} onscroll={(e) => (e.target.scrollTop = 0)}>
   <div class='banner position-relative bg-black'>
     <div class='ratio-16-9 w-full h-full clip-0'>
       <SmartImage class='img-cover w-full h-full' images={[media.bannerImage, ...(media.trailer?.id ? [`https://i.ytimg.com/vi/${media.trailer.id}/maxresdefault.jpg`, `https://i.ytimg.com/vi/${media.trailer.id}/hqdefault.jpg`] : []), media.coverImage?.extraLarge, 'no_image_episode.jpg' ]}/>
@@ -69,7 +69,7 @@
           {#await ELECTRON.getYouTube() then youtubeServer}
             <div style='transition: opacity .3s' class:transparent={hide}>
               <SmartImage class='position-absolute top-0 left-0 w-full h-full img-cover blur-6' images={[`https://i.ytimg.com/vi/${trailerId}/maxresdefault.jpg`, `https://i.ytimg.com/vi/${trailerId}/hqdefault.jpg`]}/>
-              <button type='button' class='position-absolute z-10 top-0 right-0 m-15 btn-square bg-transparent shadow-none border-0 rounded pointer mute' style='filter: drop-shadow(0 0 .4rem hsla(var(--black-color-hsl), 1))' use:click={toggleMute}>
+              <button type='button' class='position-absolute z-10 top-0 right-0 m-15 btn-square bg-transparent shadow-none border-0 rounded cursor-pointer mute' data-toggle='tooltip' data-placement='left' aria-label={muted ? 'Unmute' : 'Mute'} style='filter: drop-shadow(0 0 .4rem hsla(var(--black-color-hsl), 1))' use:click={toggleMute}>
                 {#if muted}
                   <VolumeX size='2.2rem' fill='currentColor'/>
                 {:else}
@@ -77,7 +77,7 @@
                 {/if}
               </button>
               <iframe
-                  class='w-full border-0 position-absolute left-0 pv-trailer pointer-events-none'
+                  class='w-full border-0 position-absolute left-0 preview-trailer pointer-events-none'
                   tabindex='-1'
                   title={media.title.userPreferred}
                   loading='lazy'
@@ -94,12 +94,12 @@
     </div>
   </div>
   <div class='w-full px-20'>
-    <div class='font-scale-20 font-weight-bold text-truncate d-inline-block w-full text-white' title={anilistClient.title(media)}>
+    <div class='font-scale-20 font-weight-bold text-truncate d-inline-block w-full text-white'>
       {anilistClient.title(media)}
     </div>
     {#if !_variables?.fileEdit}
       <div class='d-flex flex-row position-relative'>
-        <div aria-hidden='true' class='position-absolute preview-safe-area top-0 left-0 h-50 bg-transparent border-0 shadow-none not-reactive' use:blockPointerEvents></div>
+        <div aria-hidden='true' class='position-absolute preview-safe-area top-0 left-0 h-50 bg-transparent border-0 shadow-none no-feedback' use:blockPointerEvents></div>
         <button type='button' class='btn btn-secondary flex-grow-1 text-dark font-weight-bold shadow-none border-0 d-flex align-items-center justify-content-center z-1' use:click={play} disabled={media.status === 'NOT_YET_RELEASED'}>
           <Play class='pr-10 z-10' fill='currentColor' size='2.2rem'/>
           {playButtonText}
@@ -108,7 +108,7 @@
           <Scoring {media} previewAnime={true}/>
         {/if}
         {#if alToken}
-          <button type='button' class='btn btn-square ml-10 d-flex align-items-center justify-content-center shadow-none border-0 z-1' data-toggle='tooltip' data-placement='top-right' data-target-breakpoint='md' data-title={isFavourite ? 'Unfavourite' : 'Favourite'} use:click={toggleFavourite} disabled={!alToken}>
+          <button type='button' class='btn btn-square ml-10 d-flex align-items-center justify-content-center shadow-none border-0 z-1' data-toggle='tooltip' data-placement='top' data-title={isFavourite ? 'Unfavourite' : 'Favourite'} use:click={toggleFavourite} disabled={!alToken}>
             <div class='favourite d-flex align-items-center justify-content-center'>
               <Heart color={isFavourite ? 'var(--tertiary-color)' : 'currentColor'} fill={isFavourite ? 'var(--tertiary-color)' : 'transparent'} size='1.7rem'/>
             </div>

@@ -113,7 +113,7 @@
             {/if}
         </div>
     {:else if episodeList}
-        <div class='position-absolute bottom-0 right-0 d-flex h-2'>
+        <div class='position-absolute bottom-0 right-0 d-flex'>
             {#if dubbed}
                 <div class='pl-10 pr-20 text-dark font-weight-bold d-flex align-items-center h-full bg-senary slant w-icon'>
                     <Mic size='1.8rem' strokeWidth='2' />

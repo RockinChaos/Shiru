@@ -27,7 +27,7 @@
 </script>
 
 <div class='overflow-hidden status-bar h-0' class:status-bar-transition={transition} class:offline={!SUPPORTS.isAndroid && $status !== 'online'} class:offline-safe={SUPPORTS.isAndroid && $status !== 'online'}>
-  <div class='z-79 position-absolute d-flex align-items-center justify-content-center overflow-hidden status-bar h-0' style='width: calc(100% - var(--safe-area-navigation-right) - var(--safe-area-left))' class:status-bar-transition={transition} class:offline={!SUPPORTS.isAndroid && $status !== 'online'} class:offline-safe={SUPPORTS.isAndroid && $status !== 'online'} class:padding-safe={SUPPORTS.isAndroid} class:bg-very-dark={$status !== 'online' || previousStatus.value === 'limited_anilist'} class:bg-success={$status === 'online' && previousStatus.value !== 'limited_anilist'}>
+  <div class='z-79 position-absolute d-flex align-items-center justify-content-center overflow-hidden status-bar h-0' style='width: calc(100% - var(--safe-area-navigation-right) - var(--safe-area-left))' class:status-bar-transition={transition} class:offline={!SUPPORTS.isAndroid && $status !== 'online'} class:offline-safe={SUPPORTS.isAndroid && $status !== 'online'} class:padding-safe={SUPPORTS.isAndroid} class:bg-dark-dim={$status !== 'online' || previousStatus.value === 'limited_anilist'} class:bg-success={$status === 'online' && previousStatus.value !== 'limited_anilist'}>
     <div class='d-flex align-items-center justify-content-center w-full h-full px-md-80 px-20'>
       {#if $status === 'online'}
         <Earth class='flex-shrink-0' size='1.8rem' strokeWidth='2.5' />

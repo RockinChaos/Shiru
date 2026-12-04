@@ -161,10 +161,10 @@
   }
   :global(.donate) {
     animation: pink_glow 1s ease-in-out infinite alternate;
-    will-change: drop-shadow;
+    will-change: filter;
   }
   :global(.notify) {
-    will-change: drop-shadow;
+    will-change: filter;
     animation: purple_glow 1s ease-in-out infinite alternate, bell_shake 10s infinite;
   }
   :global(.fill-1) {

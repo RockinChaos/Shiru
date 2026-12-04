@@ -1,12 +1,10 @@
-import 'quartermoon/css/quartermoon-variables.css'
+import '@/css/index.css'
+import '@/modules/lib/tooltip.js'
 import '@fontsource-variable/nunito'
 import { mount, unmount } from 'svelte'
 import { cache, cacheReady, migrationStatus } from '@/modules/cache.js'
 import { SUPPORTS } from '@/modules/support.js'
 import { COMMON, ELECTRON } from '@/modules/bridge.js'
-import '@/css.css'
-import '@/themes.css'
-import '@/typography.css'
 
 let splash
 if (!SUPPORTS.isAndroid && await COMMON.isWindowVisible()) {

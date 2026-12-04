@@ -4,22 +4,22 @@
   const { name = null, icon = null } = $props()
 </script>
 
-<div class='card bg-dark p-15 d-flex mx-0 overflow-hidden mb-10 mt-0 rounded-3' title={name ? `Processing ${name} results..` : ''}>
+<div class='card bg-dark p-15 d-flex mx-0 overflow-hidden mb-10 mt-0 rounded-3'>
   <div class='d-flex pl-10 flex-column justify-content-between w-full h-100' style='min-width: 0'>
     <div class='d-flex w-full'>
-      <div class='skeloader h-25 w-250 mw-full rounded bg-ske'></div>
-      <div class='d-flex ml-auto'>
+      <div class='skeleton-loader h-25 w-250 max-w-full rounded bg-skeleton'></div>
+      <div class='d-flex ml-auto' data-toggle='tooltip' data-title={name || undefined}>
         {#if icon && icon !== 'none'}
-          <img class='wh-25' src={(!icon.startsWith('http') ? 'data:image/png;base64,' : '') + icon} alt={name} title={name}>
+          <img class='size-25' src={(!icon.startsWith('http') ? 'data:image/png;base64,' : '') + icon} alt={name}>
         {:else if icon === 'none'}
           <FileQuestion size='2.5rem' />
         {/if}
       </div>
     </div>
-    <div class='skeloader h-10 w-150 mw-full rounded bg-ske'></div>
+    <div class='skeleton-loader h-10 w-150 max-w-full rounded bg-skeleton'></div>
     <div class='metadata-container d-flex flex-row w-full'>
-      <div class='skeloader h-10 w-300 mw-full rounded bg-ske'></div>
-      <div class='skeloader h-10 w-150 mw-full rounded bg-ske ml-auto secondary-metadata'></div>
+      <div class='skeleton-loader h-10 w-300 max-w-full rounded bg-skeleton'></div>
+      <div class='skeleton-loader h-10 w-150 max-w-full rounded bg-skeleton ml-auto secondary-metadata'></div>
       </div>
   </div>
 </div>

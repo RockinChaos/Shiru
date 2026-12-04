@@ -112,15 +112,15 @@
   })
 </script>
 
-<SoftModal class='m-0 w-1000 mw-0 mh-full d-flex flex-column rounded bg-very-dark pt-0 pb-20 pl-md-20 pr-md-30 mx-20 scrollbar-none' innerCss='pt-20' showModal={$modal[modal.NOTIFICATIONS]} {close} id={modal.NOTIFICATIONS}>
+<SoftModal class='m-0 w-1000 min-w-0 max-h-full d-flex flex-column rounded bg-dark-dim pt-0 pb-20 pl-md-20 pr-md-30 mx-20 scrollbar-none' innerCss='pt-20' showModal={$modal[modal.NOTIFICATIONS]} {close} id={modal.NOTIFICATIONS}>
   <div class='d-flex' style='margin-top: max(calc(var(--safe-area-top) - 3rem), 1rem)'>
     <h3 class='mb-0 font-weight-bold text-white title mr-5 font-size-24 ml-20'>Notifications</h3>
-    <button type='button' class='btn btn-square ml-auto d-flex align-items-center justify-content-center rounded-2 flex-shrink-0 mt-10 mr-20 mr-md-0' use:click={close}>
+    <button type='button' class='btn btn-square ml-auto d-flex align-items-center justify-content-center rounded-2 flex-shrink-0 mt-10 mr-20 mr-md-0' data-toggle='tooltip' data-shortcut='Escape' data-placement='left' aria-label='Close' use:click={close}>
       <X size='1.7rem' strokeWidth='3' />
     </button>
   </div>
-  <div class='input-group mt-10 long-input' class:d-none={!$localNotifications?.length}>
-    <Search size='2.6rem' strokeWidth='2.5' class='position-absolute z-10 text-dark-light h-full pl-10 ml-20 pointer-events-none' />
+  <div class='input-group mt-10 long-input fade-below' class:d-none={!$localNotifications?.length}>
+    <Search size='2.6rem' strokeWidth='2.5' class='position-absolute z-10 text-gray-light h-full pl-10 ml-20 pointer-events-none' />
     <input
         type='search'
         class='form-control pl-40 ml-20 mr-30 bg-dark-very-light rounded-1 h-40 text-truncate'
@@ -165,26 +165,9 @@
         Mark All As Read
       </button>
     {:else}
-      <div class='w-800 mw-0'>
+      <div class='w-800 min-w-0'>
         <ErrorCard promise={{ errors: [{ message: ['Nothing To See Here!', 'Settings > Interface > Notifications Settings'] }] }} />
       </div>
     {/if}
   </div>
 </SoftModal>
-
-<style>
-  .long-input::after {
-    content: '';
-    position: absolute;
-    bottom: -2.2rem;
-    left: 0;
-    right: 0;
-    height: 1.2rem;
-    background: linear-gradient(to bottom, var(--dark-color-dim), transparent);
-    pointer-events: none;
-    z-index: 1;
-  }
-  .long-input.d-none::after {
-    display: none;
-  }
-</style>

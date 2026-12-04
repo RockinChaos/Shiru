@@ -8,6 +8,9 @@
   /** @type {{
    *   css?: string,
    *   text?: string,
+   *   tooltip?: string,
+   *   shortcut?: string,
+   *   placement?: string,
    *   page?: string | null,
    *   modal?: string | null,
    *   drawer?: boolean,
@@ -20,6 +23,9 @@
   const {
     css = '',
     text = '',
+    tooltip = '',
+    shortcut = '',
+    placement = '',
     page = null,
     modal = null,
     drawer = false,
@@ -38,6 +44,8 @@
 
   /** @type {boolean} */
   const expandableSidebar = $derived(sidebar && $settings.expandingSidebar)
+  /** @type {string} */
+  const tooltipText = $derived(tooltip || (!drawer && !expandableSidebar && !$settings.showLabels ? text : ''))
   /** @type {boolean} */
   const active = $derived.by(() => {
     if (rest.class?.includes('active')) return true
@@ -58,7 +66,7 @@
   <div
       role='button'
       tabindex='0'
-      class='nav-link nav-link-with-icon pointer flex-shrink-0 h-auto align-items-center rounded {css}'
+      class='nav-link nav-link-with-icon cursor-pointer flex-shrink-0 h-auto align-items-center rounded {css}'
       class:d-flex={drawer || expandableSidebar}
       class:my-5={drawer}
       class:drawer={drawer}
@@ -66,7 +74,11 @@
       class:p-10={drawer && !$settings.showLabels}
       class:pb-0={!drawer && $settings.showLabels && !expandableSidebar}
       class:w-full={drawer || (expandableSidebar && center)}
-      title={text}
+      aria-label={text || tooltip || undefined}
+      data-toggle={tooltipText ? 'tooltip' : undefined}
+      data-title={tooltipText || undefined}
+      data-shortcut={shortcut || undefined}
+      data-placement={tooltipText ? placement || (sidebar ? 'right' : 'top') : undefined}
       onmouseenter={() => { if (useHover) hovering = true }}
       onmouseleave={() => { if (useHover) hovering = false }}
       onfocus={(e) => { if (useHover && e.relatedTarget != null) hovering = true }}
@@ -77,7 +89,7 @@
         event.preventDefault()
         altClick(event)
       }}>
-    <span class='rounded d-flex {css}' class:inactive={!active}>
+    <span class='rounded d-flex {css}' class:inactive={!active} data-tooltip-anchor>
       {@render children?.({ active, hovering })}
     </span>
     {#if text && ((drawer && $settings.showLabels) || expandableSidebar)}

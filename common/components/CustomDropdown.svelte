@@ -156,11 +156,11 @@
         id='search-{id}'
         type='search'
         class='form-control text-capitalize custom-menu-{id} no-bubbles text-truncate {rest.class}'
-        class:fix-border={!form}
+        class:rounded-0={!form}
         class:bg-dark={!form}
         class:bg-dark-light={form}
         disabled={disabled}
-        class:not-reactive={disabled}
+        class:no-feedback={disabled}
         autocomplete='off'
         spellcheck='false'
         bind:value={searchTextInput}
@@ -176,9 +176,9 @@
         <div class='custom-dropdown-menu position-absolute mh-300 overflow-y-auto w-full bg-dark custom-menu-{id}'>
             {#each getDisplayedSections(searchInput, value, altValue) as { header, start, options } (start)}
                 {#if options.length > 0}
-                    {#if header}<span class='not-reactive font-weight-bold p-5'>{header}</span>{/if}
+                    {#if header}<span class='no-feedback font-weight-bold p-5'>{header}</span>{/if}
                     {#each options as option (option)}
-                        <div role='button' tabindex='0' class='custom-dropdown-item {!headers ? `text-center` : `pl-20`} not-reactive pointer custom-menu-{id}' class:custom-dropdown-item-selected={includes(value, option)} class:custom-dropdown-item-alt-selected={includes(altValue, option)}
+                        <div role='button' tabindex='0' class='custom-dropdown-item {!headers ? `text-center` : `pl-20`} no-feedback cursor-pointer custom-menu-{id}' class:custom-dropdown-item-selected={includes(value, option)} class:custom-dropdown-item-alt-selected={includes(altValue, option)}
                              use:click={() => {
                                  if (includes(value, option)) value = arrayValue ? value.filter(item => item !== option) : null
                                  else {
@@ -200,7 +200,7 @@
                                      setTimeout(() => form?.dispatchEvent(new Event('input', { bubbles: true })))
                                  }
                              }}>
-                            <span class='not-reactive'>{getOptionDisplay(option)}</span>
+                            <span class='no-feedback'>{getOptionDisplay(option)}</span>
                         </div>
                     {/each}
                 {/if}
@@ -213,12 +213,9 @@
     .mh-300 {
         max-height: 30rem;
     }
-    .fix-border {
-        border-radius: 0 !important;
-    }
     .custom-dropdown-menu {
         border-radius: 1rem;
-        border: 0.1rem solid var(--border-color-sp);
+        border: 0.1rem solid var(--divider-color);
         box-shadow: 0 0.25rem 0.75rem hsla(var(--black-color-hsl), 0.1);
         z-index: 15;
     }

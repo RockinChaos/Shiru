@@ -60,7 +60,7 @@
   <Menubar />
   <Sidebar />
   <Bottombar />
-  <div class='overflow-hidden content-wrapper h-full' class:status-transition={$statusTransition}>
+  <div class='overflow-hidden content-wrapper h-full' class:transition-status={$statusTransition}>
     <Toaster position='top-right' max={5} hidden={$page === page.PLAYER && isFullscreen && (!$modal || !modal.length)} />
     <DetailsModal />
     <TorrentModal />

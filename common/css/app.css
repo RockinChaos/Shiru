@@ -1,0 +1,139 @@
+/* App specific styles shared by components. */
+
+/* Media details backdrop. */
+.details-backdrop {
+  opacity: 0.5;
+  z-index: 0;
+  aspect-ratio: 5/1;
+  min-height: 20rem;
+}
+
+/* Card cover art. */
+.cover-ratio {
+  width: 100%;
+  aspect-ratio: 230/331;
+}
+
+.cover-color {
+  background-color: var(--color) !important;
+}
+
+/* Landscape image rotated to fill a portrait cover. */
+.cover-rotated {
+  width: 20rem !important;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-90deg);
+}
+
+.cover-rotated-380 {
+  height: 38rem !important;
+}
+
+.cover-rotated-400 {
+  height: 40rem !important;
+}
+
+/* Banner rotated to fill the screen. */
+.banner-rotated {
+  width: 100vh !important;
+  height: 100vw !important;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-90deg);
+}
+
+/* Scaled up to hide the trailer's letterbox bars. */
+.preview-trailer {
+  height: 200%;
+  top: 50%;
+  transform: translate(0, -50%);
+}
+
+/* Covers the 1px gap that shows while fading. */
+.bleed-1px {
+  top: -1px;
+  left: -1px;
+  right: -1px;
+  bottom: -1px;
+}
+
+/* The first audio track label in each row. */
+.first-audio {
+  padding-left: 1rem !important;
+  padding-right: 1rem !important;
+  margin-right: -.3rem !important;
+}
+
+/* Torrent list columns. */
+.torrent-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 1.2fr) minmax(0, 1.4fr) repeat(6, minmax(0, 1.5fr)) minmax(0, 1fr) 6rem;
+}
+
+@media (max-width: 992px) {
+  .torrent-grid {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 1.2fr) minmax(0, 1.4fr) repeat(4, minmax(0, 1.5fr)) minmax(0, 1fr) 6rem !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .torrent-grid {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 1.4fr) repeat(2, minmax(0, 1.5fr)) minmax(0, 1fr) 4rem !important;
+  }
+}
+
+@media (max-width: 576px) {
+  .torrent-grid {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 1.4fr) minmax(0, .8fr) minmax(0, 1.5fr) 4rem !important;
+  }
+}
+
+/* List status dot on cards. */
+.list-status-circle {
+  background: var(--statusColor);
+  height: 1.1rem;
+  width: 1.1rem;
+  border-radius: 50%;
+}
+
+/* Fade below a sticky bar. */
+.fade-below::after {
+  content: '';
+  position: absolute;
+  bottom: -2.2rem;
+  left: 0;
+  right: 0;
+  height: 1.2rem;
+  background: linear-gradient(to bottom, var(--dark-color-dim), transparent);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.text-link {
+  color: var(--tertiary-color);
+  cursor: pointer;
+}
+
+.option {
+  border: .1rem solid var(--dark-color-dim) !important;
+}
+
+.muted-button {
+  color: var(--gray-color-light) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .text-link:hover {
+    text-decoration: underline;
+    color: var(--tertiary-color-dim);
+  }
+
+  .option:hover {
+    border: .1rem solid var(--highlight-color) !important;
+  }
+
+  .muted-button:hover {
+    color: var(--highlight-color) !important;
+  }
+}

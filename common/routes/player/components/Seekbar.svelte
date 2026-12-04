@@ -153,7 +153,7 @@
     aria-valuemax={100}
     aria-valuenow={Math.round(progress)}
     aria-valuetext={length ? toTS(length * (progress / 100)) : `${Math.round(progress)}%`}
-    class='seekbar position-relative d-flex flex-row align-items-end h-25px w-full pointer font-size-14 text-white {rest.class}'
+    class='seekbar position-relative d-flex flex-row align-items-end h-25px w-full cursor-pointer font-size-14 text-white {rest.class}'
     class:chapters={processedChapters?.length}
     bind:this={seekbar}
     onpointerdown={startSeeking}
@@ -184,16 +184,16 @@
     </div>
   {/each}
   <div class='thumb-container position-absolute d-flex justify-content-center align-items-center pointer-events-none' style:left='{progress}%'>
-    <div class='thumb position-absolute w-0 h-0 rounded-circle' class:active={isThumbActive(progress, seek)}></div>
+    <div class='thumb position-absolute h-0 rounded-circle' class:active={isThumbActive(progress, seek)}></div>
   </div>
   <div class='hover-container position-absolute d-none justify-content-center align-items-center pointer-events-none text-nowrap' style:--progress='{seek}%' style:--padding={getThumbnail && thumbnail ? '11rem' : '3rem'} aria-hidden='true'>
     <div class='tooltip-inner position-absolute d-flex flex-column align-items-center'>
-      <div class='font-size-16 text-break-word wm-250 text-truncate'>{getChapterTitleAtPosition(seek) || ''}</div>
+      <div class='font-size-16 text-break-word max-w-250 text-truncate'>{getChapterTitleAtPosition(seek) || ''}</div>
       {#if getThumbnail && thumbnail}
         <img class='thumbnail w-250' src={thumbnail} alt='Preview thumbnail'/>
       {/if}
       {#if length}
-        <div class='font-size-18 text-break-word wm-250 text-truncate'>{toTS(length * (seek / 100))}</div>
+        <div class='font-size-18 text-break-word max-w-250 text-truncate'>{toTS(length * (seek / 100))}</div>
       {/if}
     </div>
   </div>

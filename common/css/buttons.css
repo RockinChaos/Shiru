@@ -1,0 +1,178 @@
+/* Buttons. */
+
+.btn {
+  display: inline-block;
+  height: var(--control-height);
+  line-height: var(--control-height);
+  padding: 0 1.5rem;
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+  border: var(--border-width) solid;
+  border-radius: var(--border-radius);
+}
+
+.btn:hover {
+  text-decoration: none;
+}
+
+.dark-mode .btn {
+  color: var(--text-color);
+  background-color: hsla(var(--white-color-hsl), 0.05);
+  background-image: none;
+  border-color: hsla(var(--white-color-hsl), 0.025) transparent transparent transparent;
+  box-shadow: 0 0.2rem 0 hsla(var(--black-color-hsl), 0.1);
+}
+
+.dark-mode .btn:hover {
+  color: var(--text-color);
+  background-color: hsla(var(--white-color-hsl), 0.1);
+  background-image: none;
+  border-color: hsla(var(--white-color-hsl), 0.025) transparent transparent transparent;
+  box-shadow: 0 0.2rem 0 hsla(var(--black-color-hsl), 0.1);
+}
+
+.dark-mode .btn:focus, .dark-mode .btn.active {
+  color: var(--text-color);
+  background-color: hsla(var(--white-color-hsl), 0.05);
+  background-image: none;
+  border-color: hsla(var(--black-color-hsl), 0.4);
+  box-shadow: 0 0 0 0.2rem hsla(var(--primary-color-hsl), 0.3);
+  outline: none;
+}
+
+.dark-mode .btn:focus:hover, .dark-mode .btn.active:hover {
+  color: var(--text-color);
+  background-color: hsla(var(--white-color-hsl), 0.1);
+  background-image: none;
+}
+
+.btn.disabled, .btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.3 !important;
+}
+
+.btn.disabled, .btn:disabled, .btn.disabled:hover, .btn.disabled:focus {
+  box-shadow: none;
+  outline: none;
+}
+
+.dark-mode .btn.disabled, .dark-mode .btn:disabled, .dark-mode .btn.disabled:hover, .dark-mode .btn.disabled:focus {
+  color: var(--text-color);
+  background-color: hsla(var(--white-color-hsl), 0.05);
+  background-image: none;
+  border-color: hsla(var(--white-color-hsl), 0.025) transparent transparent transparent;
+  box-shadow: none;
+  outline: none;
+}
+
+.btn-lg {
+  height: 4rem;
+  line-height: 4rem;
+  padding: 0 2rem;
+  font-size: 1.8rem;
+}
+
+.btn-block {
+  display: block;
+  width: 100%;
+}
+
+.btn-square {
+  width: var(--control-height);
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.btn-square.btn-lg {
+  width: 4rem;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+/* Color variants only set variables. The rules below apply them. */
+.btn-primary {
+  --button-text-color: var(--white-color);
+  --button-bg-color: var(--primary-color);
+  --button-bg-color-hover: var(--primary-color-light);
+  --button-focus-ring-color: hsla(var(--primary-color-hsl), 0.3);
+}
+
+.btn-success {
+  --button-text-color: hsla(var(--black-color-hsl), 0.85);
+  --button-bg-color: var(--success-color);
+  --button-bg-color-hover: var(--success-color-light);
+  --button-focus-ring-color: hsla(var(--success-color-hsl), 0.3);
+}
+
+.btn-secondary {
+  --button-text-color: hsla(var(--black-color-hsl), 0.85);
+  --button-bg-color: var(--white-color);
+  --button-bg-color-hover: var(--white-color-dim);
+  --button-focus-ring-color: hsla(var(--secondary-color-hsl), 0.3);
+}
+
+.btn-danger {
+  --button-text-color: var(--white-color);
+  --button-bg-color: var(--danger-color);
+  --button-bg-color-hover: var(--danger-color-light);
+  --button-focus-ring-color: hsla(var(--danger-color-hsl), 0.3);
+}
+
+.dark-mode .btn:is(.btn-primary, .btn-success, .btn-secondary, .btn-danger) {
+  color: var(--button-text-color);
+  background-color: var(--button-bg-color);
+  background-image: none;
+  border-color: transparent;
+  box-shadow: 0 0.2rem 0 hsla(var(--black-color-hsl), 0.1);
+  -webkit-font-smoothing: auto;
+}
+
+.dark-mode .btn:is(.btn-primary, .btn-success, .btn-secondary, .btn-danger):hover {
+  color: var(--button-text-color);
+  background-color: var(--button-bg-color-hover);
+  background-image: none;
+  border-color: transparent;
+  box-shadow: 0 0.2rem 0 hsla(var(--black-color-hsl), 0.1);
+}
+
+.dark-mode .btn:is(.btn-primary, .btn-success, .btn-secondary, .btn-danger):focus,
+.dark-mode .btn:is(.btn-primary, .btn-success, .btn-secondary, .btn-danger).active {
+  color: var(--button-text-color);
+  background-color: var(--button-bg-color);
+  background-image: none;
+  border-color: transparent;
+  box-shadow: 0 0 0 0.1rem hsla(var(--black-color-hsl), 0.1), 0 0 0 0.3rem var(--button-focus-ring-color);
+  outline: none;
+}
+
+.dark-mode .btn:is(.btn-primary, .btn-success, .btn-secondary, .btn-danger):focus:hover,
+.dark-mode .btn:is(.btn-primary, .btn-success, .btn-secondary, .btn-danger).active:hover {
+  color: var(--button-text-color);
+  background-color: var(--button-bg-color-hover);
+  background-image: none;
+}
+
+.btn:is(.btn-primary, .btn-success, .btn-secondary, .btn-danger).disabled,
+.btn:is(.btn-primary, .btn-success, .btn-secondary, .btn-danger):disabled,
+.btn:is(.btn-primary, .btn-success, .btn-secondary, .btn-danger).disabled:hover,
+.btn:is(.btn-primary, .btn-success, .btn-secondary, .btn-danger).disabled:focus {
+  box-shadow: none;
+  outline: none;
+}
+
+.dark-mode .btn:is(.btn-primary, .btn-success, .btn-secondary, .btn-danger).disabled,
+.dark-mode .btn:is(.btn-primary, .btn-success, .btn-secondary, .btn-danger):disabled,
+.dark-mode .btn:is(.btn-primary, .btn-success, .btn-secondary, .btn-danger).disabled:hover,
+.dark-mode .btn:is(.btn-primary, .btn-success, .btn-secondary, .btn-danger).disabled:focus {
+  color: var(--button-text-color);
+  background-color: var(--button-bg-color);
+  background-image: none;
+  border-color: transparent;
+  box-shadow: none;
+  outline: none;
+}
+
+.btn-highlight {
+  filter: drop-shadow(0 0 1.5px hsla(var(--black-color-hsl), .5)) drop-shadow(0 0 1.5px hsla(var(--black-color-hsl), .5));
+}
