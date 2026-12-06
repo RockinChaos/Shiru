@@ -33,15 +33,18 @@
   import { settings } from '@/modules/settings.js'
   import { SUPPORTS } from '@/modules/support.js'
   import { click } from '@/modules/lib/click.js'
+  import { Play } from '@/modules/lib/icons.js'
 
   /** @type {{
    *   playbackPaused?: boolean,
+   *   playbackReady?: boolean,
    *   active?: boolean,
    *   shelved?: boolean,
    *   children?: import('svelte').Snippet
    * } & { [key: string]: any }} */
   let {
     playbackPaused = true,
+    playbackReady = false,
     active = false,
     shelved = $bindable(false),
     children,
@@ -72,6 +75,11 @@
   let bounceId = 1
   let bouncing = $state(false)
   let peekActive = false
+  let readyId = 1
+  let readyPeek = $state(false)
+  let readyAlert = $state(false)
+  let readyPending = false
+  let readyTimeout = null
   let idleTimeout = null
   let lastActivity = 0
   let shelveTimeout = null
@@ -264,6 +272,8 @@
     shelved = false
     bouncing = false
     bounceId++
+    readyPeek = false
+    readyId++
     clearTimeout(shelveTimeout)
     clearTimeout(idleTimeout)
     idleTimeout = null
@@ -279,7 +289,7 @@
     hovered = true
     const now = Date.now()
     if (shelved && settings.value.autoHideMiniplayer && (!shelvingTime || (now - shelvingTime > 400))) {
-      if (peekActive) cancelBounce()
+      if (peekActive || readyPeek) cancelBounce()
       unshelve()
       lastEdgeEnterUnshelve = now
     }
@@ -355,7 +365,21 @@
     if (!shelved) return
     const remaining = 15_000 - (Date.now() - lastActivity)
     if (remaining > 0) idleTimeout = setTimeout(checkIdle, remaining)
-    else if (!hovered) triggerBounce()
+    else if (!hovered && !readyPeek) triggerBounce()
+  }
+  function triggerReady() {
+    readyPending = false
+    if (peekActive) cancelBounce()
+    const _readyId = ++readyId
+    readyPeek = true
+    setTimeout(() => {
+      if (readyId === _readyId) readyAlert = true
+    }, 220)
+    setTimeout(() => {
+      if (readyId !== _readyId) return
+      readyPeek = false
+      resetIdleBounce()
+    }, 2_250)
   }
   function triggerBounce() {
     const _bounceId = ++bounceId
@@ -373,6 +397,8 @@
     bounceId++
     bouncing = false
     peekActive = false
+    readyId++
+    readyPeek = false
     container.style.transform = `translateX(${(new DOMMatrix(window.getComputedStyle(container).transform)).m41}px)`
     requestAnimationFrame(() => (container.style.transform = ''))
     resetIdleBounce()
@@ -406,6 +432,21 @@
     document.removeEventListener('keydown', onGlobalActivity)
     clearTimeout(shelveTimeout)
     clearTimeout(idleTimeout)
+    clearTimeout(readyTimeout)
+  })
+  $effect(() => {
+    const ready = playbackReady
+    const isShelved = shelved
+    untrack(() => {
+      clearTimeout(readyTimeout)
+      if (!isShelved) {
+        readyPending = false
+        readyAlert = false
+      } else if (!ready) {
+        readyPending = true
+        readyAlert = false
+      } else if (readyPending) readyTimeout = setTimeout(triggerReady, 1_000)
+    })
   })
   const resize = $derived(!$isMobile)
   $effect(() => {
@@ -447,6 +488,7 @@
   class:miniplayer-border={!shelved}
   class:player-page={playerPage}
   class:bouncing
+  class:ready-peek={readyPeek}
   style:--left={left}
   style:--top={top}
   style:--height={height}
@@ -477,6 +519,7 @@
       class:shelf-tab-right={!shelveTabLeft}
       class:shelf-tab-visible={shelved}
       class:shelf-tab-ghost={!shelved}
+      class:shelf-tab-ready={shelved && readyAlert}
       class:shelf-pointer-left={((shelved && !shelveTabLeft) || (!shelved && shelveTabLeft)) && playbackPaused}
       class:shelf-pointer-right={((shelved && shelveTabLeft) || (!shelved && !shelveTabLeft)) && playbackPaused}
       role='button'
@@ -486,6 +529,7 @@
       use:click={handleShelfTap}
       onkeydown={event => event.key === 'Enter' && handleShelfTap()}>
       <div class='shelf-grip d-flex flex-column align-items-center justify-content-center pointer-events-none'></div>
+      <div class='shelf-ready-icon position-absolute d-flex pointer-events-none'><Play size='1.6rem' fill='currentColor' /></div>
     </div>
   {/if}
   <div class='resize resize-{$position ? ($position.match(/top/i) ? `b` : `t`) + ($position.match(/left/i) ? `r` : `l`) : `tl`}' class:d-none={!resize || !active || shelved} use:resizable></div>
@@ -604,6 +648,30 @@
     70%  { transform: translateX(calc(-100% + 17px)); }
     100% { transform: translateX(calc(-100% - 4px)); }
   }
+  .miniplayer-container.shelved-right.ready-peek {
+    animation: ready-peek-right 2.2s ease-in-out forwards;
+  }
+  .miniplayer-container.shelved-left.ready-peek {
+    animation: ready-peek-left 2.2s ease-in-out forwards;
+  }
+  @keyframes ready-peek-right {
+    0%   { transform: translateX(calc(100% - 3px)); }
+    13%  { transform: translateX(calc(68% - 8px)); }
+    19%  { transform: translateX(calc(68% + 3px)); }
+    24%  { transform: translateX(68%); }
+    78%  { transform: translateX(68%); }
+    83%  { transform: translateX(calc(68% - 5px)); }
+    100% { transform: translateX(calc(100% - 3px)); }
+  }
+  @keyframes ready-peek-left {
+    0%   { transform: translateX(calc(-100% - 4px)); }
+    13%  { transform: translateX(calc(-68% + 8px)); }
+    19%  { transform: translateX(calc(-68% - 3px)); }
+    24%  { transform: translateX(-68%); }
+    78%  { transform: translateX(-68%); }
+    83%  { transform: translateX(calc(-68% + 5px)); }
+    100% { transform: translateX(calc(-100% - 4px)); }
+  }
   .shelf-tab {
     background: var(--dark-color-light);
     transition: opacity 0.15s ease 0.35s;
@@ -646,6 +714,22 @@
   .shelf-grip::after {
     height: 7px;
     opacity: 0.4;
+  }
+  .shelf-ready-icon {
+    color: var(--white-color);
+    opacity: 0;
+    transform: scale(0.4);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+  .shelf-tab-ready .shelf-grip {
+    opacity: 0;
+    transform: scale(0.4);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+  .shelf-tab-ready .shelf-ready-icon {
+    opacity: 1;
+    transform: scale(1);
+    transition: opacity 0.25s ease, transform 0.35s cubic-bezier(0.3, 1.5, 0.6, 1);
   }
   .shelf-tab-ghost {
     top: 3.5rem !important;

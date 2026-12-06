@@ -15,14 +15,15 @@
   const { statusTransition = false } = $props()
 
   let playbackPaused = $state(true)
+  let playbackReady = $state(false)
   let miniplayerShelved = $state(false)
 
   const visible = $derived(!$modal[modal.TORRENT_MENU] && !$modal[modal.NOTIFICATIONS] && !$modal[modal.PROFILE] && !$modal[modal.MINIMIZE_PROMPT] && !$modal[modal.TRAILER] && !$playPage && !$media?.display)
   const miniplayer = $derived(($media && (Object.keys($media).length > 0)) && (($page !== page.PLAYER && visible) || ($modal[modal.ANIME_DETAILS] && visible)))
 </script>
 <div class='w-full h-full position-absolute overflow-hidden' class:invisible={!($media && (Object.keys($media).length > 0)) || ($playPage && $modal[modal.ANIME_DETAILS]) || (!visible && ($page !== page.PLAYER))}>
-  <Miniplayer active={miniplayer} {playbackPaused} bind:shelved={miniplayerShelved} class='bg-dark-light rounded-10 {($page === page.PLAYER && !$modal[modal.ANIME_DETAILS]) ? `h-full` : ``}' >
-    <PlayerPage files={$processed} playableFiles={$processedFiles} {miniplayer} bind:paused={playbackPaused} {miniplayerShelved} media={$media} />
+  <Miniplayer active={miniplayer} {playbackPaused} {playbackReady} bind:shelved={miniplayerShelved} class='bg-dark-light rounded-10 {($page === page.PLAYER && !$modal[modal.ANIME_DETAILS]) ? `h-full` : ``}' >
+    <PlayerPage files={$processed} playableFiles={$processedFiles} {miniplayer} bind:paused={playbackPaused} bind:ready={playbackReady} {miniplayerShelved} media={$media} />
   </Miniplayer>
 </div>
 

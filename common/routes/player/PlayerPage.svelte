@@ -304,6 +304,7 @@
    *   files?: any,
    *   playableFiles?: any,
    *   paused?: boolean,
+   *   ready?: boolean,
    *   miniplayerShelved?: boolean,
    *   media: any
    * }} */
@@ -312,6 +313,7 @@
     files = [],
     playableFiles = [],
     paused = $bindable(true),
+    ready = $bindable(false),
     miniplayerShelved = false,
     media
   } = $props()
@@ -1066,6 +1068,9 @@
     untrack(() => updateFiles(nextFiles))
   })
   const externalPlayback = $derived(($settings.enableExternal || launchedExternal) && (SUPPORTS.isAndroid || $settings.playerPath))
+  $effect(() => {
+    ready = !!src && canPlay && !buffering && !externalPlayback
+  })
   const safeduration = $derived.by(() => {
     if (!externalPlayback) return isFinite(duration) ? duration : currentTime
     trackFileEdits()
