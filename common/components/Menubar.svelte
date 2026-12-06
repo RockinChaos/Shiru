@@ -17,9 +17,15 @@
   const scrollableSelector = '[class*="overflow"], [style*="overflow"]'
   const maxScrollbarOffsetsPerFrame = 25
 
+  // Style is checked first so elements that can't scroll never force a layout.
+  function hasScrollbar(el) {
+    const { overflowY } = getComputedStyle(el)
+    return (overflowY === 'auto' || overflowY === 'scroll') && el.scrollHeight > el.clientHeight
+  }
+
   function tagScrollbarOffset(el) {
     if (!(el instanceof HTMLElement)) return
-    if (el.scrollHeight > el.clientHeight && getComputedStyle(el).overflowY !== 'visible') {
+    if (hasScrollbar(el)) {
       const offset = Math.max(0, 28 - el.getBoundingClientRect().top)
       const value = offset ? `${offset}px` : '0px'
       if (el.style.getPropertyValue('--scrollbar-title-offset') !== value) {
@@ -62,7 +68,7 @@
           pendingScrollbarElements.add(el)
           return
         }
-        if (!(el.scrollHeight > el.clientHeight && getComputedStyle(el).overflowY !== 'visible')) return
+        if (!hasScrollbar(el)) return
         const offset = Math.max(0, 28 - el.getBoundingClientRect().top)
         const value = offset ? `${offset}px` : '0px'
         if (el.style.getPropertyValue('--scrollbar-title-offset') !== value) updates.push([el, value])

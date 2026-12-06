@@ -3,7 +3,7 @@
   import { malDubs } from '@/modules/anime/animedubs.js'
   import { settings } from '@/modules/settings.js'
   import { SUPPORTS } from '@/modules/support.js'
-  import { createListener, past, since, monthDay, matchPhrase, capitalize } from '@/modules/util.js'
+  import { createListener, past, since, monthDay, matchPhrase, normalizePhrase, capitalize } from '@/modules/util.js'
   import Debug from 'debug'
 
   const debug = Debug('ui:episode-list')
@@ -16,12 +16,32 @@
     return Promise.resolve(feed).catch(error => debug('Could not load episode dub information', error))
   }
 
+  /** @type {WeakMap<any[], { length: number, index: Map<number, any[]> }>} */
+  const airedByMedia = new WeakMap()
+
+  function airedForMedia(aired, id) {
+    if (!Array.isArray(aired)) return undefined
+    let cached = airedByMedia.get(aired)
+    if (cached?.length !== aired.length) {
+      // eslint-disable-next-line svelte/prefer-svelte-reactivity
+      const index = new Map()
+      for (const entry of aired) {
+        const group = index.get(entry?.id)
+        if (group) group.push(entry)
+        else index.set(entry?.id, [entry])
+      }
+      cached = { length: aired.length, index }
+      airedByMedia.set(aired, cached)
+    }
+    return cached.index.get(id)
+  }
+
   async function dubbedEpisode(i, media) {
     if (!settings.value.cardAudio) return
     const episode = i + 1
     const entry = (await readDubFeed(airingSchedule.dubAiringLists.value))?.find(entry => entry.media?.media?.id === media.id)
     const aired = await readDubFeed(airingSchedule.dubAiredLists.value)
-    const episodeEntry = aired?.find(entry => entry?.id === media.id && entry?.episode?.aired === episode)
+    const episodeEntry = airedForMedia(aired, media.id)?.find(entry => entry?.episode?.aired === episode)
     if (entry && !episodeEntry) {
       const airingEntry = entry?.media?.media?.airingSchedule?.nodes.find((entry) => entry.episode === episode)
       const airingSchedule = airingEntry || entry?.media?.media?.airingSchedule?.nodes[episode - 1] || entry?.media?.media?.airingSchedule?.nodes[0]
@@ -38,7 +58,7 @@
       }
     } else if (episodeEntry) {
       return { airdate: episodeEntry.episode.airedAt, text: `${since(new Date(episodeEntry.episode.airedAt))}`, delayed: false }
-    } else if ((await readDubFeed(malDubs.dubLists.value))?.incomplete?.includes(media.idMal) && aired?.find(entry => entry?.id === media.id && entry?.episode?.aired === 1)) {
+    } else if ((await readDubFeed(malDubs.dubLists.value))?.incomplete?.includes(media.idMal) && airedForMedia(aired, media.id)?.find(entry => entry?.episode?.aired === 1)) {
       return { text: `Not Planned`, delayed: true, notPlanned: true }
     } else if (!entry && !episodeEntry && (media.seasonYear >= new Date().getFullYear()) && await malDubs.isDubMedia(media)) {
       return { text: `In Production`, delayed: false }
@@ -133,6 +153,11 @@
     const _requestId = ++requestId
     const cancelled = () => _requestId !== requestId
 
+    await new Promise(resolve => {
+      requestAnimationFrame(() => setTimeout(resolve).unref?.())
+      setTimeout(resolve, 100).unref?.()
+    })
+    if (cancelled()) return null
     const mappings = await getAniMappings({ id, idMal }) || {}
     if (cancelled()) return null
     const { episodes, specialCount, episodeCount: newEpisodeCount } = mappings
@@ -192,13 +217,31 @@
     // Airing and MAL fallbacks must respect a rejected mapping count too.
     if (mappedEpisodeCount < newEpisodeCount) alEpisodes = alEpisodes.filter(({ episode }) => episode <= listEpisodeCount)
 
+    const parsedStreaming = (media.streamingEpisodes || []).map(ep => ({ ep, match: episodeRx.exec(ep.title) })).filter(({ match }) => match)
+    const hasNextStreaming = parsedStreaming.some(({ match }) => Number(match[1]) === (media?.episodes + 1))
+    const usedCounts = { image: new Map(), summary: new Map() }
+    const usedElsewhere = (field, value, index) => ((usedCounts[field].get(value) || 0) - (result[index]?.[field] === value ? 1 : 0)) > 0
+    const setResult = (index, entry) => {
+      for (const field of ['image', 'summary']) {
+        const previous = result[index]?.[field]
+        if (previous) usedCounts[field].set(previous, usedCounts[field].get(previous) - 1)
+        if (entry[field]) usedCounts[field].set(entry[field], (usedCounts[field].get(entry[field]) || 0) + 1)
+      }
+      result[index] = entry
+    }
     let lastValidAirDate = null
+    let sliceStart = performance.now()
     let lastDuration = durationMap[media?.format]
     let zeroAsFirstEpisode
     const zeroEpisode = await hasZeroEpisode(media, mappings)
     if (cancelled()) return null
     if (zeroEpisode) alEpisodes.unshift({ episode: 0, title: zeroEpisode[0].title, airingAt: media.airingSchedule?.nodes?.find(node => node.episode === 1)?.airingAt || zeroEpisode[0].airingAt, filler: lazyPromise(() => episodesList.getSingleEpisode(idMal, 0)), dubAiring: lazyPromise(() => dubbedEpisode(0, media))})
     for (const { episode, title: oldTitle, airingAt, filler, dubAiring } of alEpisodes?.length ? alEpisodes : [{ episode: 1, title: null, airingAt: null, filler: null, dubAiring: null }]) {
+      // Yield after a few milliseconds of work so long series do not hold up frames.
+      if (performance.now() - sliceStart > 6) {
+        await new Promise(resolve => setTimeout(resolve))
+        sliceStart = performance.now()
+      }
       if (cancelled()) return null
       const airingPromise = await airingAt
       const alDate = airingPromise && new Date(typeof airingPromise === 'number' ? (airingPromise || 0) * 1000 : (airingPromise || 0))
@@ -206,8 +249,8 @@
       // validate by air date if the anime has specials AND doesn't have matching episode count
       const needsValidation = !(!specialCount || (media.episodes && media.episodes === newEpisodeCount && episodes && getEpisode(Number(episode))))
       const { image, summary, overview, rating, title: newTitle, length, airdate } = needsValidation ? episodeByAirDate(null, episodes, episode) : (episodes && getEpisode(Number(episode)) || {})
-      const streamingTitle = !media.streamingEpisodes?.find(ep => episodeRx.exec(ep.title) && Number(episodeRx.exec(ep.title)[1]) === (media?.episodes + 1)) && media.streamingEpisodes?.find(ep => episodeRx.exec(ep.title) && Number(episodeRx.exec(ep.title)[1]) === episode && episodeRx.exec(ep.title)[2] && !episodeRx.exec(ep.title)[2].toLowerCase().trim().startsWith('episode'))
-      const streamingThumbnail = media.streamingEpisodes?.find(ep => episodeRx.exec(ep.title) && Number(episodeRx.exec(ep.title)[1]) === episode)?.thumbnail
+      const streamingTitle = !hasNextStreaming && parsedStreaming.find(({ match }) => Number(match[1]) === episode && match[2] && !match[2].toLowerCase().trim().startsWith('episode'))?.ep
+      const streamingThumbnail = parsedStreaming.find(({ match }) => Number(match[1]) === episode)?.ep.thumbnail
       const title = episode === 0 ? oldTitle : newTitle?.en || oldTitle?.en || episodeRx.exec(streamingTitle?.title)?.[2]
       lastDuration = length || duration || lastDuration
 
@@ -251,7 +294,8 @@
       const isReleased = media?.status === 'FINISHED' || (validatedAiringAt && new Date(validatedAiringAt).getTime() <= (Date.now() + 7 * 24 * 60 * 60 * 1000))
       const foundTitle = isReleased ? title || newTitle?.jp || oldTitle?.jp : null
       const episodeTitle = foundTitle || (isReleased && filler ? lazyPromise(async () => (await filler)?.title || null) : null)
-      result[episodeNumber - (!zeroEpisode ? 1 : 0)] = { zeroEpisode, episode: episodeNumber, image: isReleased ? episode === 0 ? zeroEpisode[0]?.thumbnail : result.some((ep) => ep.image === (image || streamingThumbnail) && ep.episode !== episodeNumber) ? null : (image || streamingThumbnail) : null, summary: (media?.status === 'FINISHED' || (validatedAiringAt && new Date(validatedAiringAt).getTime() <= Date.now()) || ((episode === 0 || episode === 1) && !validatedAiringAt && media?.status === 'RELEASING')) ? episode === 0 ? (zeroSummary || summary || overview) : result.some((ep) => ep.summary === (summary || overview) && ep.episode !== episodeNumber) ? null : (summary || overview) : `This episode ${validatedAiringAt || (media?.status === 'NOT_YET_RELEASED' && (media?.startDate?.month || media?.season || media?.seasonYear)) ? `will be released ${validatedAiringAt || media?.startDate?.month ? `${validatedAiringAt ? `on` : `in`} ${monthDay(validatedAiringAt || new Date(media.startDate.year, media.startDate.month, media.startDate.day), !validatedAiringAt)}` : `in ${media?.season ? capitalize(media?.season?.toLowerCase()) : ''} ${media?.seasonYear || ''}`}.` : ` is in production and does not have an estimated release date.`}`, rating, title: typeof episodeTitle === 'string' && media?.episodes === 1 && (episodeTitle.match(/ web|web |movie/i) || episodeTitle.toLowerCase() === 'web') ? 'The Movie' : episodeTitle, length: media?.status === 'FINISHED' || validatedAiringAt ? lastDuration : null, airdate: validatedAiringAt, airingAt: validatedAiringAt, filler, dubAiring: !zeroEpisode ? _dubAiring : lazyPromise(() => dubbedEpisode(episodeNumber - 1, media)) }
+      const resultIndex = episodeNumber - (!zeroEpisode ? 1 : 0)
+      setResult(resultIndex, { zeroEpisode, episode: episodeNumber, image: isReleased ? episode === 0 ? zeroEpisode[0]?.thumbnail : usedElsewhere('image', image || streamingThumbnail, resultIndex) ? null : (image || streamingThumbnail) : null, summary: (media?.status === 'FINISHED' || (validatedAiringAt && new Date(validatedAiringAt).getTime() <= Date.now()) || ((episode === 0 || episode === 1) && !validatedAiringAt && media?.status === 'RELEASING')) ? episode === 0 ? (zeroSummary || summary || overview) : usedElsewhere('summary', summary || overview, resultIndex) ? null : (summary || overview) : `This episode ${validatedAiringAt || (media?.status === 'NOT_YET_RELEASED' && (media?.startDate?.month || media?.season || media?.seasonYear)) ? `will be released ${validatedAiringAt || media?.startDate?.month ? `${validatedAiringAt ? `on` : `in`} ${monthDay(validatedAiringAt || new Date(media.startDate.year, media.startDate.month, media.startDate.day), !validatedAiringAt)}` : `in ${media?.season ? capitalize(media?.season?.toLowerCase()) : ''} ${media?.seasonYear || ''}`}.` : ` is in production and does not have an estimated release date.`}`, rating, title: typeof episodeTitle === 'string' && media?.episodes === 1 && (episodeTitle.match(/ web|web |movie/i) || episodeTitle.toLowerCase() === 'web') ? 'The Movie' : episodeTitle, length: media?.status === 'FINISHED' || validatedAiringAt ? lastDuration : null, airdate: validatedAiringAt, airingAt: validatedAiringAt, filler, dubAiring: !zeroEpisode ? _dubAiring : lazyPromise(() => dubbedEpisode(episodeNumber - 1, media)) })
     }
 
     if (cancelled()) return null
@@ -269,10 +313,10 @@
   async function renderVisible(list, ascending) {
     const ordered = ascending ? list : [...list].reverse()
     while (currentEpisodes.length < ordered.length) {
+      await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve)))
       if (episodeList !== list || episodeOrder !== ascending || !container?.getClientRects().length || container.scrollHeight > container.clientHeight) return
       const visible = currentEpisodes.length
       currentEpisodes = ordered.slice(0, visible + maxEpisodes)
-      await tick()
     }
   }
 
@@ -287,6 +331,16 @@
   const idMal = $derived(media.idMal)
   const duration = $derived(media.duration)
   const animeProgress = $derived(liveAnimeProgress(id))
+  const firstTitleEpisode = $derived.by(() => {
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity
+    const first = new Map()
+    for (const ep of episodeList) {
+      if (!ep.title || typeof ep.title !== 'string') continue
+      const key = normalizePhrase(ep.title)
+      if (!(first.get(key) <= ep.episode)) first.set(key, ep.episode)
+    }
+    return first
+  })
   $effect(() => {
     if (media) {
       currentEpisodes = []
@@ -332,7 +386,7 @@
             {const target = $derived(userProgress + 1 === (episode + (zeroEpisode ? 1 : 0)))}
             {const hasFiller = $derived(filler?.filler || filler?.recap)}
             {const progress = $derived(!watched && ($animeProgress?.[episode] ?? 0))}
-            {const resolvedTitle = $derived((isSpoiler && ['strict', 'hermit'].includes($settings.spoilers)) || episodeList.filter((ep) => ep.episode < episode).some((ep) => matchPhrase(ep.title, title, 0.1, true)) ? null : title)}
+            {const resolvedTitle = $derived((isSpoiler && ['strict', 'hermit'].includes($settings.spoilers)) || (title && firstTitleEpisode.get(normalizePhrase(title)) < episode) ? null : title)}
             {const largeCard = $derived(image)}
             {const resolvedHash = $derived(findTorrents(media?.id, episode)[0]?.infoHash)}
             <div class='w-full content-visibility-auto scale my-20' class:load-in={!loadScroll} class:opacity-half={completed} class:scale-target={target} class:px-20={!target} class:px-10={target} class:h-150={!SUPPORTS.isAndroid && largeCard} class:h-165={SUPPORTS.isAndroid && largeCard}>

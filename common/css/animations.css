@@ -2,7 +2,7 @@
 
 .load-in {
   animation: .4s ease 0s 1 load-in;
-  will-change: transform;
+  contain: layout;
 }
 
 @keyframes load-in {
@@ -11,24 +11,34 @@
   100% { transform: none }
 }
 
+.glow-pulse {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  animation: glow_pulse 1s ease-in-out infinite alternate;
+  will-change: opacity;
+}
+
+@keyframes glow_pulse {
+  from { opacity: 1 }
+  to { opacity: 0 }
+}
+
 .favourite {
-  animation: favourite_glow 1s ease-in-out infinite alternate;
-  will-change: filter;
+  position: relative;
+  isolation: isolate;
 }
 
-@keyframes favourite_glow {
-  from { filter: drop-shadow(0 0 1.5rem var(--tertiary-color)) }
-  to { filter: drop-shadow(0 0 0.4rem var(--tertiary-color)) }
+.favourite > svg {
+  filter: drop-shadow(0 0 0.4rem var(--tertiary-color));
 }
 
-@keyframes pink_glow {
-  from { filter: drop-shadow(0 0 1rem var(--quattuordenary-color)); }
-  to { filter: drop-shadow(0 0 0.5rem var(--quattuordenary-color)); }
-}
-
-@keyframes purple_glow {
-  from { filter: drop-shadow(0 0 2rem var(--notify-color)); }
-  to { filter: drop-shadow(0 0 0.2rem var(--notify-color)); }
+.favourite > .glow-pulse > svg {
+  filter: drop-shadow(0 0 1.5rem var(--tertiary-color));
 }
 
 .spin {
@@ -46,10 +56,9 @@
 }
 
 @keyframes airing-pulse {
-  0% { box-shadow: 0 0 0 0 var(--success-color); opacity: 0.9 }
-  25% { box-shadow: 0 0 0 .7rem var(--dark-color); opacity: 0.6 }
-  40% { box-shadow: 0 0 0 0 var(--dark-color); opacity: 0.4 }
-  100% { box-shadow: 0 0 0 0 var(--dark-color); opacity: 0 }
+  0% { opacity: 0; transform: none }
+  6% { opacity: .75 }
+  25%, 100% { opacity: 0; transform: scale(1.02) }
 }
 
 /* Short shake, then a pause. */

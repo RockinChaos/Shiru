@@ -110,6 +110,7 @@
         {#if alToken}
           <button type='button' class='btn btn-square ml-10 d-flex align-items-center justify-content-center shadow-none border-0 z-1' data-toggle='tooltip' data-placement='top' data-title={isFavourite ? 'Unfavourite' : 'Favourite'} use:click={toggleFavourite} disabled={!alToken}>
             <div class='favourite d-flex align-items-center justify-content-center'>
+              <div class='glow-pulse' aria-hidden='true'><Heart color={isFavourite ? 'var(--tertiary-color)' : 'currentColor'} fill={isFavourite ? 'var(--tertiary-color)' : 'transparent'} size='1.7rem'/></div>
               <Heart color={isFavourite ? 'var(--tertiary-color)' : 'currentColor'} fill={isFavourite ? 'var(--tertiary-color)' : 'transparent'} size='1.7rem'/>
             </div>
           </button>

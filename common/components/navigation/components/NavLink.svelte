@@ -61,7 +61,7 @@
 <div
     class='{rest.class} d-flex flex-column align-items-center flex-shrink-0 navbar-button'
     class:mx-auto={!drawer && !sidebar}
-    class:w-full={drawer || expandableSidebar}
+    class:w-full={drawer || (expandableSidebar && center)}
     class:sidebar-center={!drawer && sidebar && center}>
   <div
       role='button'

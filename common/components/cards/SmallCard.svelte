@@ -173,7 +173,8 @@
     border-radius: .4rem;
     pointer-events: none;
     animation: airing-pulse 3.5s infinite;
-    will-change: box-shadow, opacity;
+    box-shadow: 0 0 0 .3rem var(--success-color);
+    will-change: transform, opacity;
   }
   .airing-badge {
     position: absolute;

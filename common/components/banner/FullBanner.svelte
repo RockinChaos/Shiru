@@ -130,6 +130,7 @@
     {#if alToken}
       <button type='button' class='btn bg-dark-light btn-square ml-10 d-flex align-items-center justify-content-center shadow-none border-0' data-toggle='tooltip' data-placement='top' data-title={isFavourite ? 'Unfavourite' : 'Favourite'} use:click={toggleFavourite} disabled={!alToken}>
         <div class='favourite d-flex align-items-center justify-content-center'>
+          <div class='glow-pulse' aria-hidden='true'><Heart color={isFavourite ? 'var(--tertiary-color)' : 'currentColor'} fill={isFavourite ? 'var(--tertiary-color)' : 'transparent'} size='1.7rem' /></div>
           <Heart color={isFavourite ? 'var(--tertiary-color)' : 'currentColor'} fill={isFavourite ? 'var(--tertiary-color)' : 'transparent'} size='1.7rem' />
         </div>
       </button>
@@ -160,15 +161,16 @@
   }
   .progress-badge.active .progress-content {
     animation: fill 15s linear;
-    will-change: width;
+    transform-origin: left;
+    will-change: transform;
   }
 
   @keyframes fill {
     from {
-      width: 0;
+      transform: scaleX(0);
     }
     to {
-      width: 100%;
+      transform: scaleX(1);
     }
   }
   .details span + span::before {

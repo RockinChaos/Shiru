@@ -120,7 +120,8 @@
   <NavLink click={getClick(item)} modal={modal.NOTIFICATIONS} text={drawer || expandableSidebar ? 'Notifications' : 'Inbox'} class={rest.class} {drawer} {sidebar}  >
     {#snippet children({ hovering, active })}
       {#if $unreadCount && $unreadCount > 0}
-        <div class='d-flex align-items-center noselect-transition' class:noselect={!active}>
+        <div class='d-flex align-items-center noselect-transition glow shake' class:noselect={!active}>
+          <div class='glow-pulse' aria-hidden='true'><BellDot class='{iconCss} fill-1 notify' strokeWidth='2.5' style='height: {size}; width: {size}; --fill-button-color: { hovering ? `var(--gray-color-very-dim)` : `var(--notify-color)` }' /></div>
           <BellDot class='{iconCss} fill-1 notify' strokeWidth='2.5' style='height: {size}; width: {size}; --fill-button-color: { hovering ? `var(--gray-color-very-dim)` : `var(--notify-color)` }' />
         </div>
       {:else}
@@ -145,7 +146,8 @@
 {:else if item === 'DONATE'}
   <NavLink click={getClick(item)} text='Donate' class={rest.class} {drawer} {sidebar} >
     {#snippet children({ hovering })}
-      <div class='d-flex align-items-center noselect'>
+      <div class='d-flex align-items-center noselect glow'>
+        <div class='glow-pulse' aria-hidden='true'><Heart class='{iconCss} fill-1 donate' strokeWidth='2.5' fill='currentColor' style='height: {size}; width: {size}; --fill-button-color: { hovering ? `var(--gray-color-very-dim)` : `var(--quattuordenary-color)` }' /></div>
         <Heart class='{iconCss} fill-1 donate' strokeWidth='2.5' fill='currentColor' style='height: {size}; width: {size}; --fill-button-color: { hovering ? `var(--gray-color-very-dim)` : `var(--quattuordenary-color)` }' />
       </div>
     {/snippet}
@@ -159,13 +161,24 @@
   .noselect-transition {
     transition: opacity .8s cubic-bezier(.25, .8, .25, 1);
   }
+  .glow {
+    position: relative;
+    isolation: isolate;
+  }
+  .shake {
+    animation: bell_shake 10s infinite;
+  }
   :global(.donate) {
-    animation: pink_glow 1s ease-in-out infinite alternate;
-    will-change: filter;
+    filter: drop-shadow(0 0 0.5rem var(--quattuordenary-color));
+  }
+  :global(.glow-pulse > .donate) {
+    filter: drop-shadow(0 0 1rem var(--quattuordenary-color));
   }
   :global(.notify) {
-    will-change: filter;
-    animation: purple_glow 1s ease-in-out infinite alternate, bell_shake 10s infinite;
+    filter: drop-shadow(0 0 0.2rem var(--notify-color));
+  }
+  :global(.glow-pulse > .notify) {
+    filter: drop-shadow(0 0 2rem var(--notify-color));
   }
   :global(.fill-1) {
     color: var(--fill-button-color);

@@ -73,6 +73,7 @@
   let bouncing = $state(false)
   let peekActive = false
   let idleTimeout = null
+  let lastActivity = 0
   let shelveTimeout = null
   let shelvingTime = 0
   let lastEdgeEnterUnshelve = 0
@@ -265,6 +266,7 @@
     bounceId++
     clearTimeout(shelveTimeout)
     clearTimeout(idleTimeout)
+    idleTimeout = null
   }
   function manualShelve() {
     if (!active || !playbackPaused) return
@@ -340,12 +342,20 @@
   }
 
   function resetIdleBounce() {
-    clearTimeout(idleTimeout)
+    lastActivity = Date.now()
+    if (!shelved) {
+      clearTimeout(idleTimeout)
+      idleTimeout = null
+      return
+    }
+    if (!idleTimeout) idleTimeout = setTimeout(checkIdle, 15_000)
+  }
+  function checkIdle() {
+    idleTimeout = null
     if (!shelved) return
-    idleTimeout = setTimeout(() => {
-      if (!shelved || hovered) return
-      triggerBounce()
-    }, 15_000)
+    const remaining = 15_000 - (Date.now() - lastActivity)
+    if (remaining > 0) idleTimeout = setTimeout(checkIdle, remaining)
+    else if (!hovered) triggerBounce()
   }
   function triggerBounce() {
     const _bounceId = ++bounceId

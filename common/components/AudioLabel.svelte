@@ -1,3 +1,24 @@
+<script module>
+    /** @type {WeakMap<any[], { length: number, index: any }>} */
+    const listIndexes = new WeakMap()
+
+    /**
+     * Builds a lookup once per list instead of every card scanning the whole list.
+     * Rebuilt if the list length changes. Each list is only ever indexed one way.
+     * @template T
+     * @param {any[] | null | undefined} list
+     * @param {(list: any[]) => T} build
+     * @returns {T | null}
+     */
+    function indexed(list, build) {
+        if (!Array.isArray(list)) return null
+        const cached = listIndexes.get(list)
+        if (cached?.length === list.length) return cached.index
+        const index = build(list)
+        listIndexes.set(list, { length: list.length, index })
+        return index
+    }
+</script>
 <script>
     import { settings } from '@/modules/settings.js'
     import { malDubs } from '@/modules/anime/animedubs.js'
@@ -40,13 +61,13 @@
     const DubIcon = $derived($isDubbed ? Mic : MicOff)
 
     let dubEpisodes = $state(null)
-    async function getDubEpisodes(airedList, target) {
+    async function getDubEpisodes(airedList, schedule, target) {
         if (banner || !target) return
         const aired = await airedList
-        if (target !== media || airedList !== dubAiredLists.value) return
-        const airing = dubAiring.value?.find(entry => entry.unaired && entry.media?.media?.id === media.id)
-        const airedEpisodes = aired?.filter(ep => ep.id === media.id)?.map(ep => ep.episode.aired) || []
-        const episodes = String((($isDubbed || $isPartial) && airedEpisodes.length > 0 && airedEpisodes.length) || (aired?.find(entry => entry.media?.media?.id === media.id)?.episodeNumber && '0') || (!$isPartial && media.status !== 'RELEASING' && media.status !== 'NOT_YET_RELEASED' && Number(media.seasonYear || 0) < 2025 && !airing && getMediaMaxEp(media)) || '')
+        if (target !== media || airedList !== dubAiredLists.value || schedule !== dubAiring.value) return
+        const airedCount = indexed(aired, list => list.reduce((counts, ep) => counts.set(ep.id, (counts.get(ep.id) || 0) + 1), new Map()))?.get(media.id) || 0
+        // A dub on the schedule with no aired episodes yet is in production, so it shows '0' instead of every episode as dubbed.
+        const episodes = String((($isDubbed || $isPartial) && airedCount) || (indexed(schedule, list => new Set(list.map(entry => entry.media?.media?.id)))?.has(media.id) && '0') || (!$isPartial && media.status !== 'RELEASING' && media.status !== 'NOT_YET_RELEASED' && Number(media.seasonYear || 0) < 2025 && getMediaMaxEp(media)) || '')
         if (dubEpisodes !== episodes) dubEpisodes = episodes
     }
 
@@ -60,9 +81,9 @@
         if (target !== media || list !== dubLists.value) return
         const episodeOrMedia = !episode || await malDubs.isDubMedia(parseObject, target)
         if (target !== media || list !== dubLists.value || parseObject !== data?.parseObject) return
-        isDubbed.set(episodeOrMedia && (dubs?.dubbed?.includes(target.idMal) ?? false))
-        isPartial.set(episodeOrMedia && (dubs?.incomplete?.includes(target.idMal) ?? false))
-        await getDubEpisodes(dubAiredLists.value, target)
+        isDubbed.set(episodeOrMedia && (indexed(dubs?.dubbed, list => new Set(list))?.has(target.idMal) ?? false))
+        isPartial.set(episodeOrMedia && (indexed(dubs?.incomplete, list => new Set(list))?.has(target.idMal) ?? false))
+        await getDubEpisodes(dubAiredLists.value, dubAiring.value, target)
     }
 
     const markFirstInRow = resizeObserver((node) => {
@@ -77,12 +98,12 @@
         })
         Object.values(rows).forEach(rowItems => rowItems[0]?.classList.add('first-audio'))
     })
-    $effect(() => getDubEpisodes($dubAiredLists, media).catch(error => debug('Could not load dub episodes', error)))
+    $effect(() => getDubEpisodes($dubAiredLists, $dubAiring, media).catch(error => debug('Could not load dub episodes', error)))
     $effect(() => setLabel($dubLists, media, data?.parseObject).catch(error => debug('Could not load dub information', error)))
 </script>
 {#if settings.value.cardAudio && (media || banner || episodeList)}
     {#if !banner && !episodeList}
-        {const subEpisodes = $derived(String(media.status !== 'NOT_YET_RELEASED' && media.status !== 'CANCELLED' && getMediaMaxEp(media, (media.status !== 'FINISHED')) || dubEpisodes || ''))}
+        {const subEpisodes = $derived(String(media.status !== 'NOT_YET_RELEASED' && media.status !== 'CANCELLED' && getMediaMaxEp(media, (media.status !== 'FINISHED')) || (Number(dubEpisodes) > 0 && dubEpisodes) || ''))}
         <div use:markFirstInRow class='position-absolute bottom-0 right-0 w-full d-flex flex-row-reverse flex-wrap align-items-end justify-content-start h-20 vertical-flip z-1' {style} class:mb--7={!viewAnime} class:mb--3={viewAnime}>
             <div class='audio-label px-10 text-dark rounded-right font-weight-bold d-flex align-items-center vertical-flip h-full bg-septenary slant mrl-1 z-5'>
                 <Captions size='2rem' strokeWidth='1.5' />
