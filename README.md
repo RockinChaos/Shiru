@@ -192,11 +192,11 @@ winget install shiru
 Credit to [NoCrypt](https://github.com/NoCrypt) for doing the legwork on this.
 
 ### 📋 Requirements:
-- PNPM (or any package manager)
+- pnpm 12.17.0
 - NodeJS 24.22.1
 - Visual Studio 2022 (if on Windows)
-- Docker (with WSL on Windows)
-- ADB & Android Studio (SDK 34)
+- Docker 23 or newer (with WSL on Windows)
+- ADB & Android Studio (SDK 36)
 - Java 21 (JDK)
 
 ###  💻 Building for PC (Electron):
@@ -230,32 +230,25 @@ Credit to [NoCrypt](https://github.com/NoCrypt) for doing the legwork on this.
    ```
 3. Run the doctor to check for missing dependencies:
    ```bash
-   pnpm exec cap doctor
+   pnpm doctor:android
    ```
 4. (First time only) Build native code:
-    - Windows:
-      ```bash
-      pnpm build:native-win
-      ```
-    - Linux:
-      ```bash
-      pnpm build:native
-      ```
+   ```bash
+   pnpm native:android
+   ```
 5. (Optional) Generate assets:
    ```bash
    pnpm build:assets
    ```
-6. Open the Android project:
+6. Connect your device with ADB and start development:
    ```bash
-   pnpm exec cap open android
+   pnpm start:android
    ```
-7. Connect your device with ADB and start development:
+7. Build the app for release (APK will not be [signed](https://github.com/RockinChaos/sign-android/)):
    ```bash
-   pnpm dev:start
-   ```
-8. Build the app for release (APK will not be [signed](https://github.com/RockinChaos/sign-android/)):
-   ```bash
-   pnpm build:app
+   pnpm build:android
+   cd android
+   ./gradlew assembleRelease
    ```
 
 ---

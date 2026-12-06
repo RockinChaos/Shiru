@@ -60,7 +60,7 @@ async function rendererConfig(platform, { entry, port, alias = {}, emptyOutDir =
   }
 }
 
-// Expose a valid renderer config for Svelte's editor and diagnostic tools.
+// Standalone browser renderer, also used by Svelte's editor and diagnostic tools.
 module.exports = Object.assign(
   () => rendererConfig(common, { entry: join(common, 'main.js') }),
   { common, rendererConfig }

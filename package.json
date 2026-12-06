@@ -8,11 +8,11 @@
   "main": "build/main.js",
   "homepage": "https://shiru.app/",
   "scripts": {
+    "typecheck": "tsc --noEmit --project jsconfig.json",
     "lint": "eslint . --no-warn-ignored --concurrency off",
     "lint:fix": "eslint . --no-warn-ignored --concurrency off --fix",
-    "typecheck": "tsc --noEmit --project jsconfig.json",
-    "check:svelte": "svelte-check --no-tsconfig --diagnostic-sources svelte,css",
-    "check": "run-s lint typecheck check:svelte"
+    "check": "run-s lint typecheck check:svelte",
+    "check:svelte": "svelte-check --no-tsconfig --diagnostic-sources svelte,css"
   },
   "dependencies": {
     "cross-env": "^10.1.0",

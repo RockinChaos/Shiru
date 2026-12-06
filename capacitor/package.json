@@ -3,18 +3,15 @@
   "packageManager": "pnpm@12.17.0",
   "private": true,
   "scripts": {
-    "build:native": "cd public/nodejs/ && docker build --build-context libnode=../../node_modules/capacitor-nodejs/android/libnode -t android-build:latest . && docker run -v ${PWD}:/app/ android-build:latest /bin/bash /app/setup-deps.sh",
-    "build:native-win": "cd public\\nodejs && docker build --no-cache --build-context libnode=../../node_modules/capacitor-nodejs/android/libnode -t android-build:latest . && for %I in (.) do docker run --rm -v %~fI:/app/ -it android-build:latest /bin/bash /app/setup-deps.sh",
-    "build:app": "cross-env NODE_ENV=production run-s build:native build:web && cross-env NODE_ENV=production cap sync android",
-    "build:web": "vite build",
+    "start:vite": "vite",
+    "start:android": "cross-env DEV_PLATFORM=android vite",
+    "preview:android": "cross-env NODE_ENV=production pnpm run build:web && cross-env NODE_ENV=production cap run android",
+    "doctor:android": "cap doctor android",
+    "sync:android": "cross-env NODE_ENV=production pnpm run build:web && cross-env NODE_ENV=production cap sync android",
+    "build:android": "run-s native:android sync:android",
+    "native:android": "docker build --build-context libnode=node_modules/capacitor-nodejs/android/libnode -t android-build:latest public/nodejs && docker run --rm --init -e TINI_KILL_PROCESS_GROUP=1 -v ./public/nodejs:/app/ android-build:latest /bin/bash /app/setup-deps.sh",
     "build:assets": "capacitor-assets generate --iconBackgroundColor #EBEBEB --iconBackgroundColorDark #EBEBEB --splashBackgroundColor #EBEBEB --splashBackgroundColorDark #EBEBEB --android --logoSplashScale 0.3",
-    "dev:ios": "cross-env DEV_PLATFORM=ios vite",
-    "dev:android": "cap run android",
-    "dev:android-port": "cap run android --forwardPorts 5001:5001",
-    "dev:preview": "vite preview",
-    "dev:start": "cross-env DEV_PLATFORM=android vite",
-    "test:e2e": "cross-env NODE_ENV=production run-s build:web dev:android",
-    "dev:vite": "vite"
+    "build:web": "vite build"
   },
   "devDependencies": {
     "@capacitor/assets": "^4.0.0",

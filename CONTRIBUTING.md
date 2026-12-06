@@ -67,11 +67,11 @@ Want to contribute code? Great! Here's how:
 
 ### 📋 Prerequisites
 
-- **pnpm 10.34.1**
+- **pnpm 12.17.0**
 - **Node.js 24.22.1**
 - **Visual Studio 2022** (if on Windows)
-- **Docker** (with WSL if on Windows)
-- **ADB & Android Studio** (SDK 34) - for Android development
+- **Docker 23 or newer** (with WSL if on Windows)
+- **ADB & Android Studio** (SDK 36) - for Android development
 - **Java 21 (JDK)** - for Android development
 
 ### 🏗️ Building from Source
@@ -124,49 +124,40 @@ pnpm install --frozen-lockfile
 
 4. Check for missing dependencies:
 ```bash
-pnpm exec cap doctor
+pnpm doctor:android
 ```
 
 5. **First time only** - Build native code:
-    - Windows:
-      ```bash
-      pnpm build:native-win
-      ```
-    - Linux:
-      ```bash
-      pnpm build:native
-      ```
+```bash
+pnpm native:android
+```
 
 6. **(Optional)** Generate assets:
 ```bash
 pnpm build:assets
 ```
 
-7. Open the Android project in Android Studio:
+7. Connect your device with ADB and start development:
 ```bash
-pnpm exec cap open android
+pnpm start:android
 ```
 
-8. Connect your device with ADB and start development:
+8. Build the app for release (APK will not be [signed](https://github.com/RockinChaos/sign-android/)):
 ```bash
-pnpm dev:start
-```
-
-9. Build the app for release (APK will not be [signed](https://github.com/RockinChaos/sign-android/)):
-```bash
-pnpm build:app
+pnpm build:android
+cd android
+./gradlew assembleRelease
 ```
 
 ### 📝 Platform-Specific Notes
 
 **Android:**
 - Ensure ADB is properly configured and your device is connected (you can also use emulation)
-- SDK 34 is required
+- SDK 36 is required
 - Release builds require signing (see [signing guide](https://github.com/RockinChaos/sign-android#readme))
 
 **Windows:**
 - Docker requires WSL to be installed and configured
-- Use the Windows-specific native build command
 
 > [!NOTE]
 > **Credit:** Special thanks to [NoCrypt](https://github.com/NoCrypt) for the initial Android build setup!

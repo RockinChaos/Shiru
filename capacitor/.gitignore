@@ -13,6 +13,7 @@ dist/
 pepk.jar
 encryption_public_key.pem
 
+local.properties
 package-lock.json
 .env
 .DS_Store

@@ -11,12 +11,12 @@
   "desktopName": "com.github.rockinchaos.shiru.desktop",
   "scripts": {
     "start": "electron-vite dev --watch --entry build/main.js",
+    "start:inspect": "electron-vite dev --watch --entry build/main.js --inspect 9229 --remoteDebuggingPort 9222",
     "preview": "electron-vite preview --entry build/main.js",
-    "web:build": "electron-vite build",
-    "electron:start": "electron ./build/main.js",
-    "build": "pnpm run web:build && electron-builder",
-    "electron:build": "electron-builder",
-    "publish": "pnpm run web:build && electron-builder -p always"
+    "pack": "pnpm run build:web && electron-builder --dir",
+    "build": "pnpm run build:web && electron-builder",
+    "build:web": "electron-vite build",
+    "publish": "pnpm run build:web && electron-builder -p always"
   },
   "devDependencies": {
     "@electron/notarize": "^3.1.2",
@@ -33,15 +33,5 @@
     "@paymoapp/electron-shutdown-handler": "^1.2.0",
     "@xhayper/discord-rpc": "1.3.4",
     "utp-native": "^2.5.3"
-  },
-  "standard": {
-    "ignore": [
-      "bundle.js",
-      "bundle.map.js"
-    ],
-    "env": [
-      "browser",
-      "node"
-    ]
   }
 }

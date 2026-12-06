@@ -160,7 +160,8 @@ async function pingWith({ url, options, timeout = 2_000, validate }) {
   trace(`Pinging ${url} to check for connection within ${timeout}ms`)
   try {
     const res = await fetch(url, { ...options, signal: controller.signal })
-    if (!res.ok) {
+    // Browsers return an opaque response for no-cors requests, which still means the host was reached.
+    if (!res.ok && res.type !== 'opaque') {
       trace(`Ping to ${url} failed, network or host is likely offline...`)
       return false
     }

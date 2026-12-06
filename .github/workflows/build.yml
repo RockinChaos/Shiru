@@ -205,7 +205,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build Native + Web
-        run: pnpm run build:app
+        run: pnpm run build:android
 
       - name: Build Android APK
         run: cd android && chmod +x ./gradlew && ./gradlew assembleRelease
