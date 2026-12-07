@@ -1,24 +1,24 @@
 <script>
-  import { untrack, onDestroy } from 'svelte'
-  import { watchStats, currentStats, diskSpace, loadingSession, loadedTorrent, completedTorrents, seedingTorrents, stagingTorrents, getTorrentMedia } from '@/modules/torrent.js'
-  import { Search, RefreshCw, TriangleAlert, Percent, Activity, Gauge, UserSearch, Timer, CloudAlert, CloudUpload, CloudDownload, FolderX, FolderCheck, HardDrive, HardDriveUpload } from '@/modules/lib/icons.js'
+  import { Search, RefreshCw, TriangleAlert, Percent, Activity, Gauge, UserSearch, Timer, CloudAlert, CloudUpload, CloudDownload, FolderX, FolderCheck, FileVideoCamera, HardDrive, HardDriveUpload } from '@/modules/lib/icons.js'
+  import { watchStats, currentStats, diskSpace, loadingSession, loadedTorrent, completedTorrents, seedingTorrents, stagingTorrents, getTorrentMedia, playLocal } from '@/modules/torrent.js'
   import TorrentCard from '@/routes/torrentManager/components/TorrentCard.svelte'
   import AnimeResolver, { anitomyscript } from '@/modules/anime/animeresolver.js'
   import ErrorCard from '@/components/cards/ErrorCard.svelte'
   import { debounce, matchPhrase } from '@/modules/util.js'
+  import { COMMON, TORRENT } from '@/modules/bridge.js'
   import { settings } from '@/modules/settings.js'
   import { status } from '@/modules/networking.js'
   import { mediaCache } from '@/modules/cache.js'
   import { toast } from '@/modules/lib/toast.js'
   import { click } from '@/modules/lib/click.js'
-  import { COMMON, TORRENT } from '@/modules/bridge.js'
+  import { untrack, onDestroy } from 'svelte'
   import { scale } from 'svelte/transition'
   import { flip } from 'svelte/animate'
 
   /** @type {{ statusTransition?: boolean }} */
   const { statusTransition = false } = $props()
 
-  /** @typedef {'staging'|'stalled'|'seeding'|'incomplete'|'completed'} StatusKey */
+  /** @typedef {'local'|'staging'|'stalled'|'seeding'|'incomplete'|'completed'} StatusKey */
 
   /**
    * @typedef {Object} AnitomyResult
@@ -43,6 +43,7 @@
   const STATUS_ORDER = { current: 0, staging: 1, seeding: 2, incomplete: 3, completed: 4 }
   /** @type {Record<StatusKey, { icon: import('svelte').ComponentType, label: string }>} */
   const STATUS = {
+    local: { icon: FileVideoCamera, label: 'Local' },
     stalled: { icon: CloudAlert, label: 'Stalled' },
     staging: { icon: CloudDownload, label: 'Downloading' },
     seeding: { icon: CloudUpload, label: 'Seeding' },
@@ -270,6 +271,7 @@
    */
   function matchesStatus(torrent, statusFilter) {
     if (!statusFilter) return true
+    if (statusFilter === 'local' || torrent.local) return statusFilter === 'local' && !!torrent.local
     if (statusFilter === 'stalled') return isStalled(torrent)
     if (isStalled(torrent)) return false
     return torrent.category === statusFilter
@@ -342,26 +344,24 @@
   }
 
   /**
-   * Opens the media picker for staging selected torrents.
+   * Opens the media picker, stages selected torrents and plays selected video files.
    * @returns {Promise<void>}
    */
   async function handleMedia() {
     $loadingSession = true
-    const id = toast.loading('Adding Torrents', { description: 'Select torrent files to queue for background download.', duration: Infinity })
+    const id = toast.loading('Adding Files', { description: 'Select video files to play or torrent files to queue for background download.', duration: Infinity })
     try {
       const { paths = [], torrents = [] } = await COMMON.pickMediaFiles()
-      if (!paths.length && !torrents.length) {
+      if (!torrents.length) {
         toast.dismiss(id)
+        if (paths.length) playLocal(paths)
         return
       }
-
-      // TODO: Support adding local files to the torrent cache.
-      // if (paths.length) await TORRENT.addLocalFiles(paths)
-
       toast.update(id, { title: 'Queuing Torrents', description: 'Requesting torrents for background download, this may take a moment...' })
       await Promise.all(torrents.map(torrentData => TORRENT.stage(torrentData, false)))
       const selectedCount = torrents.length
       toast.update(id, { type: 'success', title: 'Queued Torrents', description: selectedCount + ' torrent' + (selectedCount === 1 ? '' : 's') + ' queued for background download. Check the management page for progress...', duration: 6_000 })
+      if (paths.length) playLocal(paths)
     } catch (error) {
       toast.update(id, { type: 'error', title: 'Failed to Queue Torrents', description: error?.message || String(error), duration: 6_000 })
     } finally {
@@ -422,14 +422,15 @@
   }
 
   /**
-   * Counts the staging, stalled, seeding, incomplete, and completed torrents.
+   * Counts the staging, stalled, seeding, incomplete, completed, and local torrents.
    *
    * @param {Torrent[]} torrents
-   * @returns {{ staging: number, stalled: number, seeding: number, incomplete: number, completed: number }}
+   * @returns {{ staging: number, stalled: number, seeding: number, incomplete: number, completed: number, local: number }}
    */
   function getStatuses(torrents) {
-    const counts = { staging: 0, stalled: 0, seeding: 0, incomplete: 0, completed: 0 }
+    const counts = { staging: 0, stalled: 0, seeding: 0, incomplete: 0, completed: 0, local: 0 }
     for (const torrent of torrents) {
+      if (torrent.local) { counts.local++; continue }
       if (isStalled(torrent)) { counts.stalled++; continue }
       if (torrent.category === 'current') {
         torrent.progress < 1 ? counts.staging++ : counts.seeding++
@@ -490,7 +491,7 @@
     for (const subscription of stats.values()) subscription.stop()
     stats.clear()
   })
-  const shiruBytes = $derived([...($seedingTorrents ?? []), ...($completedTorrents ?? []), ...($stagingTorrents ?? []), ...(currentTorrent?.infoHash ? [currentTorrent] : [])].reduce((sum, torrent) => sum + (torrent.downloaded ?? (torrent.size ?? 0) * (torrent.progress ?? 1)), 0))
+  const shiruBytes = $derived([...($seedingTorrents ?? []), ...($completedTorrents ?? []), ...($stagingTorrents ?? []), ...(currentTorrent?.infoHash ? [currentTorrent] : [])].reduce((sum, torrent) => sum + (torrent.local ? 0 : torrent.downloaded ?? (torrent.size ?? 0) * (torrent.progress ?? 1)), 0))
   $effect(() => refreshStorage(shiruBytes))
   const otherBytes = $derived(Math.max(0, ($diskSpace?.total ? $diskSpace.total - $diskSpace.free : 0) - shiruBytes))
   const freePercent = $derived($diskSpace?.total ? ($diskSpace.free / $diskSpace.total) * 100 : 0)
@@ -520,7 +521,7 @@
 
 <div class='root bg-dark d-flex flex-column h-full w-full overflow-y-scroll overflow-x-hidden' bind:this={container} onscroll={handleScroll}>
   <div class='header w-full pl-20 position-sticky top-0 bg-dark z-20 pb-10 mb-15' class:transition-status={statusTransition} class:pt-28px={$status === 'online'} class:pt-15={$status !== 'online'}>
-    <h4 class='font-weight-bold m-0 mb-10'>Manage Torrents</h4>
+    <h4 class='font-weight-bold m-0 mb-10'>Manager</h4>
     <div class='d-flex align-items-center'>
       <div class='input-group max-w-600'>
         <Search size='2.6rem' strokeWidth='2.4' class='position-absolute z-10 text-gray-light h-full pl-10 pointer-events-none' />
@@ -578,7 +579,7 @@
       </div>
     </div>
     <div class='d-flex flex-wrap status-row'>
-      {#each (/** @type {StatusKey[]} */ (['stalled', 'staging', 'seeding', 'incomplete', 'completed'])).filter(key => statusCounts[key]) as key (key)}
+      {#each (/** @type {StatusKey[]} */ (['local', 'stalled', 'staging', 'seeding', 'incomplete', 'completed'])).filter(key => statusCounts[key]) as key (key)}
         {const StatusIcon = $derived(STATUS[key].icon)}
         <button type='button' class='status-filter text-muted font-size-13 font-weight-bold border-0 bg-transparent p-0 cursor-pointer d-flex align-items-center no-scale' disabled={$loadingSession} class:active={statusFilter === key} onclick={() => toggleStatus(key)} animate:flip={{ duration: 200 }} transition:scale={{ duration: 200, start: .7 }}>
           <StatusIcon size='2rem' class='mr-5' strokeWidth='2.4'/>{STATUS[key].label}: {statusCounts[key]}
@@ -632,7 +633,7 @@
       {#if currentTorrents.length}
         {#each currentTorrents as torrent (torrent.infoHash)}
           <div animate:flip={{ duration: 300 }}>
-            <TorrentCard data={torrent} current={torrent.current} completed={torrent.completed} {disableRescan} {container} />
+            <TorrentCard data={torrent} current={torrent.current} completed={torrent.completed || !!torrent.local} {disableRescan} {container} />
           </div>
         {/each}
       {:else}

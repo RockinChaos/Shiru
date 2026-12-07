@@ -88,6 +88,7 @@
   /** Handles an alt-click, opens the torrent media, stages a completed torrent, or completes a finished one. */
   function altClick() {
     if (mediaId && $mediaCache[mediaId]) viewMedia()
+    else if (data.local) return
     else if (completed) stage(infoHash, null, infoHash)
     else if (data.progress === 1) complete(infoHash)
   }
@@ -108,7 +109,7 @@
   const search = $derived(mediaId && $mediaCache[mediaId] ? { media: $mediaCache[mediaId], episode, episodeRange } : null)
   const watched = $derived(isWatched(search, mediaData))
   const progressPct = $derived(data.size && (!data.missing_pieces || (data.progress && data.progress < 1)) ? ((data.progress * 100) || 0).toFixed(1) : (data.missing_pieces ? null : '0'))
-  const statusLabel = $derived(completed ? (data.incomplete ? ((data.missing_pieces && !(data.progress && data.progress < 1)) ? 'Missing Pieces' : 'Incomplete') : 'Completed')
+  const statusLabel = $derived(data.local ? (data.incomplete ? 'Missing Files' : 'Local') : completed ? (data.incomplete ? ((data.missing_pieces && !(data.progress && data.progress < 1)) ? 'Missing Pieces' : 'Incomplete') : 'Completed')
     : data.resolving ? 'Resolving'
       : data.verifying ? 'Verifying'
         : data.progress === 1 ? 'Seeding'
@@ -167,7 +168,7 @@
                 statusLabel === 'Stalled' ? 'var(--octonary-color)' :
                 ['Scanning', 'Resolving', 'Verifying'].includes(statusLabel) ? 'var(--white-color)' :
                 statusLabel === 'Seeding' ? 'var(--success-color)' :
-                statusLabel === 'Completed' ? 'var(--slateblue-color)' :
+                statusLabel === 'Completed' || statusLabel === 'Local' ? 'var(--slateblue-color)' :
                 'var(--error-color-light)'
               }
 ></span>
@@ -205,7 +206,7 @@
             close: true,
             onSelect: () => untrack(infoHash)
           }] : []),
-          ...(completed && data.incomplete && settings.value.seedingLimit > 1 && !disableRescan && infoHash ? [{
+          ...(completed && data.incomplete && !data.local && settings.value.seedingLimit > 1 && !disableRescan && infoHash ? [{
             label: 'Resume',
             close: true,
             onSelect: () => stage(infoHash, null, infoHash)
@@ -225,7 +226,7 @@
             close: true,
             onSelect: () => complete(infoHash)
           }] : []),
-          ...(completed && !data.incomplete && settings.value.seedingLimit > 1 && !disableRescan && infoHash ? [{
+          ...(completed && !data.incomplete && !data.local && settings.value.seedingLimit > 1 && !disableRescan && infoHash ? [{
             label: 'Start Seeding',
             close: true,
             onSelect: () => stage(infoHash, null, infoHash)

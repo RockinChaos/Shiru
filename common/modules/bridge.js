@@ -22,6 +22,7 @@ const torrentDefaults = {
   setMedia: async () => { throw new Error('Torrent cache is unavailable') },
   scrape: noopAsyncArray,
   stream: noopAsyncVoid,
+  streamLocal: noopAsyncVoid,
   stage: noopAsyncVoid,
   complete: noopAsyncVoid,
   unload: noopAsyncVoid,

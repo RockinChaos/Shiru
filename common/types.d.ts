@@ -1,6 +1,7 @@
 import type { SvelteComponentTyped } from 'svelte'
 
 export interface Torrent {
+  local?: boolean
   infoHash: string
   name: string
   size: number
@@ -47,6 +48,7 @@ export interface TorrentMedia {
 /** Serializable file description returned when a torrent becomes playable. */
 export interface TorrentFile {
   mediaData?: FileMedia
+  local?: boolean
   infoHash: string
   fileHash: string
   torrent_name: string
@@ -111,6 +113,7 @@ declare global {
       setMedia: (hash: string, data: FileMedia & { path?: string; fileHash?: string }, overwrite?: boolean) => Promise<TorrentMedia>
       scrape: (infoHashes: string[]) => Promise<{ hash: string; complete: number; incomplete: number; downloaded?: number }[]>
       stream: (id: string | Uint8Array, hash?: string | false | null, magnet?: boolean | null, base64?: boolean, onReady?: TorrentReady) => Promise<Partial<Torrent> | void>
+      streamLocal: (paths: string[], onReady: (files: TorrentFile[]) => void) => Promise<void>
       stage: (id: string | Uint8Array, hash?: string | false | null, base64?: boolean) => Promise<Partial<Torrent> | void>
       complete: (hash: string) => Promise<void>
       unload: (data?: string | TorrentSource | { torrent: string; hash?: string | boolean } | null) => Promise<void>

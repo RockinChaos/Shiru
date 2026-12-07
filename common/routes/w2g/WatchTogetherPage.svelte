@@ -1,5 +1,6 @@
 <script module>
   import { copyToClipboard } from '@/modules/lib/clipboard.js'
+  import { files } from '@/modules/player/mediahandler.js'
   import { writable } from 'simple-store-svelte'
   import { status } from '@/modules/networking.js'
   import { SUPPORTS } from '@/modules/support.js'
@@ -12,6 +13,14 @@
   const debug = Debug('ui:w2g')
 
   export const w2gEmitter = new EventTarget()
+
+  // TODO: Support local files
+
+  // Local files are never shared, so nothing about their playback is sent to the lobby.
+  const playingLocal = () => files.value?.some(file => file?.local)
+  function warnLocal () {
+    if (lobbyState.value && playingLocal()) toast.warning('Local files are not shared', { description: 'Watch Together does not support local files. Your playback of this local file will not sync with the lobby.', duration: 10_000, dedupe: true })
+  }
 
   /** @type {import('simple-store-svelte').Writable<W2GClient | null>} */
   export const lobbyState = writable(null)
@@ -39,10 +48,11 @@
     // If we are the host and a torrent is already loaded, set it immediately
     if (!code && loadedTorrent.value?.magnetURI) w2g.magnetLink({ magnet: loadedTorrent.value.magnetURI, hash: loadedTorrent.value.infoHash })
 
-    w2g.addEventListener('index', ({ detail }) => w2gEmitter.dispatchEvent(new CustomEvent('setindex', { detail })))
-    w2g.addEventListener('player', ({ detail }) => w2gEmitter.dispatchEvent(new CustomEvent('playerupdate', { detail: { time: detail.time, paused: detail.paused } })))
+    w2g.addEventListener('index', ({ detail }) => { if (!playingLocal()) w2gEmitter.dispatchEvent(new CustomEvent('setindex', { detail })) })
+    w2g.addEventListener('player', ({ detail }) => { if (!playingLocal()) w2gEmitter.dispatchEvent(new CustomEvent('playerupdate', { detail: { time: detail.time, paused: detail.paused } })) })
 
     if (!code) invite()
+    warnLocal()
   }
 
   // Only allow host to change magnet.
@@ -51,8 +61,9 @@
     if (torrent?.magnetURI && lobbyState.value?.isHost && lobbyState.value.magnet?.hash !== torrent.infoHash) lobbyState.value.magnetLink({ magnet: torrent.magnetURI, hash: torrent.infoHash })
   })
 
-  w2gEmitter.addEventListener('player', ({ detail }) => lobbyState.value?.playerStateChanged(detail))
-  w2gEmitter.addEventListener('index', ({ detail }) => lobbyState.value?.mediaIndexChanged(detail))
+  files.subscribe(() => warnLocal())
+  w2gEmitter.addEventListener('player', ({ detail }) => { if (!playingLocal()) lobbyState.value?.playerStateChanged(detail) })
+  w2gEmitter.addEventListener('index', ({ detail }) => { if (!playingLocal()) lobbyState.value?.mediaIndexChanged(detail) })
 
   COMMON.onLobbyInvite((link) => {
     if (settings.value.w2g || COMMON.getPlatformInfo().development) {

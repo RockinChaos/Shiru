@@ -77,6 +77,13 @@ contextBridge.exposeInMainWorld('torrent', {
    */
   stream: async (id, hash, magnet, base64, onReady) => (await client).streamTorrent({ id, hash, magnet, base64 }, onReady),
   /**
+   * Plays local video files from disk.
+   * @param {string[]} paths Absolute video file paths.
+   * @param {(files: object[]) => void} onReady Receives playable files.
+   * @returns {Promise<void>}
+   */
+  streamLocal: async (paths, onReady) => (await client).streamLocal(paths, onReady),
+  /**
    * Queues a torrent for background downloading.
    * @param {string|Uint8Array} id Torrent identifier or bytes.
    * @param {string} hash Known torrent hash.

@@ -3,14 +3,14 @@ import { files, nowPlaying as media } from '@/modules/player/mediahandler.js'
 import { anilistClient } from '@/modules/providers/anilist/anilist.js'
 import { settings, debugStore } from '@/modules/settings.js'
 import { TORRENT, ELECTRON } from '@/modules/bridge.js'
+import { derived, fromStore, get } from 'svelte/store'
+import { page, goBack } from '@/modules/navigation.js'
 import clipboard from '@/modules/lib/clipboard.js'
 import { cache, caches } from '@/modules/cache.js'
 import { status } from '@/modules/networking.js'
 import { SUPPORTS } from '@/modules/support.js'
-import { page } from '@/modules/navigation.js'
 import { writable } from 'simple-store-svelte'
 import { toast } from '@/modules/lib/toast.js'
-import { derived, fromStore, get } from 'svelte/store'
 import Debug from 'debug'
 const debug = Debug('ui:torrent')
 
@@ -130,6 +130,16 @@ TORRENT.portRequest(_settings).then(async () => {
 function onReady(_files) {
   debug(`Got files request:`, _files?.length)
   files.set(_files)
+}
+
+/**
+ * Closes the empty player and sends the user back to the previous page.
+ * @returns {void}
+ */
+function exitPlayer() {
+  if (files.value.length) return
+  media.value = {}
+  if (page.value === page.PLAYER) goBack()
 }
 
 /**
@@ -286,7 +296,27 @@ export async function add(torrentID, search, hash, magnet, base64 = false) {
       if (torrent?.infoHash && search) await setTorrentMedia(torrent.infoHash, search)
     } catch (error) {
       notify('error', error)
+      exitPlayer()
     }
+  }
+}
+/**
+ * Plays video files from disk.
+ * @param {string[]} paths Absolute video file paths.
+ * @returns {Promise<void>}
+ */
+export async function playLocal(paths) {
+  if (!paths?.length) return
+  debug('Playing local files', paths.length)
+  files.set([])
+  page.navigateTo(page.PLAYER)
+  media.value = { torrent: true }
+  if (SUPPORTS.isAndroid && !settings.value.enableExternal && settings.value.autoFullscreen) document.querySelector('.content-wrapper').requestFullscreen()
+  try {
+    await TORRENT.streamLocal(paths, onReady)
+  } catch (error) {
+    notify('error', error)
+    exitPlayer()
   }
 }
 export async function stage(torrentID, search, hash, base64 = false) {

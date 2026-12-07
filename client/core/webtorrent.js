@@ -1,9 +1,10 @@
-import { makeHash, getInfoHash, hasIntegrity, getProgressAndSize, stringifyQuery, errorToString, TMP, isFlatpak, getStats, diskSpace } from '@client/lib/util.js'
+import { makeHash, getInfoHash, hasIntegrity, getProgressAndSize, stringifyQuery, errorToString, TMP, isFlatpak, getStats, diskSpace, mergeMedia } from '@client/lib/util.js'
 import { sleep, isValidNumber, getRandomInt, stripRootFolder } from '@/modules/util.js'
 import { hex2bin, arr2hex, text2arr } from 'uint8-util'
 import Cache from '@client/lib/torrentcache.js'
 import { SUPPORTS } from '@/modules/support.js'
 import Metadata from '@client/lib/metadata.js'
+import LocalFiles, { localStats } from '@client/engines/native.js'
 import { isDeepStrictEqual } from 'node:util'
 import { spawn } from 'node:child_process'
 import Client from 'bittorrent-tracker'
@@ -49,8 +50,10 @@ export default class TorrentClient {
   torrentPath = ''
   /** @type {Cache} */
   torrentCache = null
-  /** @type {import('webtorrent/lib/file.js').default} */
+  /** @type {import('webtorrent/lib/file.js').default|import('@client/engines/native.js').LocalFile} */
   currentFile = null
+  /** @type {LocalFiles} */
+  localFiles = null
   /** @type {Metadata} */
   metadata = null
   /** @type {number} */
@@ -101,6 +104,7 @@ export default class TorrentClient {
     this.TMPDIR = TMPDIR
     this.torrentPath = this.settings.torrentPathNew || this.TMPDIR || ''
     this.torrentCache = new Cache(this.torrentPath)
+    this.localFiles = new LocalFiles(this.torrentPath)
     this.currentFile = null
 
     this.torrentServer = this.client.createServer({}, 'node').listen(0)
@@ -126,7 +130,10 @@ export default class TorrentClient {
    * @returns {Promise<ReturnType<typeof getStats>|void>} Accepted torrent stats, playable files arrive through onReady.
    */
   async streamTorrent(data, onReady) {
+    const localId = data?.local ? (data.hash || data.id)?.toLowerCase() : [data?.id, data?.hash].find(id => this.localFiles.isLocal(id, this.completed))?.toLowerCase()
+    if (localId) return this.streamLocal(null, onReady, localId)
     const request = onReady ? ++this.playbackRequest : undefined
+    if (onReady) this.#completeLocal().catch(error => this.handleError(error))
     const hash = data && data.hash
     const dataID = data && data.id
     const torrentID = data.base64 ? new Uint8Array(Buffer.from(dataID, 'base64')) : dataID
@@ -142,11 +149,74 @@ export default class TorrentClient {
   }
 
   /**
+   * Plays local files as the current playback, moving any current torrent or local entry out of the way.
+   * @param {string[]|null} paths Absolute video file paths, ignored when an id is given.
+   * @param {((files: object[]) => void)|undefined} onReady Receives playable files.
+   * @param {string|null} [id]
+   * @returns {Promise<object|void>} Entry stats, playable files arrive through onReady.
+   */
+  async streamLocal(paths, onReady, id = null) {
+    let entry = id ? null : await this.localFiles.add(paths)
+    id ??= entry.id
+    const request = ++this.playbackRequest
+    const stale = () => request !== this.playbackRequest || this.client.destroyed || this.destroyed
+    let opened = false
+    const abandon = async () => {
+      if (this.client.destroyed || this.destroyed) return
+      if (this.localFiles.has(id)) {
+        if (opened) await this.#completeLocal()
+        return
+      }
+      if (this.completed.some(torrent => torrent.infoHash === id)) return
+      const stored = await this.localFiles.get(id)
+      if (stored) await this.#completeLocal({ entry: stored })
+    }
+    const play = async () => {
+      if (stale()) return abandon()
+      entry ??= await this.localFiles.get(id)
+      if (!entry) throw new Error('This local file is no longer tracked, add it again from the torrent manager.')
+      if (!this.localFiles.has(id)) {
+        const previous = this.localFiles.session
+        try {
+          await this.localFiles.open(entry)
+          opened = true
+        } catch (error) {
+          // Every file is gone, so the entry is untracked like a torrent whose files were removed.
+          if (await this.localFiles.missing(entry) === entry.files.length) await this.#untrackLocal(id)
+          else await this.#completeLocal({ entry })
+          throw error
+        }
+        if (previous) await this.#completeLocal(previous)
+      }
+      if (stale()) return abandon()
+      const currentTorrent = this.client.torrents.find(torrent => torrent.current)
+      if (currentTorrent) await this.promoteTorrent(currentTorrent, true)
+      if (stale() || !this.localFiles.has(id)) return abandon()
+      this.completed = this.completed.filter(torrent => torrent.infoHash !== id)
+      const stats = localStats(this.localFiles.session.entry, { current: true })
+      this.updateTorrent(id, { current: { id, infoHash: id, local: true, stats } })
+      onReady?.(this.localFiles.descriptors())
+      return stats
+    }
+    const change = this.playbackChange.then(play)
+    this.playbackChange = change.then(() => {}, () => {})
+    return change.catch(error => {
+      if (request === this.playbackRequest) throw error
+    })
+  }
+
+  /**
    * Queues a torrent for background downloading.
    * @param {{id: string|Uint8Array, hash?: string, base64?: boolean}} data Torrent identifier and transfer options.
    * @returns {Promise<ReturnType<typeof getStats>|void>} Accepted torrent stats, readiness is published through updateTorrent.
    */
   async stageTorrent(data) {
+    const localId = [data?.id, data?.hash].find(id => this.localFiles.isLocal(id, this.completed))?.toLowerCase()
+    if (localId) {
+      const entry = await this.localFiles.get(localId)
+      if (!entry) throw new Error('This local file is no longer tracked, add it again from the torrent manager.')
+      return localStats(entry, { current: this.localFiles.has(localId) })
+    }
     const hash = data && data.hash
     const dataID = data && data.id
     const torrentID = data.base64 ? new Uint8Array(Buffer.from(dataID, 'base64')) : dataID
@@ -369,6 +439,26 @@ export default class TorrentClient {
   }
 
   /**
+   * Sets a local entry as completed. A session that is still being served is closed first.
+   * @private
+   * @param {{entry: import('@client/engines/native.js').LocalEntry, files?: object[]}|null} [session] Session or bare entry to complete, the active session by default.
+   * @param {boolean} [missing=false] Whether some of its files are missing on disk.
+   * @returns {Promise<void>}
+   */
+  async #completeLocal(session = this.localFiles.session, missing = false) {
+    if (!session) return
+    if (session.files?.includes(this.currentFile)) {
+      this.metadata?.destroy()
+      this.metadata = null
+      this.currentFile = null
+    }
+    if (this.localFiles.session === session) this.localFiles.close()
+    const stats = localStats(session.entry, { missing })
+    this.completed = Array.from(new Map([...(this.completed || []), stats].map(item => [item.infoHash, item])).values())
+    this.updateTorrent(stats.infoHash, { completed: stats })
+  }
+
+  /**
    * Finishes initialization and publishes lifecycle updates once the torrent is ready.
    * @param {Torrent} torrent Torrent accepted by the engine.
    * @param {object} cache Cached torrent metadata, when available.
@@ -539,8 +629,24 @@ export default class TorrentClient {
         await this.torrentCache.delete(torrent.name, this.torrentPath)
       }
     }
+    const localIds = await this.localFiles.list()
+    for (const id of localIds) {
+      if (this.localFiles.has(id)) continue
+      const local = await this.localFiles.inspect(id)
+      if (!local) continue
+      if (local.lost) {
+        removedCount++
+        await this.#untrackLocal(id)
+        continue
+      }
+      if (excludeHashes.has(id)) continue
+      missingCount++
+      const stats = localStats(local.entry, { missing: local.missing })
+      recovered.push(stats)
+      this.updateTorrent(id, { completed: stats })
+    }
     if (recovered.length) this.completed = Array.from(new Map([...(this.completed || []), ...recovered].map(item => [item.infoHash, item])).values())
-    return { scannedCount: keys.length + skipped, missingCount, removedCount, limitReached }
+    return { scannedCount: keys.length + skipped + localIds.length, missingCount, removedCount, limitReached }
   }
 
   /**
@@ -556,7 +662,7 @@ export default class TorrentClient {
     if (current) {
       debug('Loading last torrent: ', JSON.stringify(current))
       if (current?.length || (typeof current === 'object' && Object.keys(current).length)) {
-        this.streamTorrent({ id: current?.id ?? current, hash: current?.infoHash }, onReady).catch(error => this.handleError(error))
+        this.streamTorrent({ id: current?.id ?? current, hash: current?.infoHash, local: current?.local }, onReady).catch(error => this.handleError(error))
       }
     }
     for (const source of staging || []) {
@@ -571,7 +677,16 @@ export default class TorrentClient {
       else this.updateTorrent(hash, { untrack: true })
     }
     debug('Loaded seeding torrents:', JSON.stringify(seeding))
+    const localIds = new Set(await this.localFiles.list())
     const stats = await Promise.all((completed || []).map(async (hash) => {
+      if (localIds.has(hash?.toLowerCase?.())) {
+        const local = await this.localFiles.inspect(hash.toLowerCase())
+        if (!local || local.lost) {
+          await this.#untrackLocal(hash.toLowerCase())
+          return null
+        }
+        return localStats(local.entry, { missing: local.missing })
+      }
       const cache = await this.torrentCache.get(hash)
       if (!cache?.infoHash || !(await this.torrentCache.exists(cache.name, this.torrentPath))) {
         this.updateTorrent(hash, { untrack: true })
@@ -628,6 +743,7 @@ export default class TorrentClient {
    * @returns {Promise<void>} Resolves after removing the torrent and cached files.
    */
   async untrack(id) { // User really doesn't want this, delete from cache and remove the file. (Probably should implement a prompt asking if the user wants to keep the associated files).
+    if (this.localFiles.isLocal(id, this.completed)) return this.#untrackLocal(id.toLowerCase())
     await this.mediaWrites.get(id)?.catch(() => {})
     await this.removals.get(id)
     const untrack = this.client.torrents.find(torrent => torrent.infoHash === id)
@@ -648,6 +764,27 @@ export default class TorrentClient {
   }
 
   /**
+   * Forgets a local entry and deletes its cache file, stopping it first when it is playing.
+   * @private
+   * @param {string} id
+   * @returns {Promise<void>}
+   */
+  async #untrackLocal(id) {
+    await this.mediaWrites.get(id)?.catch(() => {})
+    if (this.localFiles.has(id)) {
+      this.playbackRequest++
+      this.metadata?.destroy()
+      this.metadata = null
+      this.currentFile = null
+      this.localFiles.close()
+      this.updateTorrent(null, { current: {} })
+    }
+    await this.localFiles.delete(id)
+    this.completed = this.completed.filter(torrent => torrent.infoHash !== id)
+    this.updateTorrent(id, { untrack: true })
+  }
+
+  /**
    * Unloads current playback or restores an explicitly supplied torrent as completed.
    * @param {string|{infoHash?: string, hash?: string, torrent?: string}|null} data Torrent to unload, or null for current playback.
    * @returns {Promise<void>} Resolves after unloading or scheduling restoration.
@@ -655,6 +792,15 @@ export default class TorrentClient {
   async unload(data = null) {
     if (!data) {
       const request = ++this.playbackRequest
+      if (this.localFiles.session) {
+        const change = this.playbackChange.then(async () => {
+          if (request !== this.playbackRequest || this.client.destroyed || this.destroyed) return
+          await this.#completeLocal()
+          this.updateTorrent(null, { current: {} })
+        })
+        this.playbackChange = change.then(() => {}, () => {})
+        return change
+      }
       const current = this.client.torrents.find(torrent => torrent.current)
       if (!current) return
       const cache = await this.torrentCache.get(current.infoHash)
@@ -677,6 +823,13 @@ export default class TorrentClient {
       this.playbackChange = change.then(() => {}, () => {})
       return change
     } else if (data) {
+      const localId = data?.local ? data.infoHash?.toLowerCase() : [data?.infoHash, data?.torrent, data?.id, data].find(id => this.localFiles.isLocal(id, this.completed))?.toLowerCase()
+      if (localId) {
+        if (this.localFiles.has(localId)) return this.unload(null)
+        const local = await this.localFiles.inspect(localId)
+        if (local) await this.#completeLocal(local, local.missing)
+        return
+      }
       const target = data?.hash && this.client.torrents.find(torrent => torrent.infoHash === data.torrent)
       const request = target?.current ? ++this.playbackRequest : this.playbackRequest
       const cache = await this.torrentCache.get(data?.infoHash || (data?.hash && data?.torrent) || (await getInfoHash(data?.torrent || data)))
@@ -696,8 +849,6 @@ export default class TorrentClient {
     }
   }
 
-  // TODO: addLocalFiles
-
   /**
    * Saves one file's media mapping, or default torrent media before individual files have media.
    * @param {string} hash
@@ -707,6 +858,7 @@ export default class TorrentClient {
    */
   setMedia(hash, data, overwrite = true) {
     hash = hash.toLowerCase()
+    if (this.localFiles.isLocal(hash, this.completed)) return this.#setLocalMedia(hash, data, overwrite)
     const torrent = this.client.torrents.find(torrent => torrent.infoHash === hash && !torrent.destroyed && !torrent._removal)
     const torrentStore = torrent?._cacheStore || this.torrentCache
     const pending = Promise.allSettled([this.removals.get(hash), torrent?._cacheWrite, this.mediaWrites.get(hash)]).then(async () => {
@@ -717,33 +869,7 @@ export default class TorrentClient {
       const source = torrent || cache
       if (data.path && !source.files?.some(file => file.path.replaceAll('\\', '/') === data.path.replaceAll('\\', '/'))) throw new Error('Unknown torrent file')
       const previous = torrent?.media || cache?.media || {}
-      const media = { ...previous, files: { ...previous.files } }
-      const { path, fileHash, ...fileMedia } = data
-      for (const key of Object.keys(fileMedia)) {
-        if (fileMedia[key] == null) delete fileMedia[key]
-      }
-      for (const key of ['episode', 'season']) {
-        if (typeof fileMedia[key] === 'boolean') delete fileMedia[key]
-        else if (typeof fileMedia[key] === 'string' && Number.isFinite(Number(fileMedia[key])) && !Number.isInteger(Number(fileMedia[key]))) fileMedia[key] = Number(fileMedia[key])
-      }
-      const paths = fileHash ? (source.files || []).filter(file => makeHash(`${hash}:${file.name}:${file.length}`) === fileHash.toLowerCase()).map(file => file.path) : [path]
-      let changed = false
-      for (const path of paths) {
-        const key = path && stripRootFolder(path)
-        const target = key ? media.files[key] : media.default
-        if ((!overwrite && target) || (!key && Object.values(media.files).some(file => file.anilist_id || file.mal_id))) continue
-        if (target?.locked && !fileMedia.locked) continue
-        const updated = { ...fileMedia }
-        if (!updated.mal_id && target?.mal_id && updated.anilist_id === target.anilist_id) updated.mal_id = target.mal_id
-        if (!updated.anilist_id && updated.mal_id && updated.mal_id === target?.mal_id && target.anilist_id) updated.anilist_id = target.anilist_id
-        if (key) media.files[key] = updated
-        else media.default = updated
-        changed = true
-      }
-      if (media.default && Object.values(media.files).some(file => file.anilist_id || file.mal_id)) {
-        delete media.default
-        changed = true
-      }
+      const { media, changed } = mergeMedia(hash, previous, source.files || [], data, overwrite)
       if (!changed) return previous
       if (cache) {
         await torrentStore.set(hash, {
@@ -776,6 +902,33 @@ export default class TorrentClient {
   }
 
   /**
+   * Saves a media mapping for a local entry.
+   * @private
+   * @param {string} id
+   * @param {import('@/types').FileMedia & {path?: string, fileHash?: string}} data
+   * @param {boolean} overwrite
+   * @returns {Promise<import('@/types').TorrentMedia>}
+   */
+  #setLocalMedia(id, data, overwrite) {
+    const pending = Promise.resolve(this.mediaWrites.get(id)).catch(() => {}).then(async () => {
+      const result = await this.localFiles.setMedia(id, data.path, (previous, files) => mergeMedia(id, previous, files, data, overwrite))
+      if (!result) {
+        if (!overwrite) return {}
+        throw new Error('Cannot save media for an untracked local file')
+      }
+      const { media, changed } = result
+      if (!changed) return media
+      const completed = this.completed.find(torrent => torrent.infoHash === id)
+      if (completed) completed.media = media
+      return media
+    })
+    this.mediaWrites.set(id, pending)
+    return pending.finally(() => {
+      if (this.mediaWrites.get(id) === pending) this.mediaWrites.delete(id)
+    })
+  }
+
+  /**
    * Selects a playable file and prepares metadata for internal playback.
    * Handles file selection/deselection, streaming metadata, and external player launching.
    * @param {string} id Info hash of the torrent to play.
@@ -785,7 +938,24 @@ export default class TorrentClient {
    */
   async setPlayback(id, path, external) {
     const request = ++this.playbackRequest
-    if (id && path) {
+    if (this.localFiles.has(id)) {
+      const found = this.localFiles.find(id, path)
+      if (!found) return
+      if (this.playerProcess) {
+        this.playerProcess.kill()
+        this.playerProcess = null
+      }
+      if (this.currentFile) {
+        this.currentFile.removeAllListeners('stream')
+        this.currentFile.removeAllListeners('iterator')
+      }
+      this.metadata?.destroy?.()
+      this.metadata = null
+      this.currentFile = found
+      if (!(external && (SUPPORTS.isAndroid || this.settings.playerPath))) {
+        this.metadata = new Metadata(found, this.localFiles.session.files)
+      } else return true
+    } else if (id && path) {
       const torrent = await this.client.get(id)
       if (request !== this.playbackRequest || this.client.destroyed || this.destroyed || !torrent || torrent.destroyed || torrent._removal) return
       const found = torrent.files.find(file => file.path === path)
@@ -799,7 +969,7 @@ export default class TorrentClient {
       if (this.currentFile) {
         this.currentFile.removeAllListeners('stream')
         this.currentFile.removeAllListeners('iterator')
-        if (this.settings.torrentStreamedDownload && !this.currentFile._destroyed && found.progress < 1) this.currentFile.deselect()
+        if (this.settings.torrentStreamedDownload && !this.currentFile._destroyed && found.progress < 1) this.currentFile.deselect?.()
       }
       if (this.settings.torrentStreamedDownload && found.progress < 1) {
         this.client.torrents.filter(_torrent => (_torrent.staging || _torrent.seeding) && Array.isArray(_torrent.files)).forEach(_torrent => {
@@ -852,7 +1022,8 @@ export default class TorrentClient {
    * @returns {Promise<string|void>} HTTP stream URL when external playback is available.
    */
   async launchExternal(path, externalWatched = () => {}) {
-    const found = this.client.torrents.find(_torrent => _torrent.current)?.files?.find(file => file.path === path)
+    const local = this.localFiles.findByPath(path)
+    const found = local?.file || this.client.torrents.find(_torrent => _torrent.current)?.files?.find(file => file.path === path)
     if (!found) return
     if (this.playerProcess) {
       this.playerProcess.removeAllListeners('close')
@@ -860,7 +1031,7 @@ export default class TorrentClient {
       this.playerProcess = null
     }
     if (this.settings.playerPath) {
-      const url = '' + new URL('http://localhost:' + this.torrentServer.address().port + found.streamURL)
+      const url = local ? local.file.path : '' + new URL('http://localhost:' + this.torrentServer.address().port + found.streamURL)
       this.playerProcess = spawn(this.settings.playerPath, [url])
       this.playerProcess.stdout.on('data', () => {})
       this.playerProcess.once('close', () => {
@@ -869,7 +1040,7 @@ export default class TorrentClient {
         externalWatched()
       })
       return url
-    } else if (SUPPORTS.isAndroid) return `http://localhost:${this.torrentServer.address().port}${found.streamURL}`
+    } else if (SUPPORTS.isAndroid) return local ? local.url : `http://localhost:${this.torrentServer.address().port}${found.streamURL}`
   }
 
   /**
@@ -991,6 +1162,7 @@ export default class TorrentClient {
    * @returns {(ReturnType<typeof getStats> & {fileProgress: number})|null}
    */
   getTorrentStats(infoHash) {
+    if (this.localFiles.has(infoHash)) return { ...localStats(this.localFiles.session.entry, { current: true }), fileProgress: 1 }
     const torrent = this.client.torrents.find(torrent => torrent.infoHash === infoHash && !torrent.destroyed && !torrent._removal)
     if (!torrent) return null
     return {
@@ -1012,6 +1184,7 @@ export default class TorrentClient {
     this.client.throttleUpload(this.settings.uploadLimit)
     this.torrentPath = this.settings.torrentPathNew || this.TMPDIR || ''
     this.torrentCache = new Cache(this.torrentPath)
+    this.localFiles.setPath(this.torrentPath)
   }
 
   /**
@@ -1113,6 +1286,7 @@ export default class TorrentClient {
     }
     this.tracker?.destroy(() => null)
     this.metadata?.destroy?.()
+    this.localFiles?.destroy?.()
     this.torrentServer?.close?.()
     this.destroyed = Promise.allSettled([
       ...this.removals.values(),

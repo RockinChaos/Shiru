@@ -1,8 +1,8 @@
-import { createHash } from 'crypto'
-import { videoRx } from '@/modules/util.js'
-import querystring from 'querystring'
-import parseTorrent from 'parse-torrent'
+import { videoRx, stripRootFolder } from '@/modules/util.js'
 import { stat, statfs } from 'fs/promises'
+import parseTorrent from 'parse-torrent'
+import querystring from 'querystring'
+import { createHash } from 'crypto'
 import { statSync } from 'fs'
 import path from 'path'
 import os from 'os'
@@ -89,6 +89,27 @@ export async function hasIntegrity(cache, torrentPath) {
   } catch {
     return false
   }
+}
+
+/**
+ * Parses a single byte range header.
+ * @param {string|undefined} header Range header value.
+ * @param {number} length File size in bytes.
+ * @returns {{start: number, end: number}|null|-1} Range, null for the whole file, -1 when unsatisfiable.
+ */
+export function parseRange(header, length) {
+  const match = /^bytes=(\d*)-(\d*)/.exec(header || '')
+  if (!match || (!match[1] && !match[2])) return null
+  let start, end
+  if (!match[1]) {
+    start = Math.max(length - Number(match[2]), 0)
+    end = length - 1
+  } else {
+    start = Number(match[1])
+    end = match[2] ? Math.min(Number(match[2]), length - 1) : length - 1
+  }
+  if (start > end || start >= length) return -1
+  return { start, end }
 }
 
 /**
@@ -237,4 +258,44 @@ function getPieces(torrent) {
     if (downloading.has(index)) return 1
     return 0
   })
+}
+
+/**
+ * Applies one file or default media mapping on top of a torrent's media map.
+ * @param {string} hash
+ * @param {import('@/types').TorrentMedia} previous
+ * @param {{path: string, name: string, length: number}[]} files
+ * @param {import('@/types').FileMedia & {path?: string, fileHash?: string}} data
+ * @param {boolean} overwrite
+ * @returns {{media: import('@/types').TorrentMedia, changed: boolean}}
+ */
+export function mergeMedia(hash, previous, files, data, overwrite) {
+  const media = { ...previous, files: { ...previous.files } }
+  const { path, fileHash, ...fileMedia } = data
+  for (const key of Object.keys(fileMedia)) {
+    if (fileMedia[key] == null) delete fileMedia[key]
+  }
+  for (const key of ['episode', 'season']) {
+    if (typeof fileMedia[key] === 'boolean') delete fileMedia[key]
+    else if (typeof fileMedia[key] === 'string' && Number.isFinite(Number(fileMedia[key])) && !Number.isInteger(Number(fileMedia[key]))) fileMedia[key] = Number(fileMedia[key])
+  }
+  const paths = fileHash ? files.filter(file => makeHash(`${hash}:${file.name}:${file.length}`) === fileHash.toLowerCase()).map(file => file.path) : [path]
+  let changed = false
+  for (const path of paths) {
+    const key = path && stripRootFolder(path)
+    const target = key ? media.files[key] : media.default
+    if ((!overwrite && target) || (!key && Object.values(media.files).some(file => file.anilist_id || file.mal_id))) continue
+    if (target?.locked && !fileMedia.locked) continue
+    const updated = { ...fileMedia }
+    if (!updated.mal_id && target?.mal_id && updated.anilist_id === target.anilist_id) updated.mal_id = target.mal_id
+    if (!updated.anilist_id && updated.mal_id && updated.mal_id === target?.mal_id && target.anilist_id) updated.anilist_id = target.anilist_id
+    if (key) media.files[key] = updated
+    else media.default = updated
+    changed = true
+  }
+  if (media.default && Object.values(media.files).some(file => file.anilist_id || file.mal_id)) {
+    delete media.default
+    changed = true
+  }
+  return { media, changed }
 }

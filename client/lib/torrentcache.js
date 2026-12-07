@@ -1,5 +1,5 @@
-import { join } from 'path'
 import { mkdir, readFile, writeFile, unlink, access, opendir, stat } from 'fs/promises'
+import { join, dirname } from 'path'
 import parseTorrent from 'parse-torrent'
 import bencode from 'bencode'
 
@@ -41,6 +41,16 @@ const codecs = {
       }
       return media
     }
+  },
+  local: {
+    encode: value => value ? 1 : 0,
+    decode: value => !!value
+  },
+  name: {
+    decode: value => ArrayBuffer.isView(value) ? Buffer.from(value).toString() : value
+  },
+  files: {
+    decode: value => Array.isArray(value) ? value.map(file => ({ path: Buffer.from(file.path).toString(), size: file.size })) : []
   }
 }
 
@@ -49,10 +59,11 @@ export default class Cache {
   /**
    * Creates a new TorrentStore instance with a cache folder inside the given torrent path.
    * @param {string} torrentPath Base path where the cache folder will be created, this SHOULD be where WebTorrent is storing its files!
+   * @param {string} [subfolder] Optional folder inside the cache folder, such as 'local' for local file entries. It is only created on the first write.
    */
-  constructor(torrentPath) {
-    const targetPath = join(torrentPath, 'shiru-cache')
-    this.cacheFolder = mkdir(targetPath, { recursive: true }).then(() => targetPath)
+  constructor(torrentPath, subfolder = '') {
+    const targetPath = join(torrentPath, 'shiru-cache', subfolder)
+    this.cacheFolder = subfolder ? Promise.resolve(targetPath) : mkdir(targetPath, { recursive: true }).then(() => targetPath)
   }
 
   /**
@@ -68,9 +79,11 @@ export default class Cache {
       if (!stats.isFile() || stats.size > MAX_ENTRY_SIZE) return null
       const data = await readFile(path)
       if (!data.length) return null
-      const parsed = await parseTorrent(data)
+      const decoded = bencode.decode(data)
+      // Local file entries are flagged and are not torrents, so they skip parsing and every field is decoded as a custom field.
+      const parsed = decoded.local ? {} : await parseTorrent(data)
       const customFields = {}
-      for (const [key, value] of Object.entries(bencode.decode(data))) {
+      for (const [key, value] of Object.entries(decoded)) {
         if (!(key in parsed)) customFields[key] = codecs[key]?.decode ? codecs[key].decode(value) : value
       }
       const { announce, urlList, ...safeParsed } = { ...parsed, ...customFields }
@@ -97,6 +110,7 @@ export default class Cache {
     } catch (error) {
       if (error.code === 'ENOENT') {
         try {
+          await mkdir(dirname(path), { recursive: true })
           await writeFile(path, buffer, { mode: 0o666 })
         } catch (error) {
           console.debug(error)
@@ -170,7 +184,7 @@ export default class Cache {
         keys.push(item.name)
       }
     } catch (error) {
-      console.debug(error)
+      if (error.code !== 'ENOENT') console.debug(error)
     }
     return { keys, skipped, limitReached }
   }

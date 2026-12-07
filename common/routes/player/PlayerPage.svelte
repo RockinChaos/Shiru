@@ -917,7 +917,7 @@
     if (resolve) modal.open(modal.FILE_MANAGER)
     else autoPlay(true)
   }
-  const buffer = $derived($currentStats.fileProgress * 100)
+  const buffer = $derived(current?.local ? 100 : $currentStats.fileProgress * 100)
 
   let currentSkippable = $state(null)
   function checkSkippableChapters () {
@@ -1266,7 +1266,7 @@
       </div>
     {/if}
     <div class='d-flex justify-content-center bottom-0 d-title d-filler' class:col-4={$settings.playerTitleTop}>
-      <TorrentStats visible={$settings.playerTorrentStats && (!SUPPORTS.isAndroid || !$pictureInPicture)} />
+      <TorrentStats visible={$settings.playerTorrentStats && !current?.local && (!SUPPORTS.isAndroid || !$pictureInPicture)} />
       {#if resolvePrompt}
         <div class='position-absolute text-monospace rounded skipPrompt d-flex flex-column align-items-center text-center bg-dark-light p-20 z-50 mt-60' class:w-500={SUPPORTS.isAndroid}>
           <div class='skipFont'>

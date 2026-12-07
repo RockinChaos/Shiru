@@ -1,5 +1,6 @@
 import { ipcMain, dialog } from 'electron'
 import { readFile, writeFile } from 'fs/promises'
+import { videoExtensions } from '@/modules/util.js'
 
 export default class Dialog {
 
@@ -40,14 +41,13 @@ export default class Dialog {
         return { error: true }
       }
     })
-    // TODO: Add support for media file selection, currently only supports torrent files
     ipcMain.handle('common:pickMediaFiles', async () => {
       const { filePaths, canceled } = await dialog.showOpenDialog({
-        title: 'Select torrent files to import', // 'Select media file(s) or torrent(s), selecting more than one media file creates a batch.'
+        title: 'Select media file(s) or torrent(s), selecting more than one media file creates a batch.',
         properties: ['openFile', 'multiSelections'],
         filters: [{
-          name: 'Torrent', // 'Media Files & Torrents'
-          extensions: ['torrent'] // [ '3g2', '3gp', 'asf', 'avi', 'dv', 'flv', 'gxf', 'm2ts', 'm4a', 'm4b', 'm4p', 'm4r', 'm4v', 'mkv', 'mov', 'mp4', 'mpd', 'mpeg', 'mpg', 'mxf', 'nut', 'ogm', 'ogv', 'swf', 'ts', 'vob', 'webm', 'wmv', 'wtv', 'torrent' ]
+          name: 'Media Files & Torrents',
+          extensions: [...videoExtensions, 'torrent']
         }]
       })
       if (canceled || !filePaths.length) return {}
