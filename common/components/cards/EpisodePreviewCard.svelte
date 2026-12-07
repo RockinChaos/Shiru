@@ -12,6 +12,7 @@
   import { findTorrents } from '@/modules/torrent.js'
   import { liveAnimeEpisodeProgress } from '@/modules/anime/animeprogress.js'
   import { anilistClient } from '@/modules/providers/anilist/anilist.js'
+  import Helper from '@/modules/providers/helper.js'
   import { settings } from '@/modules/settings.js'
   import { mediaCache } from '@/modules/cache.js'
   import { modal } from '@/modules/navigation.js'
@@ -91,7 +92,7 @@
       <div class='col pr-10'>
         <div class='text-white font-weight-very-bold font-size-16 title overflow-hidden'>
           {#if media?.mediaListEntry?.status}
-            <div style:--statusColor={statusColorMap[media.mediaListEntry.status]} class='list-status-circle d-inline-flex overflow-hidden mr-5' role='img' data-toggle='tooltip' aria-label={media.mediaListEntry.status}></div>
+            <div style:--statusColor={statusColorMap[media.mediaListEntry.status]} class='list-status-circle d-inline-flex overflow-hidden mr-5' role='img' data-toggle='tooltip' aria-label={Helper.statusName[media.mediaListEntry.status]}></div>
           {/if}
           {anilistClient.title(media) || data.parseObject.anime_title}
         </div>

@@ -8,6 +8,7 @@
   import { anilistClient, currentYear } from '@/modules/providers/anilist/anilist.js'
   import { baseFontSize, resizeObserver } from '@/modules/util.js'
   import { mediaCache, fromCache } from '@/modules/cache.js'
+  import Helper from '@/modules/providers/helper.js'
   import { settings } from '@/modules/settings.js'
   import { modal } from '@/modules/navigation.js'
   import { writable } from 'simple-store-svelte'
@@ -65,7 +66,7 @@
         <div class='px-15 py-10 bg-dark-dim'>
           <h5 class='m-0 text-white text-capitalize font-weight-bold title'>
             {#if media.mediaListEntry?.status}
-              <div style:--statusColor={statusColorMap[media.mediaListEntry.status]} class='list-status-circle d-inline-flex overflow-hidden mr-5' role='img' aria-label={media.mediaListEntry.status}></div>
+              <div style:--statusColor={statusColorMap[media.mediaListEntry.status]} class='list-status-circle d-inline-flex overflow-hidden mr-5' role='img' data-toggle='tooltip' aria-label={Helper.statusName[media.mediaListEntry.status]}></div>
             {/if}
             {anilistClient.title(media)}
           </h5>

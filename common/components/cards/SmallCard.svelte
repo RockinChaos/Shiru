@@ -9,6 +9,7 @@
   import { anilistClient, currentYear } from '@/modules/providers/anilist/anilist.js'
   import { CalendarDays, Tv, ThumbsUp, ThumbsDown } from '@/modules/lib/icons.js'
   import { mediaCache, fromCache } from '@/modules/cache.js'
+  import Helper from '@/modules/providers/helper.js'
   import { settings } from '@/modules/settings.js'
   import { modal } from '@/modules/navigation.js'
   import { writable } from 'simple-store-svelte'
@@ -148,7 +149,7 @@
     {/if}
     <div class='text-white font-weight-very-bold font-size-16 title overflow-hidden' class:mb-10={type || type === 0}>
       {#if media.mediaListEntry?.status}
-        <div style:--statusColor={statusColorMap[media.mediaListEntry.status]} class='list-status-circle d-inline-flex overflow-hidden mr-5' role='img' aria-label={media.mediaListEntry.status}></div>
+        <div style:--statusColor={statusColorMap[media.mediaListEntry.status]} class='list-status-circle d-inline-flex overflow-hidden mr-5' role='img' data-toggle='tooltip' aria-label={Helper.statusName[media.mediaListEntry.status]}></div>
       {/if}
       {anilistClient.title(media)}
     </div>
