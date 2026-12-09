@@ -73,7 +73,7 @@
         for (const profile of profiles.value) {
           if (sync.value.includes(getProfileKey(profile))) {
             const anilist = profile.viewer?.data?.Viewer?.avatar
-            const listId = (anilist ? { id: (await anilistClient.getUserLists({userID: profile.viewer.data.Viewer.id, token: profile.token}))?.data?.MediaListCollection?.lists?.flatMap(list => list.entries).find(({ media: listMedia }) => listMedia.id === media.id)?.media?.mediaListEntry?.id } : { idMal: media.idMal })
+            const listId = (anilist ? { id: (await anilistClient.profileListEntry(media.id, profile))?.id } : { idMal: media.idMal })
             if (listId?.id || listId?.idMal) {
               const res = await Helper.delete(media, {...listId, token: profile.token, refresh_in: profile.refresh_in, anilist})
               printToast(res, description, false, profile)
@@ -105,10 +105,9 @@
           for (const profile of profiles.value) {
             if (sync.value.includes(getProfileKey(profile))) {
               const anilist = profile.viewer?.data?.Viewer?.avatar
-              const lists = anilist ? (await anilistClient.getUserLists({userID: profile.viewer.data.Viewer.id, token: profile.token}))?.data?.MediaListCollection?.lists?.flatMap(list => list.entries).find(({ media: listMedia }) => listMedia.id === media.id)?.media?.mediaListEntry?.customLists?.filter(list => list.enabled).map(list => list.name) : []
               const res = await Helper.entry(media, {
                 ...variables,
-                lists,
+                lists: undefined,
                 score: (anilist ? (score * 10) : score),
                 token: profile.token,
                 refresh_in: profile.refresh_in,

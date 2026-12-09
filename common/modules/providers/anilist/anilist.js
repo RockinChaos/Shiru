@@ -279,7 +279,7 @@ class AnilistClient {
           if (this.mutationQueue.hasPending) return this.#flushMutationQueue()
         }).catch(error => debug('Failed to refresh user lists after coming online:', error))
       })
-      mediaCache.subscribe(debounce(() => this.#syncListEntries().catch(error => debug('Failed to sync user lists with the media cache:', error)), 2_000))
+      mediaCache.subscribe(debounce(() => this.#syncListEntries().catch(error => debug('Failed to sync user lists with the media cache:', error)), 1_000))
     } else {
       uniqueStore(status).subscribe(value => {
         if (!(previousStatus.value.match(/offline/i) && value === 'online') || !this.mutationQueue.hasPending) return
@@ -657,6 +657,23 @@ class AnilistClient {
     return res
   }
 
+  /**
+   * @param {number} mediaId
+   * @param {{ token: string, viewer: { data: { Viewer: { id: number } } } }} profile
+   * @returns {Promise<{ id: number } | undefined>}
+   */
+  async profileListEntry(mediaId, profile) {
+    if (status.value.match(/offline/i)) return
+    debug(`Getting the list entry for ${mediaId} of profile ${profile.viewer.data.Viewer.id}`)
+    const query = /* js */`
+      query($userId: Int, $mediaId: Int) {
+        MediaList(userId: $userId, mediaId: $mediaId, type: ANIME) {
+          id
+        }
+      }`
+    return (await this.alRequest(query, { userId: profile.viewer.data.Viewer.id, mediaId, token: profile.token, sort: 'OMIT' }))?.data?.MediaList ?? undefined
+  }
+
   async updateListEntry(mediaId, listEntry) {
     const result = this.#listPromise.then(async () => {
       this.#deletedEntries.delete(mediaId)
@@ -914,7 +931,7 @@ class AnilistClient {
       try {
         return await this.alRequest(query, variables)
       } catch {
-        return this.fallbackSearch(variables)
+        return { ...(await this.fallbackSearch(variables)), fallback: true }
       }
     })()
 
@@ -932,14 +949,16 @@ class AnilistClient {
     let fetchedIDS = []
     let currentPage = 1
     let failedRes
+    let fallback = false
     while (true) { // cycle until all paged ids are resolved.
       const res = await this.searchIDS({ ...variables, page: currentPage, perPage: 50, ...(variables?.id && variables?.id?.length !== 0 ? { id: [...new Set(variables.id)] } : { idMal: [...new Set(variables.idMal)] }) })
       if (!res?.data && res?.errors) { failedRes = res }
+      if (res?.fallback) fallback = true
       if (res?.data?.Page.media) fetchedIDS = fetchedIDS.concat(res?.data?.Page.media)
       if (!res?.data?.Page.pageInfo.hasNextPage) break
       currentPage++
     }
-    return cache.cacheEntry(caches.QUERY_SEARCH_IDS, JSON.stringify(variables), { ...variables, ...(malClient.userID ? { fillLists: malClient.userLists.value } : {}) }, ({ ...(failedRes || failedRes?.errors ? {errors: failedRes?.errors ? failedRes.errors : failedRes} : {}), data: { Page: {  pageInfo: { hasNextPage: false }, media: fetchedIDS } } }), Date.now() + getRandomInt(34, 46) * 60 * 1_000)
+    return cache.cacheEntry(caches.QUERY_SEARCH_IDS, JSON.stringify(variables), { ...variables, ...(malClient.userID ? { fillLists: malClient.userLists.value } : {}) }, ({ ...(failedRes || failedRes?.errors ? {errors: failedRes?.errors ? failedRes.errors : failedRes} : {}), ...(fallback ? { fallback } : {}), data: { Page: {  pageInfo: { hasNextPage: false }, media: fetchedIDS } } }), Date.now() + getRandomInt(34, 46) * 60 * 1_000)
   }
 
   /** @returns {Promise<import('@/modules/providers/anilist/al.d.ts').PagedQuery<{ airingSchedules: { airingAt: number, episode: number }[]}>>} */
@@ -1172,6 +1191,8 @@ class AnilistClient {
   queuedMediaIDs = new Set()
   /** @type {Map<number, { promise: Promise, resolve: Function, reject: Function }>} */
   mediaIDHandlers = new Map()
+  /** @type {Map<number, { at: number, adult: string }>} */
+  missingMediaIDs = new Map()
   /**
    * Processes all queued media IDs in a single batch.
    * Resolves or rejects the stored promises when the data is fetched or if an error occurs.
@@ -1193,8 +1214,10 @@ class AnilistClient {
       return
     }
     const mediaMap = new Map((result?.data?.Page?.media || []).map(media => [media.id, media]))
+    const trusted = !result?.errors?.length && !result?.fallback && !status.value.match(/offline/i)
     for (const id of ids) {
       const media = mediaMap.get(id) ?? null
+      if (!media && trusted) this.missingMediaIDs.set(id, { at: Date.now(), adult: settings.value.adult })
       const handler = this.mediaIDHandlers.get(id) || {}
       handler?.resolve(media)
       this.mediaIDHandlers.delete(id)
@@ -1227,6 +1250,8 @@ class AnilistClient {
   requestMediaID(id) {
     debug(`Requesting media ID: ${id}`, `Current queue: ${Array.from(this.queuedMediaIDs)}`)
     if (status.value.match(/offline/i)) return Promise.resolve(null)
+    const missing = this.missingMediaIDs.get(id)
+    if (missing?.adult === settings.value.adult && Date.now() - missing.at < 10 * 60 * 1_000) return Promise.resolve(null)
     if (this.mediaIDHandlers.get(id)?.promise) return this.mediaIDHandlers.get(id).promise
     let resolveFn, rejectFn
     const promise = new Promise((resolve, reject) => { resolveFn = resolve; rejectFn = reject })

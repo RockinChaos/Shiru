@@ -3,7 +3,7 @@ import { writable } from 'simple-store-svelte'
 import { anilistClient } from '@/modules/providers/anilist/anilist.js'
 import { malDubs } from '@/modules/anime/animedubs.js'
 import { isSubbedProgress } from '@/modules/anime/animeprogress.js'
-import { settings, isAuthorized, alToken } from '@/modules/settings.js'
+import { settings, isAuthorized, alToken, malToken } from '@/modules/settings.js'
 import { cache, caches, mapStatus } from '@/modules/cache.js'
 import { handlePlay } from '@/modules/player/playback.js'
 import { getEpisodeMetadataForMedia } from '@/modules/episodes.js'
@@ -94,7 +94,8 @@ class AiringFeeds {
         const delayedEpisodes = (await airingSchedule.dubAiringLists.value)?.filter(entry => new Date(entry.delayedFrom) <= new Date() && new Date(entry.delayedUntil) > new Date()).flatMap(entry => Array.from({ length: entry.episodeNumber - (entry.subtractedEpisodeNumber || entry.episodeNumber) + 1 }, (_, i) => (entry.subtractedEpisodeNumber || entry.episodeNumber) + i)?.filter(episode => !cache.getEntry(caches.NOTIFICATIONS, 'delayedDubs').includes(`${entry?.media?.media?.id}:${episode}:${entry.delayedUntil}`))?.map(episode => ({ ...entry, episodeNumber: episode, subtractedEpisodeNumber: undefined })))
         debug(`Found ${delayedEpisodes?.length} new delayed episodes${delayedEpisodes?.length ? '.. notifying!' : ''}`)
         if (!delayedEpisodes?.length) return
-        await anilistClient.searchAllIDS({ id: delayedEpisodes.map(entry => entry?.media?.media.id).filter(Boolean) })
+        const refreshIDs = [...new Set(delayedEpisodes.map(entry => entry?.media?.media.id).filter(id => id && (malToken || !cache.getMedia(id)?.id)))]
+        if (refreshIDs.length) await anilistClient.searchAllIDS({ id: refreshIDs })
         for (const entry of delayedEpisodes) {
             const media = entry?.media?.media
             const cachedMedia = await anilistClient.requestMedia(media?.id)
@@ -144,7 +145,8 @@ class AiringFeeds {
             const newNotifications = (await airingSchedule[airingListKey].value)?.filter(entry => (entry?.unaired && ((type !== 'Hentai' && !(entry?.media?.media?.genres || entry?.genres)?.includes('Hentai')) || (type === 'Hentai' && (entry?.media?.media?.genres || entry?.genres)?.includes('Hentai'))) && !cache.getEntry(caches.NOTIFICATIONS, notifyKey).includes(entry?.media?.media?.id || entry?.id))).map(entry => entry?.media?.media || entry)
             debug(`Found ${newNotifications?.length} new ${type} notifications`)
             if (!newNotifications?.length) continue
-            await anilistClient.searchAllIDS({ id: newNotifications.map(media => media.id).filter(Boolean) })
+            const uncachedIDs = [...new Set(newNotifications.map(media => media.id).filter(id => id && !cache.getMedia(id)?.id))]
+            if (uncachedIDs.length) await anilistClient.searchAllIDS({ id: uncachedIDs })
             for (const media of newNotifications) {
                 const cachedMedia = await anilistClient.requestMedia(media?.id)
                 if (settings.value[key] !== 'none' && media?.id) {

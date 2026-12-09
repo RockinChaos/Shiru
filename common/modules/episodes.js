@@ -227,7 +227,7 @@ export async function hasZeroEpisode(media, existingMappings) { // really wish t
   if (hasZeroEpisode?.length > 0 && ((media.episodes >= media.streamingEpisodes?.length) || zeroAsFirstEpisode)) { // TODO: This assumption is risky and needs more testing.
     const title = hasZeroEpisode[0]?.title?.replace('Episode 0 - ', '')
     const prequelId = title?.length > 4 && media.relations?.edges?.find(edge => edge.relationType === 'PREQUEL' && edge.node.format === 'SPECIAL')?.node?.id
-    const prequel = prequelId ? (await anilistClient.searchIDSingle({ id: prequelId })).data.Media : null
+    const prequel = prequelId ? await anilistClient.requestMedia(prequelId) : null
     if (!prequel || !Object.values(prequel.title).filter(Boolean).some(_title => _title.toLowerCase().includes(title.toLowerCase()))) {
       return [{...hasZeroEpisode[0], title}]
     }
