@@ -37,3 +37,6 @@ allowBuilds:
 permissions:
   '@sveltejs/vite-devtools-svelte':
     skills: false
+
+minimumReleaseAgeExclude:
+  - electron@45.6.1
