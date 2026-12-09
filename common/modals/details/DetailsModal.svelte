@@ -32,24 +32,10 @@
 
   let container = $state(null)
   const missingIds = writable([])
-  async function searchRelatedMedia (mediaCache, recommendations) {
-    const searchIDS = [...(staticMedia.relations?.edges?.filter(({ node }) => node.type === 'ANIME').map(({ node }) => node.id) || []), ...((await recommendations)?.data?.Media?.recommendations?.edges?.map(({ node }) => node.mediaRecommendation?.id) || [])]
-    if (searchIDS.length === 0) {
-      missingIds.set(searchIDS.filter(id => !mediaCache.value[id]))
-      return Promise.resolve([])
-    }
-    const result = await anilistClient.searchAllIDS({ page: 1, perPage: 50, id: searchIDS })
+  async function searchRelatedMedia(mediaCache, details) {
+    const searchIDS = [...(staticMedia.relations?.edges?.filter(({ node }) => node.type === 'ANIME').map(({ node }) => node.id) || []), ...((await details)?.data?.Media?.recommendations?.edges?.map(({ node }) => node.mediaRecommendation?.id) || [])]
     missingIds.set(searchIDS.filter(id => !mediaCache.value[id]))
-    return Promise.resolve({
-      ...result,
-      data: {
-        ...result.data,
-        Page: {
-          ...result.data.Page,
-          media: (result?.data?.Page?.media || []).filter(media => mediaCache.value[media.id])
-        }
-      }
-    })
+    return true
   }
   function getPlayButtonText (media) {
     if (media?.mediaListEntry) {
@@ -145,8 +131,8 @@
   const watched = $derived(media?.mediaListEntry?.status === 'COMPLETED')
   const hasSpoiler = $derived($settings.spoilerStatus.includes(media?.mediaListEntry?.status ?? 'NOTONLIST'))
   const userProgress =  $derived(['CURRENT', 'REPEATING', 'PAUSED', 'DROPPED'].includes(media?.mediaListEntry?.status) && media?.mediaListEntry?.progress)
-  const recommendations = $derived(staticMedia && anilistClient.recommendations({ id: staticMedia.id }))
-  const searchIDS = $derived(staticMedia && searchRelatedMedia(mediaCache, recommendations))
+  const details = $derived(staticMedia && anilistClient.details(staticMedia))
+  const searchIDS = $derived(staticMedia && searchRelatedMedia(mediaCache, details))
   $effect(() => {
     if (staticMedia) container?.scrollTo({ top: 0, behavior: 'smooth' })
   })
@@ -258,7 +244,7 @@
               <Following media={staticMedia} />
             </div>
           </div>
-          <Details media={staticMedia} alt={recommendations} />
+          <Details media={staticMedia} alt={details} />
           <div use:resetScroll={staticMedia?.id} class='m-0 px-20 pb-0 pt-10 d-flex flex-row text-nowrap overflow-x-scroll text-capitalize align-items-start'>
             {#each staticMedia.tags as tag (tag.name)}
               {#if !(hasSpoiler && ((tag.isGeneralSpoiler && ['strict', 'hermit'].includes($settings.spoilers)) || (tag.isMediaSpoiler && ['moderate', 'strict', 'hermit'].includes($settings.spoilers))))}
@@ -314,7 +300,7 @@
                 {/await}
               {/snippet}
             </ToggleList>
-            {#await recommendations then res}
+            {#await details then res}
               {const media = $derived(res?.data?.Media)}
               {#if media}
                 <ToggleList list={ media.recommendations?.edges?.filter(({ node }) => node.mediaRecommendation && !(settings.value.adult === 'none' && node.mediaRecommendation.isAdult) && !(settings.value.adult !== 'hentai' && node.mediaRecommendation.genres?.includes('Hentai')) && !$missingIds.includes(node.mediaRecommendation.id)).sort((a, b) => b.node.rating - a.node.rating) } promise={searchIDS}   title='Recommendations'>

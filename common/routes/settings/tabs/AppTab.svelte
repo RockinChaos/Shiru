@@ -147,14 +147,6 @@
     <label for='offline-sync'>{settings.offlineSync ? 'On' : 'Off'}</label>
   </div>
 </SettingCard>
-<SettingCard title='Query Complexity' description="Complex queries result in slower loading times but help in reducing the chances of hitting AniList's rate limit. Simple queries split up the requests into multiple queries which are requested as needed.">
-  <div>
-    <select class='form-control bg-dark min-w-180 w-180 text-truncate' bind:value={settings.queryComplexity}>
-      <option value='Complex'>Complex (slow)</option>
-      <option value='Simple'>Simple (fast)</option>
-    </select>
-  </div>
-</SettingCard>
 <SettingCard title='Reset Notifications' description='Resets all notifications that have been cached, this is not recommended unless you are experiencing issues. This will also reset the last time you have been notified, so expect previous notifications to appear again.'>
   <ConfirmButton click={resetNotifications} class='btn btn-primary mt-5 d-flex align-items-center justify-content-center' confirmText='Confirm Reset' confirmClass='btn-danger-dim long-button' cancelClass='btn-secondary long-button' actionClass='d-inline-flex d-md-block' dataToggle='tooltip' dataPlacement='top' dataTitle='Resets Your Notifications Within The App'>
     <span class='text-truncate'>Reset Notifications</span>

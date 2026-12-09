@@ -843,7 +843,6 @@ export const defaults = {
   toasts: 'All',
   closeAction: 'Prompt',
   offlineSync: true,
-  queryComplexity: 'Complex',
   showLabels: true,
   expandingSidebar: false,
   torrentPathNew: undefined,

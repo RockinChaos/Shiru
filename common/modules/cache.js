@@ -67,7 +67,8 @@ export const caches = Object.freeze({
   NOTIFICATIONS: { key: 'notifications' },
   QUERY_NOTIFICATIONS: { key: 'query_notifications' },
   QUERY_FOLLOWING: { key: 'query_following', expiryOffset: 30 * 24 * 60 * 60 * 1_000, maxEntries: 2_000 }, // evict after 30 days.
-  QUERY_RECOMMENDATIONS: { key: 'query_recommendations', expiryOffset: 30 * 24 * 60 * 60 * 1_000, maxEntries: 500 }, // evict after 30 days.
+  // TODO: rename the key to 'query_details' on the next major migration...
+  QUERY_DETAILS: { key: 'query_recommendations', expiryOffset: 120 * 24 * 60 * 60 * 1_000, maxEntries: 4_000 }, // evict after 120 days.
   // SHARED DB
   MEDIA_CACHE: { key: 'medias', shared: true, expiryOffset: 120 * 24 * 60 * 60 * 1_000, maxEntries: 10_000 }, // evict after 120 days.
   EXTENSIONS: { key: 'extensions', shared: true },
@@ -656,7 +657,7 @@ class Cache {
       { key: caches.NOTIFICATIONS, writable: (data) => (this.notifications = writable({ ...notifyDefaults, ...deepClone(data) })) },
       { key: caches.QUERY_NOTIFICATIONS, writable: (data) => (this.query_notifications = writable(deepClone(data))) },
       { key: caches.QUERY_FOLLOWING, writable: (data) => (this.query_following = writable(deepClone(data))) },
-      { key: caches.QUERY_RECOMMENDATIONS, writable: (data) => (this.query_recommendations = writable(deepClone(data))) },
+      { key: caches.QUERY_DETAILS, writable: (data) => (this.query_recommendations = writable(deepClone(data))) },
       // SHARED DB
       { key: caches.MEDIA_CACHE, writable: (data) => (mediaCache = writable(deepClone(data))) },
       { key: caches.EXTENSIONS, writable: (data) => (this.extensions = writable({ ...extensionDefaults, ...deepClone(data) })) },
@@ -917,7 +918,7 @@ class Cache {
     await reset(this.#getDatabase(caches.QUERY_COMPOUND), caches.QUERY_COMPOUND)
     await reset(this.#getDatabase(caches.QUERY_EPISODES), caches.QUERY_EPISODES)
     await reset(this.#getDatabase(caches.QUERY_FOLLOWING), caches.QUERY_FOLLOWING)
-    await reset(this.#getDatabase(caches.QUERY_RECOMMENDATIONS), caches.QUERY_RECOMMENDATIONS)
+    await reset(this.#getDatabase(caches.QUERY_DETAILS), caches.QUERY_DETAILS)
     await reset(this.#getDatabase(caches.QUERY_SEARCH_IDS), caches.QUERY_SEARCH_IDS)
     await reset(this.#getDatabase(caches.QUERY_SEARCH), caches.QUERY_SEARCH)
     await reset(this.#getDatabase(caches.QUERY_RSS), caches.QUERY_RSS)
@@ -1064,7 +1065,7 @@ class Cache {
     if (cachedEntry && cachedEntry.data && ((Date.now() < cachedEntry.expiry) || ignoreExpiry)) {
       debug(`Found cached ${cache.key} for ${key}`)
       const data = deepClone(cachedEntry.data)
-      if (cache !== caches.QUERY_RECOMMENDATIONS || this.general.value.settings.queryComplexity === 'Complex') { /* Remap media id's to their respective media in the cache */
+      if (cache !== caches.QUERY_DETAILS) { /* Remap media id's to their respective media in the cache */
         if (data.data?.Page?.media) data.data.Page.media = data.data.Page.media.map(mediaId => mediaCache.value[mediaId])
         if (data.data?.Media) data.data.Media = mediaCache.value[data.data.Media]
         if (data.data?.MediaListCollection && !key?.includes('token')) data.data.MediaListCollection.lists = (data.data.MediaListCollection.lists || []).map(list => ({ ...list, entries: list.entries.map(entry => ({ ...entry, media: mediaCache.value[entry.media] })) }))
@@ -1102,7 +1103,7 @@ class Cache {
       }
       const cacheRes = deepClone(res)
       if (status.value.match(/offline/i) || (!variables?.mappings && (!res || ((res.errors?.length > 0) && !res.errors?.[0]?.title?.match(/record not found/i))))) return this.cachedEntry(cache, key, true) || res
-      if (cache !== caches.QUERY_RECOMMENDATIONS || this.general.value.settings.queryComplexity === 'Complex') {
+      if (cache !== caches.QUERY_DETAILS) {
         if (res?.data?.Page?.media) {
           if (!res.data.Page.media.length) expiry = Date.now() + getRandomInt(1, 2) * 60 * 1_000 // dont cache empty queries for long.
           cacheRes.data.Page.media = cacheRes.data.Page.media.map(media => media.id)
@@ -1385,7 +1386,7 @@ async function UPGRADE_V1_TO_V2(database, versionTx) {
         search: caches.QUERY_SEARCH,
         searchIDS: caches.QUERY_SEARCH_IDS,
         following: caches.QUERY_FOLLOWING,
-        recommendations: caches.QUERY_RECOMMENDATIONS
+        recommendations: caches.QUERY_DETAILS
       })) {
         const record = allQueryRecords.find(r => r.key === oldNestedName)
         if (!record || !record.value) {

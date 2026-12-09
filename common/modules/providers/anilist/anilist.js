@@ -139,7 +139,8 @@ relations {
   }
 }`
 
-const queryComplexObjects = /* js */`
+// only used by the details modal
+const queryDetailObjects = /* js */`
 studios(sort: NAME, isMain: true) {
   nodes {
     name
@@ -150,11 +151,16 @@ recommendations {
     node {
       rating,
       mediaRecommendation {
-        id,
-        idMal,
-        genres,
-        isAdult,
+        ${queryObjects}
       }
+    }
+  }
+},
+relations {
+  edges {
+    node {
+      type,
+      ${queryObjects}
     }
   }
 }`
@@ -173,6 +179,8 @@ class AnilistClient {
   searchSnapshots = new Map()
 
   #listPromise = Promise.resolve()
+
+  #deletedEntries = new Map()
 
   #isFlushingMutations = false
   #fetchingLists = 0
@@ -271,6 +279,7 @@ class AnilistClient {
           if (this.mutationQueue.hasPending) return this.#flushMutationQueue()
         }).catch(error => debug('Failed to refresh user lists after coming online:', error))
       })
+      mediaCache.subscribe(debounce(() => this.#syncListEntries().catch(error => debug('Failed to sync user lists with the media cache:', error)), 2_000))
     } else {
       uniqueStore(status).subscribe(value => {
         if (!(previousStatus.value.match(/offline/i) && value === 'online') || !this.mutationQueue.hasPending) return
@@ -508,7 +517,7 @@ class AnilistClient {
             status,
             entries {
               media {
-                ${queryObjects}${settings.value.queryComplexity === 'Complex' ? `, ${queryComplexObjects}` : ``}
+                ${queryObjects}
               }
             }
           }
@@ -650,6 +659,7 @@ class AnilistClient {
 
   async updateListEntry(mediaId, listEntry) {
     const result = this.#listPromise.then(async () => {
+      this.#deletedEntries.delete(mediaId)
       const lists = (await this.userLists.value).data.MediaListCollection.lists?.map(list => ({ ...list, entries: list.entries.filter(entry => entry.media.id !== mediaId) }))
       let targetList = lists.find(list => list.status === listEntry?.status)
       if (!targetList) {
@@ -672,8 +682,40 @@ class AnilistClient {
     return await result
   }
 
+  #syncListEntries() {
+    const result = this.#listPromise.then(async () => {
+      const pending = this.userLists.value
+      const lists = (await pending)?.data?.MediaListCollection?.lists
+      if (!lists || pending !== this.userLists.value) return
+      const listedAt = cache.user_lists?.value?.[JSON.stringify({ sort: 'UPDATED_TIME_DESC', id: this.userID?.viewer?.data?.Viewer?.id })]?.cachedAt ?? Infinity
+      const listed = new Map(lists.flatMap(list => list.entries.map(entry => [entry.media?.id, entry.media?.mediaListEntry])))
+      const changed = Object.values(mediaCache.value).filter(media => {
+        const entry = media?.mediaListEntry
+        if (!entry?.status || !entry.updatedAt) return false
+        if (listed.has(media.id)) return entry.updatedAt > (listed.get(media.id)?.updatedAt || 0)
+        return media.cachedAt > listedAt && entry.updatedAt > (this.#deletedEntries.get(media.id) ?? 0)
+      })
+      if (!changed.length) return
+      debug(`Updating ${changed.length} user list entries with newer cached media`)
+      const changedIDs = new Set(changed.map(media => media.id))
+      const updatedLists = lists.map(list => ({ ...list, entries: list.entries.filter(entry => !changedIDs.has(entry.media?.id)) }))
+      for (const media of changed) {
+        let targetList = updatedLists.find(list => list.status === media.mediaListEntry.status)
+        if (!targetList) {
+          targetList = { status: media.mediaListEntry.status, entries: [] }
+          updatedLists.push(targetList)
+        }
+        targetList.entries.push({ media })
+      }
+      this.userLists.value = Promise.resolve(this.sortListEntries('UPDATED_TIME_DESC', { data: { MediaListCollection: { lists: updatedLists } } }))
+    })
+    this.#listPromise = result.catch(() => {})
+    return result
+  }
+
   async deleteListEntry(mediaId) {
     const result = this.#listPromise.then(async () => {
+      this.#deletedEntries.set(mediaId, mediaCache.value[mediaId]?.mediaListEntry?.updatedAt ?? Math.floor(Date.now() / 1_000))
       cache.updateMedia([{ ...(await this.requestMedia(mediaId)), mediaListEntry: null }])
       const res = Promise.resolve({
         data: {
@@ -707,7 +749,7 @@ class AnilistClient {
     query($search: String, $page: Int, $perPage: Int, $sort: [MediaSort]) {
       Page(page: $page, perPage: $perPage) {
         media(type: ANIME, search: $search, sort: $sort, status_not: CANCELLED, format_not: MUSIC) {
-          ${queryObjects}${settings.value.queryComplexity === 'Complex' ? `, ${queryComplexObjects}` : ``}
+          ${queryObjects}
         }
       }
     }`
@@ -730,7 +772,7 @@ class AnilistClient {
           hasNextPage
         },
         media(id_not_in: $id_not, idMal_not_in: $idMal_not, id_in: $id, idMal_in: $idMal, type: ANIME, search: $search, sort: $sort, onList: $onList, status_in: $status, status_not_in: $status_not, season: $season, seasonYear: $year, genre_in: $genre, genre_not_in: $genre_not, tag_in: $tag, tag_not_in: $tag_not, format_in: $format, format_not: MUSIC, format_not_in: $format_not, isAdult: $isAdult) {
-          ${queryObjects}${settings.value.queryComplexity === 'Complex' ? `, ${queryComplexObjects}` : ``}
+          ${queryObjects}
         }
       }
     }`
@@ -758,7 +800,7 @@ class AnilistClient {
     const sort = [filters.sort].flat()[0]
     const start = (page - 1) * perPage
     const end = start + perPage
-    const key = JSON.stringify([!!alToken, isAuthorized()?.viewer?.data?.Viewer?.id, settings.value.queryComplexity, perPage, filters])
+    const key = JSON.stringify([!!alToken, isAuthorized()?.viewer?.data?.Viewer?.id, perPage, filters])
     let snapshot = this.searchSnapshots.get(key)
     if (!snapshot || page === 1) {
       snapshot = { media: [], candidates: null, nextPage: 1, hasNextPage: true, extras: [], extraIndex: 0, pending: Promise.resolve() }
@@ -829,7 +871,7 @@ class AnilistClient {
     const query = /* js */`
     query($id: Int, $idMal: Int) {
       Media(id: $id, idMal: $idMal, type: ANIME) {
-        ${queryObjects}${settings.value.queryComplexity === 'Complex' ? `, ${queryComplexObjects}` : ``}
+        ${queryObjects}
       }
     }`
 
@@ -863,7 +905,7 @@ class AnilistClient {
           hasNextPage
         },
         media(id_in: $id, idMal_in: $idMal, id_not_in: $id_not, type: ANIME, status_in: $status, onList: $onList, search: $search, sort: $sort, season: $season, seasonYear: $year, genre_in: $genre, genre_not_in: $genre_not, tag_in: $tag, tag_not_in: $tag_not, format_in: $format, isAdult: $isAdult) {
-          ${queryObjects}${settings.value.queryComplexity === 'Complex' ? `, ${queryComplexObjects}` : ``}
+          ${queryObjects}
         }
       }
     }`
@@ -977,26 +1019,50 @@ class AnilistClient {
     return cache.cacheEntry(caches.QUERY_FOLLOWING, JSON.stringify(variables), variables, this.alRequest(query, variables), Date.now() + getRandomInt(200, 300) * 60 * 1_000)
   }
 
-  /** @returns {Promise<import('@/modules/providers/anilist/al.d.ts').Query<{Media: import('@/modules/providers/anilist/al.d.ts').Media}>>} */
-  async recommendations(variables) {
-    debug(`Getting recommendations for ${variables.id}`)
-    const media = settings.value.queryComplexity === 'Complex' && await this.requestMedia(variables.id)
-    if (media) {
-      debug(`Complex queries are enabled, returning cached recommendations from media ${variables.id}`)
-      return { data: { Media: { ...media } } }
+  /**
+   * @param {import('@/modules/providers/anilist/al.d.ts').Media} media
+   * @returns {Promise<import('@/modules/providers/anilist/al.d.ts').Query<{Media: import('@/modules/providers/anilist/al.d.ts').Media}>>}
+   */
+  async details(media) {
+    debug(`Getting details for ${media.id}`)
+    const offline = status.value.match(/offline/i)
+    const cachedEntry = await cache.cachedEntry(caches.QUERY_DETAILS, media.id, offline)
+    if (offline) return cachedEntry
+    const cachedRecommendations = cachedEntry?.data?.Media?.recommendations
+    const allowed = item => item && !(settings.value.adult === 'none' && item.isAdult) && !(settings.value.adult !== 'hentai' && item.genres?.includes('Hentai'))
+    if (!cachedRecommendations) {
+      debug(`Fetching recommendations and related media for ${media.id}`)
+      const query = /* js */`
+        query($id: Int) {
+          Media(id: $id, type: ANIME) {
+            id,
+            ${queryDetailObjects}
+          }
+        }`
+      const request = (async () => {
+        const res = await this.alRequest(query, { id: media.id })
+        if (!res?.data?.Media) return res
+        const { id, studios, recommendations, relations } = res.data.Media
+        const fetched = [...(recommendations?.edges?.map(({ node }) => node.mediaRecommendation) || []), ...(relations?.edges?.filter(({ node }) => node.type === 'ANIME').map(({ node: { type, ...node } }) => node) || [])]
+        cache.updateMedia(fetched.filter(allowed), malClient.userID ? await malClient.userLists.value : undefined)
+        return { data: { Media: { id, studios, recommendations: { edges: (recommendations?.edges || []).map(({ node }) => ({ node: { rating: node.rating, mediaRecommendation: node.mediaRecommendation && { id: node.mediaRecommendation.id, idMal: node.mediaRecommendation.idMal, genres: node.mediaRecommendation.genres, isAdult: node.mediaRecommendation.isAdult } } })) } } } }
+      })()
+      const endedAt = !media.endDate?.year ? 0 : (media.endDate.month && media.endDate.day) ? Date.UTC(media.endDate.year, media.endDate.month - 1, media.endDate.day) : Date.UTC(media.endDate.year, media.endDate.month || 12, 0)
+      const settled = media.status === 'FINISHED' && Date.now() - endedAt >= 14 * 24 * 60 * 60 * 1_000
+      return cache.cacheEntry(caches.QUERY_DETAILS, media.id, { id: media.id }, request, Date.now() + (settled ? getRandomInt(3, 8) * 24 : getRandomInt(12, 24)) * 60 * 60 * 1_000)
     }
-    const cachedEntry = cache.cachedEntry(caches.QUERY_RECOMMENDATIONS, variables.id, status.value.match(/offline/i))
-    if (cachedEntry) return cachedEntry
 
-    const query = /* js */`
-      query($id: Int) {
-        Media(id: $id, type: ANIME) {
-          id,
-          idMal,
-          ${queryComplexObjects}
-        }
-      }`
-    return cache.cacheEntry(caches.QUERY_RECOMMENDATIONS, variables.id, variables, this.alRequest(query, variables), Date.now() + getRandomInt(1_500, 2_000) * 60 * 1_000)
+    const relatedIDs = [...(media.relations?.edges?.filter(({ node }) => node.type === 'ANIME' && allowed(node)).map(({ node }) => node.id) || []), ...(cachedRecommendations.edges?.filter(({ node }) => allowed(node.mediaRecommendation)).map(({ node }) => node.mediaRecommendation.id) || [])]
+    const missingIDs = [...new Set(relatedIDs)].filter(id => id && !mediaCache.value[id])
+    if (missingIDs.length) {
+      debug(`Fetching ${missingIDs.length} missing related media for ${media.id}`)
+      try {
+        await this.searchAllIDS({ id: missingIDs })
+      } catch (error) {
+        debug(`Failed to fetch missing related media for ${media.id}`, error)
+      }
+    }
+    return cachedEntry
   }
 
   favourite(variables, media) {
@@ -1366,7 +1432,7 @@ class AnilistClient {
   //         hasNextPage
   //       },
   //       media(type: ANIME, search: $name, sort: $sort, status_in: $status, isAdult: $isAdult, format_not: MUSIC, seasonYear: $year) {
-  //         ${queryObjects}${settings.value.queryComplexity === 'Complex' ? `, ${queryComplexObjects}` : ``}
+  //         ${queryObjects}
   //       }
   //     }
   //   }`
@@ -1477,7 +1543,7 @@ class AnilistClient {
   //         timeUntilAiring,
   //         airingAt,
   //         media {
-  //           ${queryObjects}${settings.value.queryComplexity === 'Complex' ? `, ${queryComplexObjects}` : ``}
+  //           ${queryObjects}
   //         }
   //       }
   //     }
