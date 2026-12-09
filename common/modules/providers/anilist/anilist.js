@@ -16,6 +16,7 @@ const debug = Debug('ui:anilist')
 const trace = Debug('net:anilist')
 
 const date = new Date()
+
 export const seasons = ['WINTER', 'SPRING', 'SUMMER', 'FALL']
 export const currentSeason = seasons[Math.floor((date.getMonth() / 12) * 4) % 4]
 export const currentYear = date.getFullYear()
@@ -690,55 +691,27 @@ class AnilistClient {
     return await result
   }
 
-  /** @param {{key: string, title: string, year?: string, isAdult: boolean}[]} flattenedTitles */
-  async alSearchCompound(flattenedTitles) {
-    debug(`Searching for ${flattenedTitles?.length} titles via compound search`)
-    const cacheKey = JSON.stringify(flattenedTitles)
+  /**
+   * Searches one title by relevance for the anime resolver, which ranks and verifies the results itself.
+   * Adult media is always included so the resolver can tell when a release only matches media the user has hidden.
+   * @param {string} search
+   * @returns {Promise<import('@/modules/providers/anilist/al.d.ts').PagedQuery<{media: import('@/modules/providers/anilist/al.d.ts').Media[]}> | null>}
+   */
+  searchTitle(search) {
+    const variables = { search: normalizeASCII(search), page: 1, perPage: 10, sort: 'SEARCH_MATCH' } // we don't need more than 10 results.
+    debug(`Searching title ${variables.search}`)
+    const cacheKey = JSON.stringify(variables)
     const cachedEntry = cache.cachedEntry(caches.QUERY_COMPOUND, cacheKey, status.value.match(/offline/i))
     if (cachedEntry) return cachedEntry
-
-    if (!flattenedTitles.length) return []
     const query = /* js */`
-    query($search: String, $year: Int, $isAdult: Boolean) {
-      Page(perPage: 10) {
-        media(type: ANIME, search: $search, status_not: CANCELLED, isAdult: $isAdult, seasonYear: $year) {
-          id,
-          title {
-            romaji,
-            english,
-            native,
-            userPreferred
-          },
-          synonyms
+    query($search: String, $page: Int, $perPage: Int, $sort: [MediaSort]) {
+      Page(page: $page, perPage: $perPage) {
+        media(type: ANIME, search: $search, sort: $sort, status_not: CANCELLED, format_not: MUSIC) {
+          ${queryObjects}${settings.value.queryComplexity === 'Complex' ? `, ${queryComplexObjects}` : ``}
         }
       }
     }`
-
-    /** @type {Map<string, number>} */
-    const searchResults = new Map()
-    let incomplete = false
-    // Submit one title at a time so other AniList requests can use the shared queue.
-    for (const { key, title, year, isAdult } of flattenedTitles) {
-      if (searchResults.has(key)) continue
-      /** @type {import('@/modules/providers/anilist/al.d.ts').PagedQuery<{media: import('@/modules/providers/anilist/al.d.ts').Media[]}>} */
-      const res = await this.alRequest(query, { search: normalizeASCII(title), year: year ? Number(year) : undefined, isAdult: !!isAdult })
-      incomplete ||= !res?.data || !!res.errors?.length
-      const media = res?.data?.Page?.media
-      if (!media?.length) continue
-      searchResults.set(key, media.map(media => getDistanceFromTitle(media, title)).reduce((prev, curr) => prev.lavenshtein <= curr.lavenshtein ? prev : curr).id)
-    }
-    if (!searchResults.size) return cache.cachedEntry(caches.QUERY_COMPOUND, cacheKey, true)
-
-    const variables = { id: [...new Set(searchResults.values())], perPage: 50, sort: 'OMIT' }
-    const search = await (variables.id.length > variables.perPage ? this.searchAllIDS(variables) : this.searchIDS(variables))
-    const media = search?.data?.Page?.media
-    if (!media?.length) return cache.cachedEntry(caches.QUERY_COMPOUND, cacheKey, true)
-    const mappedResults = Array.from(searchResults, ([key, id]) => [key, media.find(entry => entry?.id === id)]).filter(([, match]) => match)
-    if (incomplete || search?.errors?.length) {
-      const cached = await cache.cachedEntry(caches.QUERY_COMPOUND, cacheKey, true)
-      return [...new Map([...(cached || []), ...mappedResults])]
-    }
-    return cache.cacheEntry(caches.QUERY_COMPOUND, cacheKey, { mappings: true, ...(malClient.userID ? { fillLists: malClient.userLists.value } : {}) }, mappedResults, Date.now() + getRandomInt(60, 90) * 60 * 1_000)
+    return cache.cacheEntry(caches.QUERY_COMPOUND, cacheKey, { ...variables, ...(malClient.userID ? { fillLists: malClient.userLists.value } : {}) }, this.alRequest(query, variables), Date.now() + getRandomInt(60, 90) * 60 * 1_000)
   }
 
   search(variables = {}, searchCache = true) {
@@ -1414,6 +1387,82 @@ class AnilistClient {
   //   return media.reduce((prev, curr) => prev.lavenshtein <= curr.lavenshtein ? prev : curr)
   // }
 
+  // /**
+  //  * @param {{key: string, title: string, year?: string, isAdult: boolean}[]} flattenedTitles
+  //  **/
+  // async alSearchCompound(flattenedTitles) {
+  //   debug(`Searching for ${flattenedTitles?.length} titles via compound search`)
+  //   const cachedEntry = cache.cachedEntry(caches.QUERY_COMPOUND, JSON.stringify(flattenedTitles),  status.value.match(/offline/i))
+  //   if (cachedEntry) return cachedEntry
+  //
+  //   if (!flattenedTitles.length) return []
+  //   // isAdult doesn't need an extra variable, as the title is the same regardless of type, so we re-use the same variable for adult and non-adult requests
+  //   /** @type {Record<`v${number}`, string>} */
+  //   const requestVariables = flattenedTitles.reduce((obj, { title, isAdult }, i) => {
+  //     if (isAdult && i !== 0) return obj
+  //     obj[`v${i}`] = normalizeASCII(title) // stupid fix because AniList search sucks.
+  //     return obj
+  //   }, {})
+  //
+  //   const queryVariables = flattenedTitles.reduce((arr, { isAdult }, i) => {
+  //     if (isAdult && i !== 0) return arr
+  //     arr.push(`$v${i}: String`)
+  //     return arr
+  //   }, []).join(', ')
+  //   const fragmentQueries = flattenedTitles.map(({ year, isAdult }, i) => /* js */`
+  //   v${i}: Page(perPage: 10) {
+  //     media(type: ANIME, search: $v${(isAdult && i !== 0) ? i - 1 : i}, status_not: CANCELLED, isAdult: ${!!isAdult} ${year ? `, seasonYear: ${year}` : ''}) {
+  //       ...med
+  //     }
+  //   }`)
+  //
+  //   const query = /* js */`
+  //   query(${queryVariables}) {
+  //     ${fragmentQueries}
+  //   }
+  //
+  //   fragment&nbsp;med&nbsp;on&nbsp;Media {
+  //     id,
+  //     title {
+  //       romaji,
+  //       english,
+  //       native,
+  //       userPreferred
+  //     },
+  //     synonyms
+  //   }`
+  //
+  //   /**
+  //    * @type {import('./al.d.ts').Query<Record<string, {media: import('./al.d.ts').Media[]}>>}
+  //    * @returns {Promise<[string, import('./al.d.ts').Media][]>}
+  //    * */
+  //   const res = await this.alRequest(query, requestVariables)
+  //   if (!res?.data || Object.values(res.data).every(({ media }) => !media.length)) return cache.cachedEntry(caches.QUERY_COMPOUND, JSON.stringify(flattenedTitles), true) // if the query failed just return the potential cache... better to have something than nothing.
+  //
+  //   /** @type {Record<string, number>} */
+  //   const searchResults = {}
+  //   for (const [variableName, { media }] of Object.entries(res.data)) {
+  //     if (!media.length) continue
+  //     const titleObject = flattenedTitles[Number(variableName.slice(1))]
+  //     if (searchResults[titleObject.key]) continue
+  //     searchResults[titleObject.key] = media.map(media => getDistanceFromTitle(media, titleObject.title)).reduce((prev, curr) => prev.lavenshtein <= curr.lavenshtein ? prev : curr).id
+  //     // Convoluted and not as good as distance matching, better to return more than less.
+  //     //   if (searchResults[titleObject.key]) continue
+  //     //   for (const mediaItem of media) {
+  //     //     if (matchKeys(mediaItem, titleObject.title, ['title.userPreferred', 'title.english', 'title.romaji', 'title.native', 'synonyms'], titleObject.title.length > 15 ? 0.2 : titleObject.title.length > 9 ? 0.15 : 0.1)) {
+  //     //       searchResults[titleObject.key] = mediaItem.id
+  //     //       break
+  //     //     }
+  //     //   }
+  //     //   searchResults[titleObject.key] = !searchResults[titleObject.key] ? media.map(media => getDistanceFromTitle(media, titleObject.title)).reduce((prev, curr) => prev.lavenshtein <= curr.lavenshtein ? prev : curr).id : searchResults[titleObject.key]
+  //   }
+  //
+  //   const ids = Object.values(searchResults)
+  //   const search = await this.searchIDS({ id: ids, perPage: 50, sort: 'OMIT' })
+  //   const mappedResults = Object.entries(searchResults)?.map(([filename, id]) => [filename, search?.data?.Page?.media?.find(media => media.id === id)])
+  //   return mappedResults ? cache.cacheEntry(caches.QUERY_COMPOUND, JSON.stringify(flattenedTitles), { mappings: true, ...(malClient.userID ? { fillLists: malClient.userLists.value } : {}) }, mappedResults, Date.now() + getRandomInt(60, 90) * 60 * 1_000) : cache.cachedEntry(caches.COMPOUND, JSON.stringify(flattenedTitles), true)
+  // }
+
   // async searchAiringSchedule(variables = {}) {
   //   debug('Searching for airing schedule')
   //   variables.to = (variables.from + 7 * 24 * 60 * 60)
@@ -1441,7 +1490,6 @@ class AnilistClient {
   //
   //   return res
   // }
-
 
   // customList(variables = {}) {
   //   debug('Updating custom list')

@@ -173,8 +173,6 @@ class RSSMediaManager {
   }
 
   async structureResolveResults (items) {
-    let resolveIndex = 0
-    let resolvedData = []
     const processedItems = items.map(item => {
       if (item.hash) {
         const torrent = [loadedTorrent.value, ...seedingTorrents.value, ...stagingTorrents.value, ...completedTorrents.value].find(torrent => torrent.infoHash === item.hash.toLowerCase())
@@ -201,20 +199,15 @@ class RSSMediaManager {
       item.parseObject = { ...parsedItems[index], ...item.parseObject, anime_title: parsedItems[index]?.anime_title ?? item.original.title }
     })
 
-    const unresolvedItems = processedItems.filter(item => !item.fromId).map(item => item.original.title)
-    if (unresolvedItems.length > 0) resolvedData = await AnimeResolver.resolveFileAnime(unresolvedItems)
-    const results = processedItems.map(item => {
+    return processedItems.map(async (item, i) => {
+      let result
       if (item.fromId) {
         const { original, fromId, ...rest } = item
-        return { ...item.original, ...rest }
+        result = { ...item.original, ...rest }
       } else {
-        const resolved = resolvedData[resolveIndex]
-        resolveIndex++
-        return { ...item.original, ...resolved }
+        const [resolved] = await AnimeResolver.resolveFileAnime(item.original.title)
+        result = { ...item.original, ...resolved }
       }
-    })
-
-    return results.map(async (result, i) => {
       const res = {
         ...result,
         episodeData: undefined,

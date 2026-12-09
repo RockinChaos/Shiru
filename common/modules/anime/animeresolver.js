@@ -1,16 +1,17 @@
 import { anilistClient, getDistanceFromTitle } from '@/modules/providers/anilist/anilist.js'
-import { chunks, matchKeys, isValidNumber, sleep } from '@/modules/util.js'
+import { matchKeys, isValidNumber, sleep } from '@/modules/util.js'
 import { hasZeroEpisode } from '@/modules/episodes.js'
 import _anitomyscript from 'anitomyscript'
 import { cache, mediaCache } from '@/modules/cache.js'
 import { settings } from '@/modules/settings.js'
 import { status } from '@/modules/networking.js'
-//import levenshtein from 'js-levenshtein'
 import Debug from 'debug'
 const debug = Debug('ui:animeresolver')
 
+// TODO: The entirety of anime resolving needs a full rewrite. This code is extremely fragile and hacky..
+
 // utility method for correcting anitomyscript woes for what's needed
-export async function anitomyscript (...args) {
+export async function anitomyscript(...args) {
   // @ts-ignore
   const res = await _anitomyscript(...args)
   const parseObjs = Array.isArray(res) ? res : [res]
@@ -18,7 +19,8 @@ export async function anitomyscript (...args) {
 
   for (const obj of parseObjs) {
     obj.anime_title ??= ''
-    const seasonMatch = obj.anime_title.match(/S(\d{2})E(\d{2})|S(\d{2})|season-(\d+)/i)
+    // A bare season tag can be one or two digits, so it must stand alone to avoid matching inside a word.
+    const seasonMatch = obj.anime_title.match(/S(\d{2})E(\d{2})|(?<![a-z\d])S(\d{1,2})(?![a-z\d])|season-(\d+)/i)
     if (seasonMatch) {
       if (seasonMatch[1] && seasonMatch[2]) {
         obj.anime_season = seasonMatch[1]
@@ -26,7 +28,7 @@ export async function anitomyscript (...args) {
         obj.anime_title = obj.anime_title.replace(/S(\d{2})E(\d{2})/, '')
       } else if (seasonMatch[3]) {
         obj.anime_season = Number(seasonMatch[3])
-        obj.anime_title = obj.anime_title.replace(/S\d{2}/, '')
+        obj.anime_title = obj.anime_title.replace(/\s*(?<![a-z\d])S\d{1,2}(?![a-z\d])/i, '')
       } else if (seasonMatch[4]) {
         obj.anime_season = seasonMatch[4]
         obj.anime_title = obj.anime_title.replace(/season-\d+/i, '')
@@ -40,6 +42,13 @@ export async function anitomyscript (...args) {
       obj.anime_title = obj.anime_title.replace(/ (19[5-9]\d|20\d{2})/, '')
     }
     obj.anime_title = obj.anime_title.replace(/(?<=\s)-\s*|\s*-(?=\s)/g, '')
+    splitAltTitles(obj)
+    // Steel Ball Run fix...
+    if (/jojo/i.test(obj.file_name || obj.anime_title) && (/steel ball run|\bsbr\b/i.test(obj.file_name || obj.anime_title) || Number(obj.anime_season) === 6)) {
+      obj.anime_title = 'JoJo no Kimyou na Bouken: Steel Ball Run'
+      delete obj.anime_season
+      delete obj.anime_year
+    }
     if (Number(obj.anime_season) > 1) obj.anime_title += ' S' + Number(obj.anime_season)
     const oavSuffix = /\s*\(?(?<![\p{L}\p{M}\p{N}_])oav\)?\s*$/iu
     if ((!obj.anime_type || ((Array.isArray(obj.anime_type) ? obj.anime_type[0] : obj.anime_type).toUpperCase()).includes('OAV')) && oavSuffix.test(obj.anime_title)) {
@@ -54,6 +63,28 @@ export async function anitomyscript (...args) {
   return parseObjs
 }
 
+const NOT_ALT_TITLE = /^(?:\d+|tv|movie|ova|oav|ona|specials?|uncensored|dub(?:bed)?|batch|weekly)$|\b(?:season|part|cour)\b/i
+
+/**
+ * Moves alternate titles out of the parsed title into anime_title_alt, so searches use one title and matching can still use the others.
+ * Handles "Title (Alt)", "Title / Alt / Alt" and a file name ending in "| Alt".
+ * @param {import('anitomyscript').AnitomyResult & { anime_title_alt?: string[] }} obj
+ */
+function splitAltTitles(obj) {
+  const unbracketed = (obj.file_name || '').replace(/\([^()]*\)|\[[^[\]]*]/g, ' ').replace(/\([^()]*\)|\[[^[\]]*]/g, ' ')
+  const alternatives = unbracketed.split(/\s\|\s/).slice(1)
+  let [title, ...slashTitles] = obj.anime_title.split(/\s\|\s/)[0].split(/\s+\/\s+/)
+  alternatives.push(...slashTitles)
+  const parenthesized = title.match(/^(.+?)\s*\(([^()]+)\)$/)
+  if (parenthesized && !NOT_ALT_TITLE.test(parenthesized[2].trim())) {
+    title = parenthesized[1]
+    alternatives.push(parenthesized[2])
+  }
+  obj.anime_title = title.trim()
+  const altTitles = [...new Set(alternatives.map(alt => alt.replace(/\s+/g, ' ').trim()))].filter(alt => alt.length > 1 && alt !== obj.anime_title)
+  if (altTitles.length) obj.anime_title_alt = altTitles
+}
+
 function addAnimeType(obj, newType) {
   if (!obj.anime_type) obj.anime_type = newType
   else if (Array.isArray(obj.anime_type) && !obj.anime_type.some(type => type.toUpperCase() === newType.toUpperCase())) obj.anime_type.push(newType)
@@ -64,15 +95,89 @@ const postfix = {
   1: 'st', 2: 'nd', 3: 'rd'
 }
 
+const TYPE_FORMATS = { TV: ['TV', 'TV_SHORT'], MOVIE: ['MOVIE'], OVA: ['OVA'], OAV: ['OVA'], ONA: ['ONA'], SPECIAL: ['SPECIAL'] }
+
+/**
+ * @param {string} title
+ * @returns {string}
+ */
+function normalizeTitle(title) {
+  return String(title).normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[×✕]/g, 'x').replace(/&/g, ' and ').replace(/[^\p{L}\p{M}\p{N}]+/gu, '')
+}
+
+const TITLE_KEYS = ['title.userPreferred', 'title.english', 'title.romaji', 'title.native', 'synonyms']
+
+// The most AniList title searches one parsed title may use.
+const MAX_TITLE_SEARCHES = 3
+
+/**
+ * Plays nice with small anime titles.
+ * @param {string} title
+ * @returns {number}
+ */
+function titleThreshold(title) {
+  return title.length > 15 ? 0.2 : title.length > 9 ? 0.15 : 0.1
+}
+
+/**
+ * Removes release type tags, which AniList titles rarely contain. AniList only returns media containing every searched word, so a leftover tag returns nothing.
+ * "Special" is only removed in parentheses because it starts real titles like "Special A".
+ * @param {string} title
+ * @returns {string}
+ */
+function stripTypeTags(title) {
+  return title.replace(/\((?:tv|movie|ova|oav|ona|special)\)/giu, ' ').replace(/(?<![\p{L}\p{M}\p{N}_])(?:the\s+(?=movie))?(?:tv|movie|ova|oav|ona)(?![\p{L}\p{M}\p{N}_])/giu, ' ').replace(/\s+/g, ' ').trim()
+}
+
+/**
+ * Whether the users adult content setting allows this media.
+ * @param {import('@/modules/providers/anilist/al.d.ts').Media} media
+ * @returns {boolean}
+ */
+function isAllowedMedia(media) {
+  if (media.isAdult && settings.value.adult === 'none') return false
+  return !(media.genres?.includes('Hentai') && settings.value.adult !== 'hentai')
+}
+
+/** @type {WeakMap<object, Set<string>>} */
+const normalizedTitles = new WeakMap()
+
+/**
+ * @param {import('@/modules/providers/anilist/al.d.ts').Media} media
+ * @returns {Set<string>}
+ */
+function getNormalizedTitles(media) {
+  let titles = normalizedTitles.get(media)
+  if (!titles) {
+    titles = new Set([...Object.values(media.title || {}), ...(media.synonyms || [])].filter(title => typeof title === 'string').map(normalizeTitle).filter(Boolean))
+    normalizedTitles.set(media, titles)
+  }
+  return titles
+}
+
 export default new class AnimeResolver {
   // name: media cache from title resolving
   animeNameCache = {}
+
+  /** @type {Map<string, Promise<void>>} */
+  #searching = new Map()
+
+  /** @type {Map<string, string>} */
+  #adultOnly = new Map()
+
+  /**
+   * @param {string} key
+   * @returns {boolean}
+   */
+  #isAdultOnly(key) {
+    return this.#adultOnly.get(key) === settings.value.adult
+  }
 
   /**
    * @param {import('anitomyscript').AnitomyResult} obj
    * @returns {string}
    */
-  getCacheKeyForTitle (obj) {
+  getCacheKeyForTitle(obj) {
     let key = obj.anime_title
     if (obj.anime_year) key += obj.anime_year
     if (obj.release_information) key += obj.release_information
@@ -80,27 +185,26 @@ export default new class AnimeResolver {
   }
 
   /**
+   * Changes S2 into 2nd Season and Season 2, otherwise this will have accuracy issues. S1 is removed.
    * @param {string} title
    * @returns {string[]}
    */
-  alternativeTitles (title) {
-    const titles = new Set()
-
-    let modified = title
-    // preemptively change S2 into Season 2 or 2nd Season, otherwise this will have accuracy issues
+  seasonTitles(title) {
     const seasonMatch = title.match(/ S(\d+)/)
-    if (seasonMatch) {
-      if (Number(seasonMatch[1]) === 1) { // if this is S1, remove the " S1" or " S01"
-        modified = title.replace(/ S(\d+)/, '')
-        titles.add(modified)
-      } else {
-        modified = title.replace(/ S(\d+)/, ` ${Number(seasonMatch[1])}${postfix[Number(seasonMatch[1])] || 'th'} Season`)
-        titles.add(modified)
-        titles.add(title.replace(/ S(\d+)/, ` Season ${Number(seasonMatch[1])}`))
-      }
-    } else {
-      titles.add(title)
-    }
+    if (!seasonMatch) return [title]
+    const season = Number(seasonMatch[1])
+    if (season === 1) return [title.replace(/ S(\d+)/, '')]
+    const ordinal = season % 100 >= 11 && season % 100 <= 13 ? 'th' : postfix[season % 10] || 'th'
+    return [title.replace(/ S(\d+)/, ` ${season}${ordinal} Season`), title.replace(/ S(\d+)/, ` Season ${season}`)]
+  }
+
+  /**
+   * @param {string} title
+   * @returns {string[]}
+   */
+  alternativeTitles(title) {
+    const titles = new Set(this.seasonTitles(title))
+    let modified = [...titles][0]
 
     // remove - :
     const hasPunctuation = /[-:]/.test(modified)
@@ -142,145 +246,239 @@ export default new class AnimeResolver {
     }
 
     // Remove numbers with spaces
-    const numbersMatch = modified.match(/\s?\d{2,}(?:\s?\d{2,})*\s?/g)
+    // Numbers joined to letters, like the ordinal in "23rd Season", are kept.
+    const numbersMatch = modified.match(/\s?\d{2,}(?:\s?\d{2,})*(?![\p{L}\d])\s?/gu)
     if (numbersMatch) {
-      modified = modified.replace(/\s?\d{2,}(?:\s?\d{2,})*\s?/g, '')
+      modified = modified.replace(/\s?\d{2,}(?:\s?\d{2,})*(?![\p{L}\d])\s?/gu, ' ')
       titles.add(modified)
     }
-    return [...titles]
+    return [...new Set([...titles].map(title => title.replace(/\s+/g, ' ').trim()))].filter(Boolean)
   }
 
-/*  /!**
-   * @param {import('@/modules/providers/anilist/al.d.ts').Media} media
-   * @param {string} name
-   * @param {number} threshold (optional, percentage of title length)
-   * @returns {boolean}
-   *!/
-  matchesTitle(media, name, threshold = 0.2) { // Decent but is still hit-miss, #isVerified is more accurate.
-    if (!media) return false
-    const target = name.toLowerCase()
-    const maxDistance = Math.floor(target.length * threshold)
-    for (const title of [ ...Object.values(media.title || {}), ...(media.synonyms || [])].filter(Boolean)) {
-      if (levenshtein(title.toLowerCase(), target) <= maxDistance) return true
+  /**
+   * Resolves titles from the media cache before any API search.
+   * Matching is strict because the cache only holds part of AniList, so a loose match could pick a cached prequel, sequel or remake over the real media.
+   * A title resolves only when its normalized form equals a title or synonym of exactly one eligible cached media.
+   *
+   * @param {import('anitomyscript').AnitomyResult[]} parseObjects
+   * @returns {import('anitomyscript').AnitomyResult[]} The parse objects that are still unresolved.
+   */
+  matchCachedTitles(parseObjects) {
+    /** @type {Map<string, { obj: import('anitomyscript').AnitomyResult, titles: string[], formats: string[] }>} */
+    const wanted = new Map()
+    for (const obj of parseObjects) {
+      const key = this.getCacheKeyForTitle(obj)
+      if (this.animeNameCache[key] || wanted.has(key)) continue
+      const types = [obj.anime_type ?? []].flat().map(type => String(type).toUpperCase())
+      if (!types.every(type => TYPE_FORMATS[type])) continue // Unknown release types are left to the API.
+      // The format check below enforces the parsed type, so its tag can also be dropped from the title.
+      const baseTitle = this.cleanFileName(obj.anime_title)
+      const untagged = types.reduce((title, type) => title.replace(new RegExp(String.raw`\s*\(?(?<![\p{L}\p{M}\p{N}_])${type}(?![\p{L}\p{M}\p{N}_])\)?`, 'iu'), ' ').trim(), baseTitle)
+      const titles = [...new Set([baseTitle, untagged, ...(obj.anime_title_alt || [])])].flatMap(title => this.seasonTitles(title)).flatMap(title => obj.release_information?.length > 0 ? [`${title} ${obj.release_information}`, title] : [title])
+      wanted.set(key, { obj, titles: [...new Set(titles.map(normalizeTitle))].filter(title => title.length >= 3), formats: types.flatMap(type => TYPE_FORMATS[type]) })
     }
-    return false
-  }*/
+    if (!wanted.size) return parseObjects
+
+    const searched = new Set([...wanted.values()].flatMap(({ titles }) => titles))
+    /** @type {Map<string, import('@/modules/providers/anilist/al.d.ts').Media[]>} */
+    const found = new Map()
+    for (const media of Object.values(mediaCache?.value || {})) {
+      if (!media?.id || !media.title || media.status === 'CANCELLED' || media.format === 'MUSIC' || !isAllowedMedia(media)) continue
+      for (const title of getNormalizedTitles(media)) {
+        if (searched.has(title)) found.set(title, [...(found.get(title) || []), media])
+      }
+    }
+
+    for (const [key, { obj, titles, formats }] of wanted) {
+      for (const title of titles) {
+        const matches = [...new Map((found.get(title) || []).filter(media => {
+          if (formats.length && !formats.includes(media.format)) return false
+          if (obj.anime_year && Number(media.seasonYear ?? media.startDate?.year) !== Number(obj.anime_year)) return false
+          if (Number(obj.anime_season) > 1 && !media.relations?.edges?.some(edge => edge.relationType === 'PREQUEL')) return false
+          return true
+        }).map(media => [media.id, media])).values()]
+        if (matches.length > 1) {
+          debug(`Cache match for ${title} is ambiguous between ${matches.map(media => media.id).join(', ')}, searching instead`)
+          break
+        }
+        if (matches.length === 1) {
+          this.animeNameCache[key] = matches[0]
+          debug(`Cache match: ${obj.anime_title} -> ${matches[0].id}: ${matches[0].title?.userPreferred}`)
+          break
+        }
+      }
+    }
+    return parseObjects.filter(obj => !this.animeNameCache[this.getCacheKeyForTitle(obj)])
+  }
 
   /**
-   * resolve anime name based on file name and store it
+   * Resolves parsed titles and stores them in animeNameCache.
+   * A strict cache match runs first, then as few AniList title searches as possible, then a looser match against the media cache.
    * @param {import('anitomyscript').AnitomyResult[]} parseObjects
-   * @param retry
-   * @param errorRetry
    */
-  async findAnimesByTitle (parseObjects, retry = false, errorRetry = false) {
+  async findAnimesByTitle(parseObjects) {
     if (!parseObjects.length) return
-    const titleObjects = parseObjects.flatMap(obj => {
+    parseObjects = this.matchCachedTitles(parseObjects)
+    for (const obj of parseObjects) {
       const key = this.getCacheKeyForTitle(obj)
-      const titles = this.alternativeTitles(this.cleanFileName(obj.anime_title))
-      const titleObjects = titles.flatMap(title => {
-        const titleObject = { title, key, isAdult: false }
-        const titleVariants = [{ ...titleObject }]
-        if (obj.anime_year) titleVariants.unshift({ ...titleObject, year: obj.anime_year })
-        if (obj.release_information?.length > 0) {
-          if (obj.anime_year) titleVariants.unshift({...titleObject, title: title + ' ' + obj.release_information, year: obj.anime_year})
-          titleVariants.unshift({...titleObject, title: title + ' ' + obj.release_information})
-        }
-        return titleVariants
-      })
-      titleObjects.push({ ...titleObjects.at(-1), isAdult: true })
-      return titleObjects
-    })
-    debug(`Finding ${titleObjects?.length} titles: ${titleObjects?.map(obj => obj.title).join(', ')}`)
+      if (this.animeNameCache[key] || this.#isAdultOnly(key)) continue
+      const titles = [...new Set([obj.anime_title, ...(obj.anime_title_alt || [])].flatMap(title => this.alternativeTitles(this.cleanFileName(title))))]
+      const result = status.value.match(/offline/i) ? 'error' : await this.searchTitles(obj, key, titles)
+      if (result === 'error') this.matchLooseCachedTitle(obj, key, titles)
+      if (!this.animeNameCache[key] && !this.#isAdultOnly(key)) await this.fallbackCachedTitle(obj, key, titles)
+    }
+  }
 
-    let missingTitles = titleObjects
-    // Handle resolving titles during AniList API outage and while offline.
-    // Works pretty well but has edge cases that cause it to choose incorrect media, primarily issues with sequel series like Shield Hero.
-    // TODO: Improve accuracy so we can utilize this while online.
-    if (status.value.match(/offline/i) || errorRetry) {
-      debug('Detected that AniList API is down or network is offline, attempting to resolve titles from cache.')
-      missingTitles = []
-      for (const titleObj of titleObjects) {
-        if (this.animeNameCache[titleObj.key]) continue
-        let foundInCache = false
+  /**
+   * Builds the AniList searches for a parsed title, most specific first.
+   * Variants that only differ in season wording, punctuation or year share one search, because pickTitleMatch compares every variant against the results.
+   * @param {import('anitomyscript').AnitomyResult} obj
+   * @returns {string[]}
+   */
+  titleQueries(obj) {
+    const cleanTitle = this.cleanFileName(obj.anime_title)
+    const title = stripTypeTags(cleanTitle) || cleanTitle
+    const seasonAliases = this.seasonTitles(title)
+    const candidates = [seasonAliases[0]]
+    if (/ S\d+/.test(title)) candidates.push(title.replace(/ S\d+/, '')) // the whole franchise, to compare seasons locally
+    for (const altTitle of obj.anime_title_alt || []) candidates.push(stripTypeTags(this.cleanFileName(altTitle)) || altTitle)
+    candidates.push(...this.alternativeTitles(title).filter(alternative => !seasonAliases.includes(alternative)))
+    /** @type {Map<string, string>} */
+    const queries = new Map()
+    for (const candidate of candidates) {
+      const normalized = normalizeTitle(candidate)
+      if (normalized.length >= 3 && !queries.has(normalized)) queries.set(normalized, candidate.trim())
+    }
+    return [...queries.values()].slice(0, MAX_TITLE_SEARCHES)
+  }
+
+  /**
+   * Picks the best search result for a parsed title.
+   * A match must pass isVerified for one of the title variants. A parsed year prefers media from that year, and on a tie non-adult media is preferred.
+   * @param {import('anitomyscript').AnitomyResult} obj
+   * @param {string[]} titles
+   * @param {import('@/modules/providers/anilist/al.d.ts').Media[]} media
+   * @returns {{ media?: import('@/modules/providers/anilist/al.d.ts').Media, adultOnly: boolean, closest?: { media: import('@/modules/providers/anilist/al.d.ts').Media, distance: number } }}
+   */
+  pickTitleMatch(obj, titles, media) {
+    const normalized = new Set(titles.map(normalizeTitle))
+    let best = null
+    let closest = null
+    let hiddenExact = false
+    for (const entry of media) {
+      const verified = titles.some(title => this.isVerified(entry, { ...obj, anime_title: title }, TITLE_KEYS, titleThreshold(title)))
+      if (!isAllowedMedia(entry)) {
+        hiddenExact ||= verified && [...getNormalizedTitles(entry)].some(title => normalized.has(title))
+        continue
+      }
+      const distance = Math.min(...titles.map(title => getDistanceFromTitle(entry, title).lavenshtein)) + (entry.isAdult ? 0.5 : 0)
+      if (!closest || distance < closest.distance) closest = { media: entry, distance }
+      if (!verified) continue
+      const score = distance + (obj.anime_year && Number(entry.seasonYear ?? entry.startDate?.year) !== Number(obj.anime_year) ? 1_000 : 0)
+      if (!best || score < best.score) best = { media: entry, score }
+    }
+    return { media: best?.media, adultOnly: !best && hiddenExact, closest }
+  }
+
+  /**
+   * Searches AniList for a parsed title, stopping at the first search with a verified match.
+   * @param {import('anitomyscript').AnitomyResult} obj
+   * @param {string} key
+   * @param {string[]} titles
+   * @returns {Promise<'resolved' | 'unresolved' | 'error'>}
+   */
+  async searchTitles(obj, key, titles) {
+    let closest = null
+    for (const query of this.titleQueries(obj)) {
+      const res = await anilistClient.searchTitle(query)
+      if (!res?.data) {
+        if (closest) break
+        return 'error'
+      }
+      const match = this.pickTitleMatch(obj, titles, res.data.Page?.media?.filter(Boolean) || [])
+      if (match.media) {
+        this.animeNameCache[key] = match.media
+        debug(`Found ${key} as ${match.media.id}: ${match.media.title?.userPreferred}`)
+        return 'resolved'
+      }
+      if (match.adultOnly) {
+        this.#adultOnly.set(key, settings.value.adult)
+        debug(`${key} only matches media hidden by the adult setting, marking it as failed`)
+        return 'resolved'
+      }
+      if (match.closest && (!closest || match.closest.distance < closest.distance)) closest = match.closest
+    }
+    if (!closest) return 'unresolved'
+    // keep the closest unverified result so resolveFileAnime can still try its season and manual checks.
+    this.animeNameCache[key] = closest.media
+    debug(`Found ${key} as unverified ${closest.media.id}: ${closest.media.title?.userPreferred}`)
+    return 'resolved'
+  }
+
+  /**
+   * Matches a title against the media cache by edit distance. Used while offline or when AniList fails.
+   * Works pretty well but has edge cases that cause it to choose incorrect media, primarily issues with sequel series like Shield Hero.
+   * @param {import('anitomyscript').AnitomyResult} obj
+   * @param {string} key
+   * @param {string[]} titles
+   */
+  matchLooseCachedTitle(obj, key, titles) {
+    debug('Detected that AniList API is down or network is offline, attempting to resolve titles from cache.')
+    for (const title of titles) {
+      for (const year of obj.anime_year ? [obj.anime_year, undefined] : [undefined]) {
         const candidates = []
         for (const media of Object.values(mediaCache.value)) {
-          const scoredMedia = getDistanceFromTitle(media, titleObj.title)
+          const scoredMedia = getDistanceFromTitle(media, title)
           if (scoredMedia?.lavenshtein != null) candidates.push(scoredMedia)
         }
         candidates.sort((a, b) => a.lavenshtein - b.lavenshtein)
-        for (const media of candidates.slice(0, 25)) {
-          if (!this.animeNameCache?.[titleObj.key] && this.isVerified(media, { anime_title: titleObj.title, anime_year: titleObj.year }, ['title.userPreferred', 'title.english', 'title.romaji', 'title.native', 'synonyms'], titleObj.title.length > 15 ? 0.15 : titleObj.title.length > 9 ? 0.1 : 0.05)) {
-            this.animeNameCache[titleObj.key] = media
-            debug(`Cache hit: ${titleObj.title} -> ${media?.id}: ${media?.title?.userPreferred}`)
-            foundInCache = true
-            break
-          }
-        }
-        if (!this.animeNameCache?.[titleObj.key] && !foundInCache) missingTitles.push(titleObj)
-      }
-    }
-
-    if (missingTitles?.length > 0) debug(`Missing ${missingTitles?.length} titles as they were not found in the media cache, titles: ${missingTitles?.map(obj => `${obj.title} (year: ${obj.year ?? 'N/A'}, isAdult: ${obj.isAdult})`).join(', ')}`)
-    if (errorRetry) return
-    for (const chunk of chunks(missingTitles, 55)) {
-      // The old compound query used about 8.1 complexity points per candidate under AniList's 500-point cap. We capped the group at 55, including adult variants, to leave room under that limit.
-      // Each title search now uses one request and one quota unit. The group shares a cached result, and metadata for matched IDs is fetched in pages of up to 50.
-      let search
-      try {
-        // TODO: Less pain and suffering...
-        search = await anilistClient.alSearchCompound(chunk)
-      } catch (error) {
-        if (status.value.match(/offline/i)) {
-          if (!retry) {
-            debug('Failed to compound search, AniList API is down or network is offline... retrying!')
-            return this.findAnimesByTitle(parseObjects, true)
-          } else {
-            debug('Detected second attempt to compound search and AniList API is down or network is offline... assuming we are missing some series from the cache, these will now be skipped!')
-            return
-          }
-        }
-        debug('Failed to compound search and the network is online, forcing a search using cache...')
-        return this.findAnimesByTitle(parseObjects, true, true)
-      }
-      if (!search || search?.errors) continue
-      for (const [key, media] of search) {
-        if (!this.animeNameCache[key]) {
-          debug(`Found ${key} as ${media?.id}: ${media?.title?.userPreferred}`)
+        const media = candidates.slice(0, 25).find(media => this.isVerified(media, { anime_title: title, anime_year: year }, TITLE_KEYS, title.length > 15 ? 0.15 : title.length > 9 ? 0.1 : 0.05))
+        if (media) {
           this.animeNameCache[key] = media
-        } else {
-          debug(`Duplicate key found ${key} as ${this.animeNameCache[key]?.id}: ${this.animeNameCache[key]?.title?.userPreferred}, skipping new value [${media?.id}: ${media?.title?.userPreferred}]`)
+          debug(`Cache hit: ${title} -> ${media?.id}: ${media?.title?.userPreferred}`)
+          return
         }
       }
     }
-    // Recover missing compound mappings after every API title variant has been tried.
-    for (const titleObj of titleObjects) {
-      if (this.animeNameCache[titleObj.key] || titleObj.title.trim().length < 3 || (titleObj.isAdult && settings.value.adult === 'none')) continue
-      await sleep(0) // Let input and rendering run between titles in a feed batch.
-      const res = await anilistClient.fallbackSearch({
-        search: titleObj.title,
-        year: titleObj.year,
-        isAdult: titleObj.isAdult,
-        status_not: 'CANCELLED',
-        genre_not: settings.value.adult !== 'hentai' ? ['Hentai'] : [],
-        sort: 'SEARCH_MATCH',
-        perPage: Math.max(Object.keys(mediaCache.value || {}).length, 1)
-      })
-      const parseObj = parseObjects.find(obj => this.getCacheKeyForTitle(obj) === titleObj.key)
-      const threshold = titleObj.title.length > 15 ? 0.2 : titleObj.title.length > 9 ? 0.15 : 0.1
-      const media = res.data.Page.media.find(media => this.isVerified(media, { ...parseObj, anime_title: titleObj.title }, ['title.userPreferred', 'title.english', 'title.romaji', 'title.native', 'synonyms'], threshold))
-      if (!media) continue
-      this.animeNameCache[titleObj.key] = media
-      debug(`Cache hit after compound search: ${titleObj.title} -> ${media.id}: ${media.title?.userPreferred}`)
+  }
+
+  /**
+   * Recovers a title that no search resolved from the media cache, using the fuzzy offline search.
+   * @param {import('anitomyscript').AnitomyResult} obj
+   * @param {string} key
+   * @param {string[]} titles
+   */
+  async fallbackCachedTitle(obj, key, titles) {
+    for (const title of titles) {
+      if (title.trim().length < 3) continue
+      for (const year of obj.anime_year ? [obj.anime_year, undefined] : [undefined]) {
+        await sleep(0) // Let input and rendering run between titles in a feed batch.
+        const res = await anilistClient.fallbackSearch({
+          search: title,
+          year,
+          isAdult: settings.value.adult === 'none' ? false : undefined,
+          status_not: 'CANCELLED',
+          genre_not: settings.value.adult !== 'hentai' ? ['Hentai'] : [],
+          sort: 'SEARCH_MATCH',
+          perPage: Math.max(Object.keys(mediaCache.value || {}).length, 1)
+        })
+        const media = res.data.Page.media.find(media => this.isVerified(media, { ...obj, anime_title: title }, TITLE_KEYS, titleThreshold(title)))
+        if (media) {
+          this.animeNameCache[key] = media
+          debug(`Cache hit after title search: ${title} -> ${media.id}: ${media.title?.userPreferred}`)
+          return
+        }
+      }
     }
   }
 
   /**
    * @param {number} id
    */
-  async getAnimeById (id) {
+  async getAnimeById(id) {
     if (!id) return null
     const cachedMedia = cache.getMedia(id)
-    if (cachedMedia?.length) return cachedMedia
+    if (cachedMedia?.id && cachedMedia.title && cachedMedia.relations) return cachedMedia // partial media, like from recommendations, is fetched again
     const res = await anilistClient.searchIDSingle({ id })
     return res.data.Media
   }
@@ -291,13 +489,24 @@ export default new class AnimeResolver {
 
     /** @type {Record<string, import('anitomyscript').AnitomyResult>} */
     const uniq = {}
+    /** @type {Set<Promise<void>>} */
+    const pending = new Set()
     for (const obj of parseObjs) {
       const key = this.getCacheKeyForTitle(obj)
-      if (key in this.animeNameCache) continue // skip already resolved
+      if (key in this.animeNameCache || this.#isAdultOnly(key)) continue // skip already resolved
       if (obj.anime_type && TYPE_EXCLUSIONS.includes((Array.isArray(obj.anime_type) ? obj.anime_type[0] : obj.anime_type).toUpperCase())) continue // skip non-episode media
-      uniq[key] = obj
+      if (this.#searching.has(key)) pending.add(this.#searching.get(key)) // another call is already searching this title
+      else uniq[key] = obj
     }
-    if (findAnime) await this.findAnimesByTitle(Object.values(uniq))
+    if (!findAnime) return parseObjs
+    const keys = Object.keys(uniq)
+    const search = keys.length ? this.findAnimesByTitle(Object.values(uniq)) : null
+    for (const key of keys) this.#searching.set(key, search)
+    try {
+      await Promise.all([search, Promise.allSettled(pending)])
+    } finally {
+      for (const key of keys) if (this.#searching.get(key) === search) this.#searching.delete(key)
+    }
     return parseObjs
   }
 
@@ -329,6 +538,7 @@ export default new class AnimeResolver {
       // Fix common naming issues, the unfortunate depression of horribly named releases. Please don't be like them, do better.
       name = name
         .replace(/\s*part\s*1\+2/i, '') // Primary Misfit of Demon King fix.
+        .replace(/\bMULTI (?:audio|subs?)\b/gi, '') // Dot separated names like Title.Movie.2025.MULTI.audio otherwise leave "MULTI audio" in the title.
         .replace(/Link Click (Season\s*3|S\s*3|\s*03)/i, 'Link Click: Bridon Arc') // Link Click S3 fix.
         .replace(/Symphogear G (Season\s*2|S\s*2|\s*02)/i, 'Symphogear G') // Symphogear S2 fix. No you are not playing Season 2 of Symphogear G, why would you name it S2EXX but include the actual title.. that just makes it Season 1, aka "Symphogear G".
         .replace(/Symphogear GX (Season\s*3|S\s*3|\s*03)/i, 'Symphogear GX') // Symphogear S3 fix.... see above.
@@ -353,9 +563,8 @@ export default new class AnimeResolver {
       if (name.match(/Hikuidori: Ushuu Boro Tobi-gumi|Hikuidori Ushuu Boro Tobi-gumi|Hikuidori - Ushuu Boro Tobi-gumi|Hikuidori ~Ushuu Boro Tobi-gumi~/i)) name = name.replace(/Hikuidori: Ushuu Boro Tobi-gumi|Hikuidori Ushuu Boro Tobi-gumi|Hikuidori - Ushuu Boro Tobi-gumi|Hikuidori ~Ushuu Boro Tobi-gumi~/i, 'Hikuidori') // Oedo Fire Slayer The Legend of Phoenix fix...
 
       // TODO: We can likely remove the manual title corrections below. Our fuzzy match appears to cover these issues.
-      name = name
-        .replace('1-2', '1/2').replace('1_2', '1/2').replace('1 2', '1/2').replace('½', '1/2') // Ranma 1/2 fix.
-        .replace(/PANTY AND STOCKING/i, 'PANTY & STOCKING') // PANTY & STOCKING fix.
+      if (/Ranma/i.test(name)) name = name.replace('1-2', '1/2').replace('1_2', '1/2').replace('1 2', '1/2').replace('½', '1/2') // Ranma 1/2 fix
+      name = name.replace(/PANTY AND STOCKING/i, 'PANTY & STOCKING') // PANTY & STOCKING fix.
       if (name.match(/Yami Healer/i) && !name.match(/Isshun|Shiteita|Yakutatazu|Tsuihou|Sareta|Toshite|Tanoshiku/i)) name = name.replace(/Yami Healer/i, 'Isshun de Chiryou Shiteita no ni Yakutatazu to Tsuihou Sareta Tensai Chiyushi, Yami Healer Toshite Tanoshiku Ikiru') // stupid fix for a synonym that doesn't exist with The Brilliant Healer's New Life in the Shadows...
       if (name.match(/Mugen Gacha/i) && !name.match(/Shinjiteita|Nakamatachi|Korosarekaketa|Fukushuu|Unlimited|Backstabbed|Backwater|Dungeon|Revenge/i)) name = name.replace(/Mugen Gacha/i, `My Gift Lvl 9999 Unlimited Gacha: Backstabbed in a Backwater Dungeon, I'm Out for Revenge!`) // My Gift Lvl 9999 Unlimited Gacha fix.
       if (name.match(/Gintama[: ]/i) && name.match(/3-nen|Z-gumi|Ginpachi/i) && !name.match(/Tuuuunnn/i)) name = name.replace(/Gintama[: ]?/i, '') // Mr. Ginpachi's Zany Class fix.
@@ -418,6 +627,10 @@ export default new class AnimeResolver {
       if (types.includes('OVA') && media?.format !== 'OVA') return false
     }
 
+    // A type tag that agrees with the media format is not part of the title, e.g. "Koe no Katachi (Movie)".
+    const formatTag = { MOVIE: 'movie', OVA: 'ova|oav', ONA: 'ona', TV: 'tv', TV_SHORT: 'tv', SPECIAL: 'special' }[media?.format]
+    if (formatTag && parseObj?.anime_title) parseObj = { ...parseObj, anime_title: parseObj.anime_title.replace(new RegExp(String.raw`\s*\((?:${formatTag})\)`, 'i'), '').trim() }
+
     // Prepare title variations for matching
     const baseTitle = parseObj?.anime_title?.replace(/S\d+|season-\d+/gi, '')?.trim()
     const hasSeason = matchKeys(media, 'Season', titleKeys, threshold)
@@ -434,6 +647,10 @@ export default new class AnimeResolver {
     // Variation 2: Title with season (if season exists)
     const seasonSuffix = (hasSeason && parseObj?.anime_season) ? ` Season ${seasonNumber}` : ''
     titleVariations.push(`${baseTitle}${seasonSuffix}`)
+
+    // Titles often spell the season out, like "Second Season".
+    const seasonWord = isMultiSeason && ['Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh', 'Eighth', 'Ninth', 'Tenth'][seasonNumber - 2]
+    if (seasonWord) titleVariations.push(`${baseTitle} ${seasonWord} Season`)
 
     // Variation 3: Title with inline season number (relaxed threshold)... if prequel doesn't exist but sequel does there is something seriously wrong.
     if (isMultiSeason) {
@@ -464,13 +681,23 @@ export default new class AnimeResolver {
     }
     const fileAnimes = []
     for (let parseObj of parseObjs) {
+      if (this.#isAdultOnly(this.getCacheKeyForTitle(parseObj))) {
+        debug(`Failed to resolve ${parseObj.anime_title}, it only matches media hidden by the adult setting`)
+        fileAnimes.push({ episode: !Array.isArray(parseObj.episode_number) && isValidNumber(Number(parseObj.episode_number)) ? Number(parseObj.episode_number) : parseObj.episode_number, season: parseObj.anime_season ? Number(parseObj.anime_season) : 1, parseObject: parseObj, media: undefined, failed: true })
+        continue
+      }
       let failed = false
       let episode
       let media = this.animeNameCache[this.getCacheKeyForTitle(parseObj)]
       try {
+        // A first season cannot be a later one, so walk its sequels to the parsed season. Prequel movies and specials do not count as seasons.
+        if (Number(parseObj.anime_season) > 1 && ['TV', 'TV_SHORT'].includes(media?.format) && !media.relations?.edges?.some(edge => edge.relationType === 'PREQUEL' && ['TV', 'TV_SHORT', 'ONA', 'OVA'].includes(edge.node?.format))) {
+          media = await this.resolveBySeason(media, parseObj)
+          debug(`Walked from a first season to season ${Number(parseObj.anime_season)} for ${parseObj.anime_title}: ${media?.id}:${media?.title?.userPreferred}`)
+        }
         const threshold = parseObj?.anime_title?.length > 15 ? 0.2 : parseObj?.anime_title?.length > 9 ? 0.15 : 0.1 // play nice with small anime titles
         const titleKeys = ['title.userPreferred', 'title.english', 'title.romaji', 'title.native', 'synonyms']
-        const needsVerification = !media || !this.isVerified(media, parseObj, titleKeys, threshold)
+        const needsVerification = !media || ![parseObj.anime_title, ...(parseObj.anime_title_alt || [])].some(title => this.isVerified(media, { ...parseObj, anime_title: title }, titleKeys, threshold))
         // resolve episode, if movie, dont.
         let zeroEpisode = await hasZeroEpisode(media)
         let maxep = (media?.nextAiringEpisode?.episode || media?.episodes) - (zeroEpisode ? 1 : 0)
@@ -680,13 +907,16 @@ export default new class AnimeResolver {
     const multiTitleMatch = parseObj.anime_title.match(/^(.+?)\s*\((.+?)\)$/)
     if (multiTitleMatch) {
       titles.add(multiTitleMatch[1].trim())
-      titles.add(multiTitleMatch[2].trim())
+      // A parenthesized type tag like (Movie) is not an alternate title.
+      if (!/^(?:movie|ova|oav|ona|tv|special)$/i.test(multiTitleMatch[2].trim())) titles.add(multiTitleMatch[2].trim())
     }
     titles.add(parseObj.anime_title)
+    const excludedFormats = parseObj.anime_season ? ['OVA', ...((Number(parseObj.anime_season) > 1) ? ['MOVIE'] : [])] : []
     for (const title of titles) {
-      const search = await anilistClient.search({ search: title, ...(media ? { id_not: media.id } : {}), ...(parseObj.anime_season ? { format_not: ['OVA', ...((Number(parseObj.anime_season) > 1) ? ['MOVIE'] : [])] } : { }) })
+      const search = await anilistClient.searchTitle(this.seasonTitles(stripTypeTags(title) || title)[0])
       if (search?.data?.Page?.media) {
         for (const searchMedia of search.data.Page.media) {
+          if (!searchMedia || searchMedia.id === media?.id || excludedFormats.includes(searchMedia.format) || !isAllowedMedia(searchMedia)) continue
           if (this.isVerified(searchMedia, {...parseObj, anime_title: title}, titleKeys, threshold)) {
             debug(`Found media from manual search for ${parseObj.anime_title}:${parseObj.anime_season}:${parseObj.episode_number}: ${searchMedia?.id}:${searchMedia?.title?.userPreferred} while ignoring the original compound ${media?.id}:${media?.title?.userPreferred}, this is likely correct...`)
             if (parseObj.anime_season > 1) return { media: await this.resolveBySeason(searchMedia, parseObj) }
@@ -706,7 +936,7 @@ export default new class AnimeResolver {
    * @param {string[]} [formats]
    * @param {boolean} [skip]
    */
-  findEdge (media, type, formats = ['TV', 'TV_SHORT'], skip) {
+  findEdge(media, type, formats = ['TV', 'TV_SHORT'], skip) {
     let res = media.relations?.edges?.find(edge => {
       if (edge.relationType === type) {
         return formats.includes(edge.node.format)
@@ -723,7 +953,7 @@ export default new class AnimeResolver {
    * @param {{ media: import('@/modules/providers/anilist/al.d.ts').Media , episode?:number, force?:boolean, increment?:boolean, offset?: number, rootMedia?: import('@/modules/providers/anilist/al.d.ts').Media }} opts
    * @returns {Promise<{ media: import('@/modules/providers/anilist/al.d.ts').Media, episode: number, offset: number, increment: boolean, rootMedia: import('@/modules/providers/anilist/al.d.ts').Media, failed?: boolean }>}
    */
-  async resolveSeason (opts) {
+  async resolveSeason(opts) {
     // media, episode, increment, offset, force
     if (!opts.media || !(opts.episode || opts.force)) throw new Error('No episode or media for season resolve!')
 

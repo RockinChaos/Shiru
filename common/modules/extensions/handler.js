@@ -56,7 +56,7 @@ export async function getTorrentResults({ media, episode, batch, movie, resoluti
     mappingsA: aniDBMeta?.mappings || {},
     mappingsE,
     season: mappingsE?.seasonNumber,
-    episode,
+    episode: isValidNumber(episode) && aniDBMeta?.episodeOffset ? episode + aniDBMeta.episodeOffset : episode,
     beforeSeason: mappingsE?.airedBeforeSeasonNumber,
     afterSeason: mappingsE?.airedAfterSeasonNumber,
     absoluteEpisode: mappingsE?.absoluteEpisodeNumber ?? mappingsE?.episodeNumber,

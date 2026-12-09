@@ -445,7 +445,7 @@ function correctAniMappings(opts) {
           const number = id === 190327 ? key : String(Number(key) - 1)
           return [number, { ...episode, episode: number }]
         }))
-      return { ...mappings, episodes, episodeCount: Object.keys(episodes).length, specialCount: 0 }
+      return { ...mappings, episodes, episodeCount: Object.keys(episodes).length, specialCount: 0, episodeOffset: id === 210482 ? 1 : 0 }
     }
   }
 }
