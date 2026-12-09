@@ -1,5 +1,7 @@
 /** @returns {void} */
 const noopVoid = () => {}
+/** @returns {string} */
+const noopString = () => ''
 /** @returns {Promise<void>} */
 const noopAsyncVoid = async () => {}
 /** @returns {Promise<boolean>} */
@@ -55,7 +57,8 @@ const commonDefaults = {
   openURI: noopAsyncVoid,
   pickFile: noopAsyncString,
   pickFolder: noopAsyncString,
-  pickMediaFiles: async () => ({}),
+  pickMediaFiles: noopAsyncVoid,
+  getPathForFile: noopString,
   linkAccount: noopAsyncVoid,
   handleProtocol: noopVoid,
   /** @param {'stable' | 'nightly'} channel */

@@ -12,7 +12,10 @@ export function copyToClipboard(text, detail) {
 export default new class extends EventTarget {
   constructor () {
     super()
-    window.addEventListener('drop', this.handleTransfer.bind(this))
+    window.addEventListener('drop', event => {
+      if (event.dataTransfer?.types.includes('Files')) event.preventDefault()
+      this.handleTransfer(event)
+    })
     window.addEventListener('paste', this.handleTransfer.bind(this))
     window.addEventListener('dragover', e => e.preventDefault())
   }

@@ -1,8 +1,8 @@
-import { capitalize, stripRootFolder, equalsIgnoreCase, getTorrentSettings } from '@/modules/util.js'
+import { capitalize, stripRootFolder, equalsIgnoreCase, getTorrentSettings, videoRx } from '@/modules/util.js'
 import { files, nowPlaying as media } from '@/modules/player/mediahandler.js'
 import { anilistClient } from '@/modules/providers/anilist/anilist.js'
+import { TORRENT, ELECTRON, COMMON } from '@/modules/bridge.js'
 import { settings, debugStore } from '@/modules/settings.js'
-import { TORRENT, ELECTRON } from '@/modules/bridge.js'
 import { derived, fromStore, get } from 'svelte/store'
 import { page, goBack } from '@/modules/navigation.js'
 import clipboard from '@/modules/lib/clipboard.js'
@@ -66,16 +66,18 @@ clipboard.addEventListener('text', ({ detail }) => {
 })
 if (!SUPPORTS.isAndroid) {
   clipboard.addEventListener('files', async ({ detail }) => {
+    const paths = detail.filter(file => videoRx.test(file.name)).map(file => COMMON.getPathForFile(file)).filter(Boolean)
     for (const file of detail) {
       if (file.name.endsWith('.torrent')) {
         const torrentID = new Uint8Array(await file.arrayBuffer())
-        if (settings.value.stageImportedTorrents) stage(torrentID)
+        if (settings.value.stageImportedTorrents || paths.length) stage(torrentID)
         else {
           media.value = { torrent: true }
           add(torrentID)
         }
       }
     }
+    if (paths.length) playLocal(paths)
   })
 }
 
@@ -307,6 +309,15 @@ export async function add(torrentID, search, hash, magnet, base64 = false) {
  */
 export async function playLocal(paths) {
   if (!paths?.length) return
+  const normalize = path => path.includes('\\') ? path.toLowerCase() : path
+  const requested = new Set(paths.map(normalize))
+  const playing = files.value.filter(file => file?.local).map(file => normalize(file.path))
+  if (playing.length === requested.size && playing.every(path => requested.has(path))) {
+    debug('Local files are already playing', paths.length)
+    page.navigateTo(page.PLAYER)
+    toast.info('Already Playing', { description: 'The selected file' + (requested.size === 1 ? ' is' : 's are') + ' already loaded in the player.', duration: 5_000, dedupe: true })
+    return
+  }
   debug('Playing local files', paths.length)
   files.set([])
   page.navigateTo(page.PLAYER)

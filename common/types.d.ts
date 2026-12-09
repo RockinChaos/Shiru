@@ -146,6 +146,7 @@ declare global {
       pickFile: (title: string) => Promise<string>
       pickFolder: (title: string) => Promise<string>
       pickMediaFiles: () => Promise<{ paths?: string[]; torrents?: Uint8Array[] }>
+      getPathForFile: (file: File) => string
       linkAccount: (uri: string) => Promise<any>
       handleProtocol: (data: any) => void
       setUpdateChannel: (channel: 'stable' | 'nightly') => void

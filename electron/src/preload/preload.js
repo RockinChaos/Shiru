@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer } from 'electron'
+import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import { createRemote } from '@client/lib/remote.js'
 
 /** Current worker transport; replaced when requesting a fresh connection.
@@ -263,6 +263,7 @@ contextBridge.exposeInMainWorld('common', {
   pickFile: (title) => ipcRenderer.invoke('common:pickFile', title),
   pickFolder: (title) => ipcRenderer.invoke('common:pickFolder', title),
   pickMediaFiles: () => ipcRenderer.invoke('common:pickMediaFiles'),
+  getPathForFile: (file) => webUtils.getPathForFile(file),
   linkAccount: (uri) => ipcRenderer.invoke('common:linkAccount', uri),
   handleProtocol: (data) => ipcRenderer.send('common:handleProtocol', data),
   setUpdateChannel: (channel) => ipcRenderer.send('common:setUpdateChannel', channel),
