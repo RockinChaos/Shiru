@@ -195,7 +195,6 @@
     border: 1px solid hsla(var(--white-color-hsl), .07);
     box-shadow: inset 0 1px 0 hsla(var(--white-color-hsl), .045), 0 6px 14px hsla(var(--black-color-hsl), .4), 0 1px 3px hsla(var(--black-color-hsl), .25);
     backdrop-filter: blur(20px) saturate(150%);
-    -webkit-backdrop-filter: blur(20px) saturate(150%);
     touch-action: pan-y;
     transform: translateX(var(--drag-x, 0));
     opacity: var(--drag-fade, 1);

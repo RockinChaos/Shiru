@@ -10,7 +10,6 @@
   --arrow-size: 1.5rem;
   --arrow-offset: 0;
   --arrow-gap: calc(var(--arrow-size) * 1.4142 - 3px);
-  -webkit-backdrop-filter: blur(6px) saturate(130%);
   position: fixed;
   inset: 0 auto auto 0;
   z-index: 9999;

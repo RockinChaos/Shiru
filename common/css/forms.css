@@ -33,7 +33,6 @@ legend {
   padding-right: 0.8rem;
   border: 0 solid;
   border-radius: var(--border-radius);
-  -webkit-appearance: none;
   appearance: none;
 }
 
@@ -168,7 +167,6 @@ select.form-control[multiple] {
   margin-bottom: 0;
   padding-left: calc(var(--switch-width) + 0.8rem);
   cursor: pointer;
-  -webkit-user-select: none;
   user-select: none;
 }
 

@@ -167,7 +167,6 @@ body {
   line-height: var(--line-height);
   scroll-behavior: smooth;
   overscroll-behavior: none;
-  -webkit-user-select: none;
   user-select: none;
 }
 
@@ -183,12 +182,10 @@ body {
 }
 
 :where(a[href], button, label, select, option, summary, [role='button'], [role='menuitem'], [tabindex], [draggable='true'], [controls], .cursor-pointer, .cursor-grab, .touch-none) {
-  -webkit-user-select: none;
   user-select: none;
 }
 
 :where(input:not([type]), input[type='text'], input[type='search'], input[type='email'], input[type='url'], input[type='tel'], input[type='password'], input[type='number'], textarea, [contenteditable]:not([contenteditable='false']), .select-text) {
-  -webkit-user-select: text;
   user-select: text;
 }
 
@@ -287,7 +284,6 @@ kbd {
   margin: 0 0.1rem;
   border: var(--border-width) solid;
   border-radius: var(--border-radius);
-  -webkit-user-select: none;
   user-select: none;
 }
 

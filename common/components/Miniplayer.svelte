@@ -743,7 +743,7 @@
   .shelf-pointer-left {
     cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Cfilter id='s'%3E%3CfeDropShadow dx='0' dy='0' stdDeviation='1' flood-color='black' flood-opacity='0.7'/%3E%3C/filter%3E%3Cg filter='url(%23s)'%3E%3Cline x1='17' y1='2' x2='17' y2='18' stroke='white' stroke-width='1.5' stroke-linecap='square'/%3E%3Cline x1='5' y1='10' x2='13' y2='10' stroke='white' stroke-width='1.5' stroke-linecap='square'/%3E%3Cpolygon points='4,10 9,6 9,14' fill='white'/%3E%3C/g%3E%3C/svg%3E") 10 10, w-resize;
   }
-  @media (-webkit-min-device-pixel-ratio: 2), (min-resolution: 192dpi) {
+  @media (min-resolution: 192dpi) {
     .shelf-pointer-right {
       cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 20 20'%3E%3Cfilter id='s'%3E%3CfeDropShadow dx='0' dy='0' stdDeviation='1' flood-color='black' flood-opacity='0.7'/%3E%3C/filter%3E%3Cg filter='url(%23s)'%3E%3Cline x1='3' y1='2' x2='3' y2='18' stroke='white' stroke-width='1.5' stroke-linecap='square'/%3E%3Cline x1='7' y1='10' x2='15' y2='10' stroke='white' stroke-width='1.5' stroke-linecap='square'/%3E%3Cpolygon points='16,10 11,6 11,14' fill='white'/%3E%3C/g%3E%3C/svg%3E") 5 5, e-resize;
     }

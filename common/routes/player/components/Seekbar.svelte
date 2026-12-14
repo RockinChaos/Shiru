@@ -206,7 +206,6 @@
   .seekbar {
     user-select: none;
     touch-action: none;
-    -webkit-touch-callout: none;
     -webkit-tap-highlight-color: transparent;
     gap: 2px;
   }
@@ -280,9 +279,9 @@
     bottom: 25px;
   }
   .tooltip-inner div {
+    position: relative;
     background: hsla(var(--black-color-hsl), .45);
     backdrop-filter: blur(16px) saturate(160%);
-    -webkit-backdrop-filter: blur(16px) saturate(160%);
     padding: 0 6px;
     border-radius: 6px;
   }
