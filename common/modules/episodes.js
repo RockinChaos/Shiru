@@ -86,6 +86,12 @@ class Episodes {
         return this.requestEpisodes(idMal, 1, true)
     }
 
+    async getAniDBId(idMal) {
+        if (!idMal) return null
+        const res = await this.requestEpisodes(idMal, 1, 'external')
+        return res?.data?.find?.(link => link.name === 'AniDB')?.url?.match(/aid=(\d+)/)?.[1] || null
+    }
+
     handleArray(episodes, fileName) {
         const episodeArray  = (Array.isArray(episodes) && episodes?.length && episodes)
         const fileMatch = !episodeArray && fileName?.match(/(?<!Part\s)(?<!Cour\s)\b(\d+)\s*[-~]\s*(\d+)\b/i)?.slice(1)?.map(n => +n.trim())?.filter(n => isValidNumber(n))
@@ -105,7 +111,7 @@ class Episodes {
             debug(`Fetching Episode ${episode} for ${id} with Page ${page}`)
             let res = {}
             try {
-                res = await fetch(`https://api.tenrai.org/v1/anime/${id}${!root ? `/episodes?page=${page}` : ``}`)
+                res = await fetch(`https://api.tenrai.org/v1/anime/${id}${!root ? `/episodes?page=${page}` : root === 'external' ? `/external` : ``}`)
                 // res = await fetch(jikan ? `https://api.jikan.moe/v4/anime/${id}${!root ? `/episodes?page=${page}` : ``}` : `https://kitsu.app/api/edge/anime/${id}/episodes`)
             } catch (e) {
                 if (!res || res.status !== 404) throw e
@@ -117,7 +123,7 @@ class Episodes {
             try {
                 json = await res.json()
             } catch (error) {
-                if (res.ok) this.checkError(error)
+                if (res.ok) this.checkError(error, root === 'external')
             }
             if (!res.ok) {
                 if (json) {
@@ -125,7 +131,7 @@ class Episodes {
                         this.checkError(error, true)
                     }
                 } else {
-                    this.checkError(res)
+                    this.checkError(res, root === 'external')
                 }
             }
             return cache.cacheEntry(caches.QUERY_EPISODES, `${id}:${page}:${root}`, {}, json, Date.now() + getRandomInt(1, 3) * 24 * 60 * 60 * 1000)
@@ -378,8 +384,8 @@ export async function getAniMappings(opts) {
   opts = corrections.options
   if (!opts?.id && !opts?.idMal) return
   const cacheKey = opts.id ? `ani-${opts.id}` : `mal-${opts.idMal}`
-  const cachedEntry = cache.cachedEntry(caches.QUERY_MAPPINGS, cacheKey, status.value === 'offline')
-  if (cachedEntry) return corrections.apply(await cachedEntry)
+  const cachedEntry = await cache.cachedEntry(caches.QUERY_MAPPINGS, cacheKey, status.value === 'offline')
+  if (cachedEntry && (cachedEntry.mappings?.anidb_id || cachedEntry.anidbChecked || status.value === 'offline')) return corrections.apply(cachedEntry)
   else if (status.value === 'offline') return
   if (concurrentRequests.has(cacheKey)) return corrections.apply(await concurrentRequests.get(cacheKey))
   const requestPromise = aniLimiter.wrap(async () => {
@@ -410,9 +416,17 @@ export async function getAniMappings(opts) {
           checkError(res, 'ani')
         }
       }
+      let lookupFailed = false
+      if (json && !json.mappings?.anidb_id) {
+        const anidbMappings = await getAniDBMappings(opts, json).catch(error => {
+          debug(`Failed to find AniDB mappings for ${opts.id || opts.idMal}`, error)
+          lookupFailed = true
+        })
+        json = anidbMappings || { ...(typeof json === 'object' && json), anidbChecked: true }
+      }
       const date = new Date()
       const media = opts.id && cache.getMedia(opts.id)
-      const cacheDuration = media?.status === 'FINISHED' && media?.endDate && (date.getFullYear() - media.endDate.year) * 12 + (date.getMonth() + 1 - media.endDate.month) >= 12 ? getRandomInt(24, 72) * 60 * 60 * 1_000 : getRandomInt(2, 6) * 60 * 60 * 1_000
+      const cacheDuration = lookupFailed ? 5 * 60 * 1_000 : media?.status === 'FINISHED' && media?.endDate && (date.getFullYear() - media.endDate.year) * 12 + (date.getMonth() + 1 - media.endDate.month) >= 12 ? getRandomInt(24, 72) * 60 * 60 * 1_000 : getRandomInt(2, 6) * 60 * 60 * 1_000
       return cache.cacheEntry(caches.QUERY_MAPPINGS, cacheKey, {}, json, date.getTime() + cacheDuration) // caches currently airing series for 30 to 60 minutes, or 24 to 48 hours for series that finished at least a year ago (its highly unlikely the mappings will change drastically at that point).
     } catch (e) {
       const cachedEntry = cache.cachedEntry(caches.QUERY_MAPPINGS, cacheKey, true)
@@ -427,6 +441,23 @@ export async function getAniMappings(opts) {
   })
   concurrentRequests.set(cacheKey, requestPromise)
   return corrections.apply(await requestPromise)
+}
+
+// Newer and adult series are often missing their AniDB id on ani.zip even though the AniDB entry has episodes.
+async function getAniDBMappings(opts, json) {
+  const idMal = opts.idMal || json.mappings?.mal_id
+  const anidbId = await episodesList.getAniDBId(idMal)
+  if (!anidbId) return null
+  debug(`No AniDB mapping for ${opts.id || idMal}, using AniDB id ${anidbId} from MAL`)
+  const res = await fetch(`https://api.ani.zip/v1/episodes?anidb_id=${anidbId}`)
+  if (res.status === 429 || res.status >= 500) throw new Error(`api.ani.zip returned ${res.status}`)
+  if (!res.ok) return null
+  const { mappings, ...data } = await res.json()
+  if (!Object.keys(data.episodes || {}).length) return null
+  // MAL can link several entries to one AniDB entry, its episodes may belong to another season.
+  if ((mappings?.anilist_id && opts.id && Number(mappings.anilist_id) !== Number(opts.id)) || (mappings?.mal_id && Number(mappings.mal_id) !== Number(idMal))) return null
+  const known = Object.fromEntries(Object.entries(json.mappings || {}).filter(([, value]) => value != null))
+  return { ...data, mappings: { ...mappings, ...known } }
 }
 
 // TODO: Find a better way to handle this instead of hardcoding.
