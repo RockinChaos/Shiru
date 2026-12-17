@@ -1,25 +1,27 @@
 <script>
   import { onMount, onDestroy } from 'svelte'
   import PreviewCard from '@/components/cards/PreviewCard.svelte'
-  import { airingAt, getAiringInfo, formatMap, statusColorMap } from '@/modules/anime/anime.js'
-  import { createListener, baseFontSize, resizeObserver } from '@/modules/util.js'
+  import { airingAt, getAiringInfo, formatMap } from '@/modules/anime/anime.js'
+  import { createListener } from '@/modules/util.js'
   import { hoverClick, getInteractionMethod } from '@/modules/lib/click.js'
   import SmartImage from '@/components/visual/SmartImage.svelte'
   import AudioLabel from '@/components/AudioLabel.svelte'
+  import CardStatus from '@/components/cards/CardStatus.svelte'
   import { anilistClient, currentYear } from '@/modules/providers/anilist/anilist.js'
   import { CalendarDays, Tv, ThumbsUp, ThumbsDown } from '@/modules/lib/icons.js'
   import { mediaCache, fromCache } from '@/modules/cache.js'
-  import Helper from '@/modules/providers/helper.js'
   import { settings } from '@/modules/settings.js'
   import { modal } from '@/modules/navigation.js'
   import { writable } from 'simple-store-svelte'
 
   /** @type {{
    *   data: import('@/modules/providers/anilist/al.d.ts').Media,
+   *   animation?: 'enter' | 'update' | 'none',
+   *   cardKey?: string,
    *   type?: any,
    *   variables?: any
    * }} */
-  const { data, type = null, variables = null } = $props()
+  const { data, animation = 'enter', cardKey = undefined, type = null, variables = null } = $props()
 
   let previousMedia
   const media = $derived.by(() => {
@@ -64,6 +66,7 @@
     blurTimeout = setTimeout(() => {
       const focused = document.activeElement
       const stillFocused = focused?.offsetParent != null
+      if (!stillFocused && container?.matches(':hover')) return
       const lostFocus = container && (!stillFocused || !container.contains(focused))
       const lostPreviewFocus = previewCard && (!stillFocused || !previewCard.contains(focused))
       if (lostFocus && lostPreviewFocus) {
@@ -86,14 +89,6 @@
     clearTimeout(blurTimeout)
   }
 
-  const baseWidth = $derived(19 * $baseFontSize)
-  let imageWidth = $state()
-  const trackWidth = resizeObserver((_, entry) => {
-    const width = entry.contentRect.width
-    if (Math.abs(width - imageWidth) < 1) return
-    imageWidth = width
-  })
-
   let airingInterval
   const airingInfo = writable(null)
   onMount(() => {
@@ -115,26 +110,24 @@
   $effect(() => {
     if (preview) clearTimeout(focusTimeout)
   })
-
-  const scale = $derived(Math.max(imageWidth && baseWidth ? Math.min(imageWidth / baseWidth, .9) : .9, .75))
 </script>
 
-<div bind:this={container} class='d-flex px-md-20 px-sm-10 px-5 py-20 position-relative small-card-ct' class:no-feedback={!$reactive} use:hoverClick={[viewMedia, setHoverState, viewMedia, true]} onfocus={handleFocus}>
+<div bind:this={container} data-card-key={cardKey} class='d-flex px-md-20 px-sm-10 px-5 py-20 position-relative small-card-ct' class:no-feedback={!$reactive} use:hoverClick={[viewMedia, setHoverState, viewMedia, true]} onfocus={handleFocus}>
   {#if preview}
     <PreviewCard {media} {type} _variables={variables} bind:element={previewCard}/>
   {/if}
-  <div class='item load-in small-card d-flex flex-column cursor-pointer' class:airing={$airingInfo?.episode?.match(/out for/i)}>
+  <div class='item w-full load-in small-card d-flex flex-column cursor-pointer' class:update-in={animation === 'update'} class:no-animation={animation === 'none'} class:airing={$airingInfo?.episode?.match(/out for/i)}>
     {#if $airingInfo}
       <div class='w-full text-center pb-10'>
         {$airingInfo.episode}<br />
         <span class='font-weight-bold {$airingInfo.episode.match(/out for/i) ? `text-success` : `text-light`}'>{$airingInfo.time}</span>
       </div>
     {/if}
-    <div use:trackWidth class='d-inline-block position-relative mb-5'>
+    <div class='d-inline-block position-relative mb-11'>
       <span class='airing-badge rounded-10 font-weight-semi-bold text-light bg-success' class:d-none={!$airingInfo?.episode?.match(/out for/i)}>AIRING</span>
-      <SmartImage class='d-inline-block img-cover cover-ratio w-full h-full rounded' color={media.coverImage?.color || 'var(--tertiary-color)'} images={[media.coverImage.extraLarge, media.coverImage?.medium, 'no_image_cover.jpg']}/>
+      <SmartImage class='d-inline-block img-cover cover-ratio w-full h-full card-img' color={media.coverImage?.color || 'var(--tertiary-color)'} images={[media.coverImage.extraLarge, media.coverImage?.medium, 'no_image_cover.jpg']}/>
       {#if !variables?.scheduleList}
-        <AudioLabel {media} style='transform: scaleY(-1) scale({scale}) !important; transform-origin: right !important; width: {100 / scale}% !important; bottom: {.4 * scale}rem !important;' />
+        <AudioLabel {media} scaled={true} />
       {/if}
     </div>
     {#if type || type === 0}
@@ -147,20 +140,18 @@
         {(Number.isInteger(type) ? Math.abs(type).toLocaleString() + (type >= 0 ? ' like' : ' dislike') + ((type !== 1 && type !== -1) ? 's' : '') : type)}
       </div>
     {/if}
-    <div class='text-white font-weight-very-bold font-size-16 title overflow-hidden' class:mb-10={type || type === 0}>
-      {#if media.mediaListEntry?.status}
-        <div style:--statusColor={statusColorMap[media.mediaListEntry.status]} class='list-status-circle d-inline-flex overflow-hidden mr-5' role='img' data-toggle='tooltip' aria-label={Helper.statusName[media.mediaListEntry.status]}></div>
-      {/if}
+    <div class='text-white font-weight-bold card-title line-clamp-2 overflow-hidden flex-shrink-0' class:has-status={media.mediaListEntry?.status} class:mb-10={type || type === 0}>
+      <CardStatus status={media.mediaListEntry?.status} />
       {anilistClient.title(media)}
     </div>
-    <div class='d-flex flex-row mt-auto font-weight-medium justify-content-between w-full text-muted'>
-      <div class='d-flex align-items-center pr-5'>
-        <CalendarDays class='pr-5' size='2.6rem' />
-        <span class='line-height-1'>{media.seasonYear || media.startDate?.year || (media.status === 'NOT_YET_RELEASED' && 'TBA') || (media.status === 'RELEASING' && currentYear) || 'N/A'}</span>
+    <div class='card-details font-size-125 font-weight-medium d-flex flex-row pt-5 mt-auto justify-content-between w-full text-muted'>
+      <div class='d-flex align-items-center gap-5 pr-5 min-w-0'>
+        <CalendarDays class='flex-shrink-0' size='1.3rem' strokeWidth='2.25' />
+        <span class='line-height-1 text-capitalize text-truncate'>{[media.season?.toLowerCase(), media.seasonYear || media.startDate?.year || (media.status === 'NOT_YET_RELEASED' && 'TBA') || (media.status === 'RELEASING' && currentYear) || 'N/A'].filter(s => s).join(' ')}</span>
       </div>
-      <div class='d-flex align-items-center text-nowrap text-right'>
-        <span class='line-height-1'>{formatMap[media.format]}</span>
-        <Tv class='pl-5' size='2.6rem' />
+      <div class='d-flex align-items-center gap-5 text-right min-w-0'>
+        <span class='line-height-1 text-truncate'>{formatMap[media.format]}</span>
+        <Tv class='flex-shrink-0' size='1.3rem' strokeWidth='2.25' />
       </div>
     </div>
   </div>
@@ -168,36 +159,17 @@
 
 <style>
   .airing::before {
-    content: '';
-    position: absolute;
     inset: -1.3rem;
     border-radius: .4rem;
-    pointer-events: none;
-    animation: airing-pulse 3.5s infinite;
-    box-shadow: 0 0 0 .3rem var(--success-color);
-    will-change: transform, opacity;
   }
   .airing-badge {
-    position: absolute;
-    top: -1rem;
     right: -1rem;
-    font-size: 1rem;
-    padding: .35rem .9rem;
-    box-shadow: 0 .2rem .5rem hsla(var(--black-color-hsl), 0.2);
   }
-  .small-card-ct:hover {
+  .small-card-ct:hover:has(> :global(.card-preview)) {
     z-index: 30;
     /* fixes transform scaling on click causing z-index issues */
   }
-  .title {
-    display: -webkit-box;
-    line-clamp: 2;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    line-height: 1.2;
-  }
-  .item {
-    width: 100%;
-    aspect-ratio: 152/296;
+  .card-details :global(svg) {
+    opacity: .75;
   }
 </style>

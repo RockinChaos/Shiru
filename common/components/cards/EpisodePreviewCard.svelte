@@ -2,47 +2,63 @@
   import SmartImage from '@/components/visual/SmartImage.svelte'
   import AudioLabel from '@/components/AudioLabel.svelte'
   import TorrentButton from '@/components/TorrentButton.svelte'
-  import { CalendarDays, Play, Tv, RefreshCwOff } from '@/modules/lib/icons.js'
+  import { CalendarDays, Tv, Timer, Search, RefreshCwOff, TriangleAlert } from '@/modules/lib/icons.js'
 </script>
 <script>
-  import { since, fadeIn, fadeOut, isValidNumber, clampToViewport } from '@/modules/util.js'
-  import { statusColorMap, formatMap } from '@/modules/anime/anime.js'
-  import { episodesList } from '@/modules/episodes.js'
-  import { click, blockPointerEvents } from '@/modules/lib/click.js'
+  import { since, fadeIn, fadeOut, isValidNumber, clampToViewport, plainDescription } from '@/modules/util.js'
+  import { formatMap } from '@/modules/anime/anime.js'
+  import { blockPointerEvents } from '@/modules/lib/click.js'
   import { findTorrents } from '@/modules/torrent.js'
-  import { liveAnimeEpisodeProgress } from '@/modules/anime/animeprogress.js'
   import { anilistClient } from '@/modules/providers/anilist/anilist.js'
-  import Helper from '@/modules/providers/helper.js'
   import { settings } from '@/modules/settings.js'
-  import { mediaCache } from '@/modules/cache.js'
-  import { modal } from '@/modules/navigation.js'
+  import CardStatus from '@/components/cards/CardStatus.svelte'
+  import DetailBadge from '@/components/cards/DetailBadge.svelte'
+  import Genres from '@/components/cards/Genres.svelte'
 
-  /** @type {{ data: any, prompt: any, element: any, zeroEpisode?: boolean }} */
+  /** @type {{
+   *   data: any,
+   *   media: import('@/modules/providers/anilist/al.d.ts').Media | null,
+   *   element: any,
+   *   zeroEpisode?: boolean,
+   *   episodeRange?: any,
+   *   episodeLabel?: string | null,
+   *   episodeTotal?: number | string | null,
+   *   episodeTitle?: string | null,
+   *   thumbnail?: string,
+   *   isSpoiler?: boolean,
+   *   completed?: boolean,
+   *   progress?: number,
+   *   duration?: number,
+   *   accent?: { hsl: string, hover: string } | null
+   * }} */
   let {
     data,
-    prompt,
+    media,
     element = $bindable(),
-    zeroEpisode = false
+    zeroEpisode = false,
+    episodeRange = null,
+    episodeLabel = null,
+    episodeTotal = null,
+    episodeTitle = null,
+    thumbnail = ' ',
+    isSpoiler = false,
+    completed = false,
+    progress = 0,
+    duration = undefined,
+    accent = null
   } = $props()
-  /** @type {import('@/modules/providers/anilist/al.d.ts').Media | null} */
-  const media = $derived(data.media && mediaCache.value[data.media.id])
-  const episodeRange = $derived(episodesList.handleArray(data?.episode, data?.parseObject?.file_name))
-  const lastEpisode = $derived((data?.episodeRange || data?.parseObject?.episodeRange)?.last || episodeRange?.last || (isValidNumber(data?.episode) && (data?.episode + (zeroEpisode ? 1 : 0))) || (media?.episodes === 1 && media?.episodes))
-  const hasSpoiler = $derived($settings.spoilerStatus.includes(media?.mediaListEntry?.status ?? 'NOTONLIST'))
-  const isSpoiler = $derived(hasSpoiler && (media?.mediaListEntry?.progress ?? 0) < lastEpisode)
-  const episodeThumbnail = $derived(((data.similarity || ((!hasSpoiler || (media?.mediaListEntry?.progress >= lastEpisode || !['minimal', 'moderate', 'strict', 'hermit'].includes($settings.spoilers))))) && data.episodeData?.image) || media?.bannerImage || media?.coverImage.extraLarge || ' ')
-  const watched = $derived(media?.mediaListEntry?.status === 'COMPLETED')
-  const completed = $derived(!watched && media?.mediaListEntry?.progress >= lastEpisode)
-  const progress = $derived(liveAnimeEpisodeProgress(media?.id, data?.episode, completed))
+  const season = $derived([media?.season?.toLowerCase(), media?.seasonYear || media?.startDate?.year].filter(part => part).join(' '))
+  const description = $derived(plainDescription(data.episodeData?.summary || data.episodeData?.overview || media?.description))
+  const skipped = $derived(media && !data.similarity && isValidNumber(data.episode) && media.mediaListEntry?.status !== 'COMPLETED' ? Math.floor(data.episode) - 1 - (media.mediaListEntry?.progress || 0) : 0)
   let hide = $state(true)
   let animating = $state(true)
 
   const resolvedHash = $derived(media?.id && !data.failed && findTorrents(media.id, data?.episode)[0]?.infoHash)
 </script>
 
-<div class='position-absolute w-400 max-w-full absolute-container top-0 m-auto bg-dark-light z-30 rounded overflow-hidden cursor-pointer d-flex flex-column will-transform-opacity' use:clampToViewport in:fadeIn out:fadeOut onintroend={() => (animating = false)} onoutrostart={() => (animating = true)} bind:this={element}>
-  <div class='image h-200 w-full position-relative d-flex justify-content-between align-items-end text-white'>
-    <SmartImage class='img-cover w-full h-full position-absolute rounded p-0 m-0 {!(data.episodeData?.image || media?.bannerImage) && media?.genres?.includes(`Hentai`) ? `cover-rotated cover-rotated-400` : ``}' color={media?.coverImage?.color || 'var(--tertiary-color)'} images={[episodeThumbnail, (!media ? '404_episode.jpg' : 'no_image_episode.jpg')]}/>
+<div class='position-absolute w-400 max-w-full absolute-container card-preview top-0 m-auto bg-dark-light z-30 overflow-hidden cursor-pointer d-flex flex-column will-transform-opacity' style:--accent-hsl={accent?.hsl} use:clampToViewport in:fadeIn out:fadeOut onintroend={() => (animating = false)} onoutrostart={() => (animating = true)} bind:this={element}>
+  <div class='image h-200 w-full position-relative text-white flex-shrink-0'>
+    <SmartImage class='img-cover w-full h-full position-absolute p-0 m-0 {!(data.episodeData?.image || media?.bannerImage) && media?.genres?.includes(`Hentai`) ? `cover-rotated cover-rotated-400` : ``}' color={media?.coverImage?.color || 'var(--tertiary-color)'} images={[thumbnail, (!media ? '404_episode.jpg' : 'no_image_episode.jpg')]}/>
     {#if data.episodeData?.video && !animating}
       <video src={data.episodeData.video}
         class='img-cover w-full h-full position-absolute'
@@ -54,164 +70,115 @@
         onloadeddata={() => { hide = false }}
         autoplay></video>
     {/if}
+    <div class='episode-caption position-absolute bottom-0 left-0 right-0 z-10'>
+      {#if episodeTitle}
+        <div class='episode-caption-title font-size-15 font-weight-bold line-clamp-2 overflow-hidden'>{episodeTitle}</div>
+      {/if}
+    </div>
     {#if data.failed}
-      <div class='pl-10 pt-10 z-10 position-absolute top-0 left-0 text-danger icon-shadow' role='img' data-toggle='tooltip' aria-label='Failed to resolve media'>
-        <RefreshCwOff size='3rem' />
+      <div class='episode-failed icon-shadow position-absolute z-10 text-danger d-flex' role='img' data-toggle='tooltip' aria-label='Failed to resolve media'>
+        <RefreshCwOff size='2rem' strokeWidth='2.4' />
       </div>
     {/if}
     {#if data.hash || resolvedHash}
       <div class='pr-5 pt-5 z-10 position-absolute top-0 right-0 text-danger icon-shadow'>
         <div aria-hidden='true' class='position-absolute episode-safe-area top-0 right-0 h-50 w-50 bg-transparent border-0 shadow-none no-feedback' use:blockPointerEvents></div>
-        <TorrentButton class='btn btn-square btn-highlight shadow-none bg-transparent border-hover-highlight h-40 w-40 z-1 position-relative' hash={[...(data.hash && data.hash !== resolvedHash ? [data.hash] : []), ...(resolvedHash ? [resolvedHash] : [])]} torrentID={data.link} search={{ media, episode: data.episode, episodeRange: episodeRange }} size='3rem' strokeWidth='2.3'/>
+        <TorrentButton class='btn btn-square btn-highlight shadow-none bg-transparent border-hover-highlight episode-torrent z-1 position-relative' hash={[...(data.hash && data.hash !== resolvedHash ? [data.hash] : []), ...(resolvedHash ? [resolvedHash] : [])]} torrentID={data.link} search={{ media, episode: data.episode, episodeRange: episodeRange }} size='2.5rem' strokeWidth='2.3'/>
       </div>
     {/if}
-    <Play class='mb-5 ml-5 pl-10 pb-10 z-10' fill='currentColor' size='3rem' />
-    <div class='pr-20 pb-10 font-size-16 font-weight-medium z-10' class:hidden={isSpoiler && ['hermit'].includes($settings.spoilers)}>
-      {#if media?.duration || data.episodeData?.length}
-        {#if (data.episodeRange || data.parseObject?.episodeRange)}
-          {media.duration * (((data.episodeRange || data.parseObject?.episodeRange)?.last - (data.episodeRange || data.parseObject?.episodeRange)?.first) + 1)}m
-        {:else if episodeRange && isValidNumber(episodeRange.first) && isValidNumber(episodeRange.last)}
-          {media.duration * ((episodeRange.first - episodeRange.last) + 1)}m
-        {:else}
-          {data.episodeData?.length || media.duration}m
-        {/if}
-      {/if}
-    </div>
-    {#if completed}
-      <div class='progress container-fluid position-absolute z-10' style='height: 2px; min-height: 2px;'>
-        <div class='progress-bar w-full'></div>
-      </div>
-    {:else if $progress > 0}
-      <div class='progress container-fluid position-absolute z-10' style='height: 2px; min-height: 2px;'>
-        <div class='progress-bar' style='width: {$progress}%'></div>
+    {#if completed || progress > 0}
+      <div class='progress card-progress z-10'>
+        <div class='progress-bar progress-grow' style='width: {completed ? 100 : progress}%'></div>
       </div>
     {/if}
   </div>
-  <div class='w-full d-flex flex-column flex-grow-1 px-20 pb-15'>
-    <div class='row pt-15'>
-      <div class='col pr-10'>
-        <div class='text-white font-weight-very-bold font-size-16 title overflow-hidden'>
-          {#if media?.mediaListEntry?.status}
-            <div style:--statusColor={statusColorMap[media.mediaListEntry.status]} class='list-status-circle d-inline-flex overflow-hidden mr-5' role='img' data-toggle='tooltip' aria-label={Helper.statusName[media.mediaListEntry.status]}></div>
-          {/if}
-          {anilistClient.title(media) || data.parseObject.anime_title}
+  <div class='preview-body w-full d-flex flex-column flex-grow-1'>
+    <div class='episode-meta d-flex align-items-center justify-content-between'>
+      <div class='d-flex align-items-center min-w-0 gap-5'>
+        <div class='episode-label min-w-0 text-white font-weight-bold text-truncate'>
+          <span data-toggle='tooltip' data-title={data.parseObject?.file_name}>{episodeLabel || ''}</span>{#if episodeTotal}<span class='episode-total'>{` of ${episodeTotal}`}</span>{/if}
         </div>
-        {#if data.episodeData?.title?.en || data.episodeData?.title?.['x-jat'] || data.episodeData?.title?.ja || data.episodeData?.title?.jp}
-          {const ep_title = $derived(data.episodeData?.title?.en || data.episodeData?.title?.['x-jat'] || data.episodeData?.title?.ja || data.episodeData?.title?.jp)}
-          <div class='font-size-12 title overflow-hidden' class:text-muted={!isSpoiler || !['strict', 'hermit'].includes($settings.spoilers)} class:text-spoiler={isSpoiler && ['strict', 'hermit'].includes($settings.spoilers)}>
-            {ep_title}
-          </div>
+        {#if !data.similarity}
+          <AudioLabel {media} {data} banner={true} episode={true} icons={true} />
         {/if}
       </div>
-      <div class='col-auto d-flex flex-column align-items-end text-right mt-3' data-toggle='tooltip' data-title={data.parseObject?.file_name}>
-        <div class='text-white font-weight-bold font-weight-very-bold'>
-          {#if data.episodeRange || data.parseObject?.episodeRange}
-            {`Episodes ${(data.episodeRange || data.parseObject.episodeRange).first} ~ ${(data.episodeRange || data.parseObject.episodeRange).last}`}
-          {:else if data.episode != null}
-            {#if episodeRange}
-              Episodes {episodeRange.first} ~ {episodeRange.last}
-            {:else if !Array.isArray(data.episode)}
-              Episode {isValidNumber(data.episode) ? Number(data.episode) : data.episode?.replace(/\D/g, '')}
-            {/if}
-          {:else if media?.format === 'MOVIE'}
-            Movie
-          {:else if data.parseObject?.anime_title?.match(/S(\d{2})/)}
-            Season {parseInt(data.parseObject.anime_title.match(/S(\d{2})/)[1], 10)}
-          {:else if (!data.similarity)}
-            Batch
-          {/if}
-        </div>
-        <div class='d-flex align-items-center'>
-          <div class='text-nowrap font-size-12 title text-muted d-flex align-items-center'>
-            <AudioLabel {media} {data} banner={true} episode={true} />
-          </div>
-          {#if data.date}
-            {#if settings.value.cardAudio}
-              <div class='text-muted font-size-12 title ml-5 mr-5 overflow-hidden'>
-                •
-              </div>
-            {/if}
-            <div class='text-muted font-size-12 title overflow-hidden'>
-              {since(data.date)}
-            </div>
-          {:else if data.similarity}
-            {#if settings.value.cardAudio}
-              <div class='text-muted font-size-12 title ml-5 mr-5 overflow-hidden'>
-                •
-              </div>
-            {/if}
-            <div class='text-muted font-size-12 title overflow-hidden'>
-              Confidence: {Math.round(data.similarity * 100)}%
-            </div>
-          {/if}
-        </div>
-      </div>
-    </div>
-    <div class='w-full description overflow-hidden pt-15' class:text-muted={!isSpoiler || !['moderate', 'strict', 'hermit'].includes($settings.spoilers)} class:text-spoiler={isSpoiler && ['strict', 'hermit'].includes($settings.spoilers)}>
-      {#if data.episodeData?.summary || data.episodeData?.overview}
-        {(data.episodeData?.summary || data.episodeData?.overview)?.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim()}
-      {:else}
-        {(media?.description || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim()}
+      {#if data.date}
+        <div class='text-muted text-nowrap'>{since(data.date)}</div>
       {/if}
     </div>
-    {#if media}
-      <div class='d-flex flex-row pt-15 font-weight-medium justify-content-between w-full text-muted'>
-        <div class='d-flex align-items-center' style='margin-left: -2px'>
-          <CalendarDays class='pr-5' size='2.6rem' />
-          <span class='line-height-1'>{media.seasonYear || 'N/A'}</span>
-        </div>
-        <div class='d-flex align-items-center'>
-          <span class='line-height-1'>{formatMap[media.format]}</span>
-          <Tv class='pl-5' size='2.6rem' />
-        </div>
+    <div class='card-title line-clamp-2 text-white font-weight-bold overflow-hidden' class:has-status={media?.mediaListEntry?.status}>
+      <CardStatus status={media?.mediaListEntry?.status} />
+      {anilistClient.title(media) || data.parseObject?.anime_title}
+    </div>
+    {#if media || data.similarity}
+      <div class='detail-badges pt-10 text-white text-capitalize d-flex flex-wrap'>
+        {#if data.similarity}
+          <DetailBadge icon={Search}>{Math.round(data.similarity * 100)}% Match</DetailBadge>
+        {/if}
+        {#if media?.format}
+          <DetailBadge icon={Tv}>{formatMap[media.format]}</DetailBadge>
+        {/if}
+        {#if duration && !(isSpoiler && ['hermit'].includes($settings.spoilers))}
+          <DetailBadge icon={Timer}>{duration} Minutes</DetailBadge>
+        {/if}
+        {#if season}
+          <DetailBadge icon={CalendarDays}>{season}</DetailBadge>
+        {/if}
+      </div>
+    {/if}
+    {#if data.failed || skipped > 0}
+      <div class='episode-notice d-flex align-items-center align-self-start rounded-5 font-size-12 font-weight-semi-bold text-white'>
+        <TriangleAlert size='1.4rem' strokeWidth='2.4' class='flex-shrink-0' />
+        <span>{#if data.failed}Failed to resolve media{:else}{media?.mediaListEntry?.progress ? `You're on Episode ${media.mediaListEntry.progress - (zeroEpisode ? 1 : 0)}.` : `You haven't watched any episodes.`} This skips {skipped} episode{skipped > 1 ? 's' : ''}.{/if}</span>
+      </div>
+    {/if}
+    {#if media?.genres?.length || description}
+      <div class='preview-divider'></div>
+    {/if}
+    <Genres genres={media?.genres} class='mb-3'/>
+    {#if description}
+      <div class='w-full description line-clamp-4 overflow-hidden font-size-13' class:text-muted={!isSpoiler || !['moderate', 'strict', 'hermit'].includes($settings.spoilers)} class:text-spoiler={isSpoiler && ['strict', 'hermit'].includes($settings.spoilers)}>
+        {description}
       </div>
     {/if}
   </div>
-  <div class='overlay position-absolute w-full h-200 z-40 d-flex flex-column justify-content-center align-items-center transition-opacity' class:transparent={!prompt}>
-    <p class='ml-20 mr-20 font-size-24 text-white text-center'>
-      {#if !media?.mediaListEntry?.progress}
-        You Haven't Watched Any Episodes Yet!
-      {:else}
-        Your Current Progress Is At <b>Episode {media?.mediaListEntry?.progress - (zeroEpisode ? 1 : 0)}</b>
-      {/if}
-    </p>
-    <button type='button' class='cont-button btn btn-lg btn-secondary w-250 text-dark font-weight-bold shadow-none border-0 d-flex align-items-center justify-content-center mt-10' tabindex={!prompt ? '-1' : '0'} use:click={() => { data.onclick() || modal.open(modal.ANIME_DETAILS, media) }}>
-      <Play class='mr-10' fill='currentColor' size='1.6rem' />
-      Continue Anyway?
-    </button>
-   </div>
 </div>
 
 <style>
-  .overlay {
-    background-color: hsla(var(--black-color-hsl), 0.9);
-  }
-  .description {
-    display: -webkit-box !important;
-    line-clamp: 3;
-    -webkit-line-clamp: 3;
-    -webkit-box-orient: vertical;
-  }
   .absolute-container {
-    will-change: transform, opacity, bottom;
-    left: -100%;
-    right: -100%;
     max-width: calc(100vw - 2rem) !important;
   }
-  .title {
-    display: -webkit-box;
-    line-clamp: 1;
-    -webkit-line-clamp: 1;
-    -webkit-box-orient: vertical;
-    word-break: break-all;
+  .episode-notice {
+    gap: .6rem;
+    margin-top: .9rem;
+    padding: .55rem .8rem;
+    line-height: 1.35;
+    background: hsla(var(--accent-hsl), .14);
   }
-  .image:after {
-    content: '';
-    position: absolute;
-    left: 0;
-    width: 100%;
-    bottom: -1px; /* Extend 1px below to cover gap */
-    height: calc(100% + 1px); /* Slightly taller */
+  .episode-notice :global(svg) {
+    color: hsl(var(--accent-hsl));
+  }
+  .episode-caption {
+    padding: 6rem 2rem .9rem;
     background: var(--episode-preview-card-gradient);
+  }
+  .episode-failed {
+    top: 1.2rem;
+    left: 1.4rem;
+  }
+  .absolute-container :global(.episode-torrent) {
+    width: 3.4rem;
+    height: 3.4rem;
+  }
+  .preview-body {
+    padding: 1.1rem 2rem .9rem;
+  }
+  .preview-divider {
+    height: 1px;
+    margin: 1rem -2rem .8rem;
+    background: var(--card-divider);
+  }
+  .description {
+    line-height: 1.4;
   }
 </style>

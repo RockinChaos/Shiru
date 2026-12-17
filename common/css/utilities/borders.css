@@ -21,6 +21,7 @@
 .divider-top { border-top: .10rem var(--divider-color) solid !important; }
 .divider-left { border-left: .10rem var(--divider-color) solid !important; }
 .divider-right { border-right: .10rem var(--divider-color) solid !important; }
+.divider-card { border-bottom: 1px solid var(--card-divider); }
 
 /* A border that only shows on hover. */
 .border-hover-highlight { border: .1rem solid transparent; }
@@ -55,7 +56,3 @@
 @media (min-width: 769px) {
   .rounded-md-10 { border-radius: 1rem !important; }
 }
-
-/* Clipping. */
-.clip-0 { clip-path: inset(0 0 0 0); }
-.clip-0-rounded { clip-path: inset(0 0 0 0 round var(--border-radius)); }

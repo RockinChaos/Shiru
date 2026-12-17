@@ -198,15 +198,20 @@ function place() {
   }
   side ||= order.reduce((best, side) => space(area, side) > space(area, best) ? side : best)
   const clamp = (value, min, max) => Math.max(min, Math.min(value, max))
+  const fit = (center, size, start, end) => {
+    const near = Math.min(inset, size / 2)
+    const far = Math.max(size - inset, size / 2)
+    return clamp(center - size / 2, Math.min(start + EDGE, Math.max(center - near, start)), Math.max(end - EDGE - size, Math.min(center - far, end - size)))
+  }
 
   let x, y, arrowOffset
   if (vertical(side)) {
-    x = clamp(rect.left + rect.width / 2 - width / 2, area.left + EDGE, area.right - EDGE - width)
+    x = fit(rect.left + rect.width / 2, width, area.left, area.right)
     y = side === 'top' ? rect.top - gap - height : rect.bottom + gap
     arrowOffset = clamp(rect.left + rect.width / 2 - x, Math.min(inset, width / 2), Math.max(width - inset, width / 2))
   } else {
     x = side === 'left' ? rect.left - gap - width : rect.right + gap
-    y = clamp(rect.top + rect.height / 2 - height / 2, area.top + EDGE, area.bottom - EDGE - height)
+    y = fit(rect.top + rect.height / 2, height, area.top, area.bottom)
     arrowOffset = clamp(rect.top + rect.height / 2 - y, Math.min(inset, height / 2), Math.max(height - inset, height / 2))
   }
   tooltip.dataset.side = side

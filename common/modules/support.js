@@ -10,5 +10,6 @@ export const SUPPORTS = {
   isAndroid: false,
   maxSeeding: 10,
   externalPlayer: true,
+  hideTrailerControls: !!globalThis.window?.electron,
   permamentNAT: true
 }

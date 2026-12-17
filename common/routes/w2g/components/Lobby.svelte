@@ -1,4 +1,5 @@
 <script>
+  import { onMount } from 'svelte'
   import { click } from '@/modules/lib/click.js'
   import User from '@/routes/w2g/components/User.svelte'
   import Message from '@/routes/w2g/components/Message.svelte'
@@ -17,6 +18,29 @@
 
   const peers = $derived($lobbyState?.peers)
   const messageStore = $derived($lobbyState?.messages)
+
+  let live = false
+  const isLive = () => live
+  onMount(() => { live = true })
+
+  function joinIn(node) {
+    if (!live) return
+    const avatar = node.querySelector('img')
+    node.animate([{ height: '0px', overflow: 'hidden' }, { height: `${node.offsetHeight}px`, overflow: 'hidden' }], { duration: 220, easing: 'ease-out' })
+    avatar?.animate([{ transform: 'scale(0)' }, { transform: 'scale(1.18)', offset: .6 }, { transform: 'scale(.95)', offset: .82 }, { transform: 'none' }], { duration: 480, delay: 60, easing: 'ease-out', fill: 'backwards' })
+    avatar?.nextElementSibling?.animate([{ opacity: 0, transform: 'translateX(-.6rem)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: 140, easing: 'cubic-bezier(.2, .8, .3, 1)', fill: 'backwards' })
+  }
+
+  function leaveOut(node) {
+    const height = node.offsetHeight
+    return {
+      duration: 380,
+      css: (t) => {
+        const fade = Math.max(0, t * 2 - 1)
+        return `overflow: hidden; height: ${height * Math.min(1, t * 2)}px; opacity: ${fade}; transform: scale(${.9 + .1 * fade});`
+      }
+    }
+  }
 
   /**
    * @param {{ message: string, user: import('@/modules/providers/anilist/al.d.ts').Viewer | {id: string }, type: 'incoming' | 'outgoing', date: Date }[]} messages
@@ -60,7 +84,7 @@
   <div class='d-flex flex-md-row flex-column-reverse w-full h-full pt-20 pb-transition'>
     <div class='d-flex flex-column justify-content-end overflow-hidden flex-grow-1 px-20 pb-md-20'>
       {#each groupMessages($messageStore) as { user, messages, type, date }, groupIndex (groupIndex)}
-        <Message time={date} {user} {messages} {type} />
+        <Message time={date} {user} {messages} {type} live={isLive} />
       {/each}
       <div class='d-flex my-10'>
         <button class='btn text-danger d-flex mt-auto align-items-center justify-content-center mr-10 border-0 px-0 shadow-none' data-toggle='tooltip' aria-label='Leave' type='button' use:click={cleanup} style='height: 3.75rem !important; width: 3.75rem !important;'>
@@ -88,7 +112,9 @@
           {Object.values($peers).length} Member(s)
         </div>
         {#each Object.entries($peers) as [peerId, { user }] (peerId)}
-          <User {user} />
+          <div use:joinIn out:leaveOut>
+            <User {user} />
+          </div>
         {/each}
       {/if}
     </div>

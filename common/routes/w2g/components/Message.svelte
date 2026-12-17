@@ -6,15 +6,27 @@
    *   user?: import('@/modules/providers/anilist/al.d.ts').Viewer | import('@/modules/providers/myanimelist/mal.d.ts').Viewer | {},
    *   messages?: string[],
    *   time: Date,
-   *   type?: 'incoming' | 'outgoing'
+   *   type?: 'incoming' | 'outgoing',
+   *   live?: () => boolean
    * }} */
   const {
     user = {},
     messages = [],
     time,
-    type = 'incoming'
+    type = 'incoming',
+    live = () => false
   } = $props()
   const incoming = $derived(type === 'incoming')
+
+  function bubbleIn(node) {
+    if (!live()) return
+    node.style.transformOrigin = incoming ? '0 100%' : '100% 100%'
+    node.animate([
+      { opacity: 0, transform: 'scale(.6)' },
+      { opacity: 1, transform: 'scale(1.04)', offset: .6 },
+      { opacity: 1, transform: 'none' }
+    ], { duration: 320, easing: 'ease-out' })
+  }
 </script>
 
 <div class='message d-flex flex-row mt-15 overflow-y-auto' class:flex-row={incoming} class:flex-row-reverse={!incoming}>
@@ -29,7 +41,7 @@
       </div>
     </div>
     {#each messages as message, messageIndex (messageIndex)}
-      <div class='bg-dark-light py-10 px-15 rounded-top rounded-right mb-5 select-text text-pre-wrap text-break-word' style='max-width: calc(100% - 10rem)'
+      <div use:bubbleIn class='bg-dark-light py-10 px-15 rounded-top rounded-right mb-5 select-text text-pre-wrap text-break-word' style='max-width: calc(100% - 10rem)'
         class:bg-dark-light={incoming} class:bg-accent={!incoming}
         class:rounded-right={incoming} class:rounded-left={!incoming}>
         {message}

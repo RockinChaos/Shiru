@@ -17,18 +17,18 @@
   }
 
   function shuffleAndFilter (media) {
-    return shuffle(media).slice(0, 5)
+    return shuffle(media).slice(0, 6)
   }
 </script>
 
 {#await data}
-  <div class='w-full h-400 position-relative'>
+  <div class='banner-frame w-full position-relative'>
     <BannerSk />
   </div>
 {:then res}
   {const mediaList = $derived(res?.errors ? [] : shuffleAndFilter(res?.data?.Page?.media?.filter(Boolean) ?? []))}
   {#if mediaList.length || res?.errors}
-    <div class='w-full h-400 position-relative'>
+    <div class='banner-frame w-full position-relative' class:h-400={res?.errors}>
       {#if res?.errors}
         <ErrorCard promise={res} />
       {:else}
@@ -37,3 +37,14 @@
     </div>
   {/if}
 {/await}
+
+<style>
+  .banner-frame {
+    height: var(--banner-height);
+  }
+  @media (max-width: 576px) {
+    .banner-frame {
+      height: var(--banner-height-mobile);
+    }
+  }
+</style>

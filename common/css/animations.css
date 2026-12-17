@@ -11,6 +11,23 @@
   100% { transform: none }
 }
 
+.progress-grow {
+  transition: width .5s cubic-bezier(.22, 1, .36, 1);
+}
+
+.load-in.update-in {
+  animation: .35s cubic-bezier(.2, .7, .3, 1) 0s 1 update-in;
+}
+
+.load-in.no-animation {
+  animation: none;
+}
+
+@keyframes update-in {
+  0% { opacity: .25; transform: scale(.96) }
+  100% { opacity: 1; transform: none }
+}
+
 .glow-pulse {
   position: absolute;
   inset: 0;
@@ -26,19 +43,6 @@
 @keyframes glow_pulse {
   from { opacity: 1 }
   to { opacity: 0 }
-}
-
-.favourite {
-  position: relative;
-  isolation: isolate;
-}
-
-.favourite > svg {
-  filter: drop-shadow(0 0 0.4rem var(--tertiary-color));
-}
-
-.favourite > .glow-pulse > svg {
-  filter: drop-shadow(0 0 1.5rem var(--tertiary-color));
 }
 
 .spin {

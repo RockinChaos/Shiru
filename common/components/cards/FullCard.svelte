@@ -1,46 +1,71 @@
 <script>
   import { onMount, onDestroy } from 'svelte'
-  import { airingAt, getAiringInfo, formatMap, statusColorMap } from '@/modules/anime/anime.js'
-  import { getMediaMaxEp } from '@/modules/episodes.js'
-  import { click } from '@/modules/lib/click.js'
+  import { airingAt, getAiringInfo } from '@/modules/anime/anime.js'
+  import { click, blockPointerEvents, hoverIntent } from '@/modules/lib/click.js'
   import SmartImage from '@/components/visual/SmartImage.svelte'
   import AudioLabel from '@/components/AudioLabel.svelte'
-  import { anilistClient, currentYear } from '@/modules/providers/anilist/anilist.js'
-  import { baseFontSize, resizeObserver } from '@/modules/util.js'
+  import Scoring from '@/components/Scoring.svelte'
+  import FavouriteButton from '@/components/FavouriteButton.svelte'
+  import CardStatus from '@/components/cards/CardStatus.svelte'
+  import MediaBadges from '@/components/cards/MediaBadges.svelte'
+  import RatingTags from '@/components/cards/RatingTags.svelte'
+  import Genres from '@/components/cards/Genres.svelte'
+  import { anilistClient } from '@/modules/providers/anilist/anilist.js'
+  import { clampLines, coverAccent, plainDescription, trackScoring, trailerImages } from '@/modules/util.js'
   import { mediaCache, fromCache } from '@/modules/cache.js'
-  import Helper from '@/modules/providers/helper.js'
-  import { settings } from '@/modules/settings.js'
+  import { settings, isAuthorized, alToken } from '@/modules/settings.js'
   import { modal } from '@/modules/navigation.js'
   import { writable } from 'simple-store-svelte'
 
-  /** @type {{ data: import('@/modules/providers/anilist/al.d.ts').Media, variables?: any }} */
-  const { data, variables = null } = $props()
+  /** @type {{ data: import('@/modules/providers/anilist/al.d.ts').Media, animation?: 'enter' | 'update' | 'none', cardKey?: string, variables?: any }} */
+  const { data, animation = 'enter', cardKey = undefined, variables = null } = $props()
 
   let previousMedia
   const media = $derived.by(() => {
     previousMedia = fromCache($mediaCache, previousMedia ?? mediaCache.value[data?.id])
     return previousMedia
   })
-  const maxEp = $derived(getMediaMaxEp(media))
   const hasSpoiler = $derived($settings.spoilerStatus.includes(media?.mediaListEntry?.status ?? 'NOTONLIST'))
+  const accent = $derived(coverAccent(media.coverImage?.color))
+  let pointerOver = $state(false)
+  let focusShown = $state(false)
+  let scoringOpen = $state(false)
+  const active = $derived(pointerOver || focusShown || scoringOpen)
+  /** @param {HTMLElement} node */
+  function trackPointer(node) {
+    // Touch leaves when the finger lifts, so it counts as hovering until something else is touched.
+    const touchedElsewhere = ({ target }) => { if (!node.contains(target)) endHover() }
+    const intent = hoverIntent(node, () => { pointerOver = true })
+    const endHover = () => {
+      intent.cancel()
+      pointerOver = false
+      document.removeEventListener('pointerdown', touchedElsewhere, true)
+    }
+    node.addEventListener('pointerenter', ({ pointerType }) => {
+      if (pointerType === 'touch') {
+        pointerOver = true
+        document.addEventListener('pointerdown', touchedElsewhere, true)
+      } else intent.start()
+    })
+    node.addEventListener('pointerleave', ({ pointerType }) => { if (pointerType !== 'touch') endHover() })
+    return { destroy: endHover }
+  }
 
-  function viewMedia () {
+  function viewMedia() {
     if (variables?.fileEdit) variables.fileEdit(media)
     else modal.open(modal.ANIME_DETAILS, media)
   }
+  /** @param {MouseEvent} event */
+  function contextViewMedia(event) {
+    event.preventDefault()
+    if (!(/** @type {HTMLElement} */ (event.target)).closest('.full-actions')) viewMedia()
+  }
 
-  const baseWidth = $derived(19 * $baseFontSize)
-  let imageWidth = $state()
-
-  const scale = $derived(Math.max(imageWidth && baseWidth ? Math.min(imageWidth / baseWidth, .9) : .9, .75))
-  const trackWidth = resizeObserver((_, entry) => {
-    const width = entry.contentRect.width
-    if (Math.abs(width - imageWidth) < 1) return
-    imageWidth = width
-  })
+  const clampDescription = clampLines(1.45)
 
   let airingInterval
   const airingInfo = writable(null)
+  const airing = $derived(/out for/i.test($airingInfo?.episode))
   onMount(() => {
     const _airingAt = media && variables?.scheduleList && airingAt(media, variables)
     if (_airingAt) {
@@ -52,81 +77,60 @@
   onDestroy(() => clearTimeout(airingInterval))
 </script>
 
-<div class='d-flex px-md-20 px-sm-10 px-5 py-10 position-relative justify-content-center full-card-ct' use:click={viewMedia}>
-  <div class='card load-in m-0 p-0 cursor-pointer full-card rounded' class:airing={$airingInfo?.episode?.match(/out for/i)} style:--color={media.coverImage?.color || 'var(--tertiary-color)'}>
-    <div class='row h-full'>
-      <div use:trackWidth class='img-col d-inline-block position-relative col-3 col-md-4'>
-        <span class='airing-badge rounded-10 font-weight-semi-bold text-light bg-success' class:d-none={!$airingInfo?.episode?.match(/out for/i)}>AIRING</span>
-        <SmartImage class='align-middle img-cover w-full h-270' color={media.coverImage?.color || 'var(--tertiary-color)'} images={[media.coverImage.extraLarge, media.coverImage?.medium, 'no_image_cover.jpg']}/>
+<div data-card-key={cardKey} class='d-flex px-md-20 px-sm-10 px-5 py-10 position-relative justify-content-center full-card-ct' class:z-30={scoringOpen} role='button' tabindex='0' use:click={viewMedia} oncontextmenu={contextViewMedia} onfocusin={(event) => { focusShown = /** @type {HTMLElement} */ (event.target).matches(':focus-visible') }} onfocusout={() => { focusShown = false }}>
+  <div class='card position-relative load-in m-0 p-0 cursor-pointer full-card rounded d-flex flex-column' class:card-active={active} use:trackPointer class:update-in={animation === 'update'} class:no-animation={animation === 'none'} style:--accent-hsl={accent?.hsl} style:--accent-hover-hsl={accent?.hover}>
+    {#if !variables?.fileEdit && (isAuthorized() || alToken)}
+      <div class='full-actions position-absolute d-flex gap-5 z-3' use:blockPointerEvents use:trackScoring={(open) => { scoringOpen = open }}>
+        {#if isAuthorized()}
+          <Scoring {media} class='full-list'/>
+        {/if}
+        <FavouriteButton {media} class='full-fav'/>
+      </div>
+    {/if}
+    <div class='full-banner position-relative overflow-hidden flex-shrink-0'>
+      {#if media.bannerImage}
+        <SmartImage class='img-cover w-full h-full' color={media.coverImage?.color || 'var(--tertiary-color)'} images={[media.bannerImage, media.coverImage?.extraLarge, 'no_image_episode.jpg']}/>
+      {:else}
+        <SmartImage class='img-cover w-full h-full banner-blur' color={media.coverImage?.color || 'var(--tertiary-color)'} images={[media.coverImage?.extraLarge, media.coverImage?.medium, 'no_image_cover.jpg']}/>
+        {#if media.trailer?.id}
+          <SmartImage class='position-absolute top-0 left-0 img-cover w-full h-full' images={trailerImages(media.trailer.id)}/>
+        {/if}
+      {/if}
+      <div class='banner-fade position-absolute left-0 right-0 bottom-0'>
+        <div class='text-white font-weight-bold card-title font-size-18 line-clamp-2 overflow-hidden' class:has-status={media.mediaListEntry?.status}>
+          <CardStatus status={media.mediaListEntry?.status} />
+          {anilistClient.title(media)}
+        </div>
+      </div>
+      <div class='banner-line position-absolute left-0 right-0 bottom-0 z-1'></div>
+    </div>
+    <div class='position-relative d-flex flex-grow-1'>
+      <div class='full-tint position-absolute inset-0 pointer-events-none'></div>
+      <div class='full-cover z-2 flex-shrink-0' class:airing>
+        <span class='airing-badge z-2 rounded-10 font-weight-semi-bold text-light bg-success' class:d-none={!airing}>AIRING</span>
+        <RatingTags {media} {hasSpoiler} class='cover-tags z-2'/>
+        <SmartImage class='position-absolute top-0 left-0 img-cover w-full h-full card-img' color={media.coverImage?.color || 'var(--tertiary-color)'} images={[media.coverImage.extraLarge, media.coverImage?.medium, 'no_image_cover.jpg']}/>
         {#if !variables?.scheduleList}
-          <AudioLabel {media} style='transform: scaleY(-1) scale({scale}) !important; transform-origin: right !important; width: {100 / scale}% !important; bottom: {.4 * scale}rem !important;' />
+          <AudioLabel {media} scaled={true} />
         {/if}
       </div>
-      <div class='col h-full card-grid'>
-        <div class='px-15 py-10 bg-dark-dim'>
-          <h5 class='m-0 text-white text-capitalize font-weight-bold title'>
-            {#if media.mediaListEntry?.status}
-              <div style:--statusColor={statusColorMap[media.mediaListEntry.status]} class='list-status-circle d-inline-flex overflow-hidden mr-5' role='img' data-toggle='tooltip' aria-label={Helper.statusName[media.mediaListEntry.status]}></div>
-            {/if}
-            {anilistClient.title(media)}
-          </h5>
-          <div class='details text-muted m-0 pt-5 text-capitalize d-flex flex-wrap'>
-              <span class='badge pl-5 pr-5'>
-                {#if media.format}
-                  {formatMap[media.format]}
-                {/if}
-              </span>
-            {#if maxEp > 1 || (maxEp !== 1 && ['CURRENT', 'REPEATING', 'PAUSED', 'DROPPED'].includes(media.mediaListEntry?.status) && media.mediaListEntry?.progress)}
-                <span class='badge pl-5 pr-5'>
-                  {['CURRENT', 'REPEATING', 'PAUSED', 'DROPPED'].includes(media.mediaListEntry?.status) && media.mediaListEntry?.progress ? media.mediaListEntry.progress + ' / ' : ''}{maxEp && maxEp !== 0 && !(media.mediaListEntry?.progress > maxEp) ? maxEp : '?'} Episodes
-                </span>
-            {:else if media.duration && (!hasSpoiler || !['hermit'].includes($settings.spoilers))}
-                <span class='badge pl-5 pr-5'>
-                  {media.duration + ' Minutes'}
-                </span>
-            {/if}
-            {#if media.isAdult}
-                <span class='badge pl-5 pr-5'>
-                  Rated 18+
-                </span>
-            {/if}
-            {#if media.season || media.seasonYear || media.startDate?.year || media.status === 'RELEASING'}
-              <span class='badge pl-5 pr-5'>
-                {[media.season?.toLowerCase(), (media.seasonYear || media.startDate?.year || currentYear)].filter(s => s).join(' ')}
-              </span>
-            {:else if media.status === 'NOT_YET_RELEASED'}
-              <span class='badge pl-5 pr-5'>
-                Not Released
-              </span>
-            {/if}
-            {#if media.averageScore}
-              {#if (!hasSpoiler || !['strict', 'hermit'].includes($settings.spoilers))}
-                <span class='badge pl-5 pr-5'>{media.averageScore + '%'} Rating</span>
-              {/if}
-              {#if media.stats?.scoreDistribution && (!hasSpoiler || !['moderate', 'strict', 'hermit'].includes($settings.spoilers))}
-                <span class='badge pl-5 pr-5'>{anilistClient.reviews(media)} Reviews</span>
-              {/if}
-            {/if}
-          </div>
-          {#if $airingInfo}
-            <div class='d-flex align-items-center gap-3 pt-5 text-white'>
-              {$airingInfo.episode}
-              <span class='font-weight-bold {$airingInfo.episode.match(/out for/i) ? `text-success` : `text-light`} d-inline'>
-                  {$airingInfo.time}
-              </span>
-            </div>
-          {/if}
-        </div>
+      <div class='full-body d-flex flex-column flex-grow-1 min-w-0'>
+        <MediaBadges {media} {hasSpoiler} class='full-details divider-card pb-8 flex-shrink-0' />
+        <Genres genres={media.genres} class='full-genres mt-8'/>
         {#if media.description}
-          <div class='overflow-y-auto ml-15 pr-15 pb-5 bg-dark-dim card-desc text-pre-wrap' class:text-spoiler={hasSpoiler && ['strict', 'hermit'].includes($settings.spoilers)}>
-            {media.description.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim()}
+          <div class='description-space overflow-hidden' use:clampDescription>
+            <div class='description font-size-125 line-clamp-4 overflow-hidden' class:text-spoiler={hasSpoiler && ['strict', 'hermit'].includes($settings.spoilers)}>
+              {plainDescription(media.description)}
+            </div>
           </div>
         {/if}
-        {#if media.genres.length}
-          <div class='px-15 pb-5 genres bg-dark-dim'>
-            {#each media.genres.slice(0, 3) as genre, genreIndex (genreIndex)}
-              <span class='badge badge-color text-dark mt-5 mr-5 font-weight-bold'>{genre}</span>
-            {/each}
+        {#if $airingInfo}
+          <div class='airing-strip text-muted font-size-125 gap-10 d-flex align-items-center justify-content-between flex-shrink-0 text-nowrap'>
+            <span class='font-size-135 font-weight-bold text-white text-truncate'>{$airingInfo.episode.replace(/\s+(in|out for|is)$/i, '')}</span>
+            <span class='d-flex align-items-center gap-4 flex-shrink-0'>
+              {$airingInfo.episode.match(/\s+(in|out for|is)$/i)?.[1] ?? ''}
+              <span class='font-weight-bold {airing ? `text-success` : `text-white`}'>{$airingInfo.time}</span>
+            </span>
           </div>
         {/if}
       </div>
@@ -135,55 +139,126 @@
 </div>
 
 <style>
-  .airing::before {
-    content: '';
-    position: absolute;
-    inset: -0.4rem -1rem;
-    border-radius: .4rem;
-    pointer-events: none;
-    animation: airing-pulse 7.5s infinite;
-    box-shadow: 0 0 0 .3rem var(--success-color);
-    will-change: transform, opacity;
+  .full-cover.airing::before {
+    inset: -.6rem;
+    z-index: 0;
+    border-radius: calc(var(--card-radius) + .4rem);
   }
   .airing-badge {
-    position: absolute;
-    top: -.3rem;
-    left: -.6rem;
-    font-size: 1rem;
-    padding: .35rem .9rem;
-    box-shadow: 0 .2rem .5rem hsla(var(--black-color-hsl), 0.2);
-  }
-  .title {
-    display: -webkit-box !important;
-    line-clamp: 2;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    line-height: 1.2;
-    overflow: hidden
-  }
-  .details {
-    font-size: 1.3rem;
-  }
-  .details > span:not(:last-child) {
-    margin-right: .2rem;
-    margin-bottom: .1rem;
+    left: -1rem;
   }
   .card {
-    width: min(52rem, 88vw) !important;
-    height: 27rem !important;
-    box-shadow: hsla(var(--dark-color-very-light-hsl), 0.3) 0 7px 15px, hsla(var(--dark-color-very-light-hsl), 0.05) 0 4px 4px;
-    contain-intrinsic-height: 27rem;
+    --card-tone: var(--text-color-muted);
+    --badge-background: hsla(var(--white-color-hsl), .07);
+    --accent-opacity: 0;
+    --accent-fade: .25s ease;
+    box-shadow: var(--card-shadow);
     transition: transform 0.2s ease;
+    overflow: visible;
   }
-  .card:hover{
+  .card-active {
+    --card-tone: hsl(var(--accent-hsl));
+    --badge-background: hsla(var(--accent-hsl), var(--accent-tint-opacity));
+    --accent-opacity: 1;
+    --accent-fade: .1s ease;
     transform: scale(1.03);
+    transition-duration: .1s;
   }
-  .card-grid {
-    display: grid;
-    grid-template-rows: auto 1fr auto;
+  .full-card-ct:has(.full-actions:active) {
+    transform: none !important;
+    filter: none !important;
+    box-shadow: none !important;
   }
-  .badge-color {
-    background-color: var(--color) !important;
-    border-color: var(--color) !important;
+  .full-banner :global(.banner-blur) {
+    filter: blur(8px) brightness(.75);
+    transform: scale(1.2);
+  }
+  .banner-fade {
+    padding: 4rem 1.6rem .9rem calc(var(--cover-width) + 3rem);
+    background: var(--full-card-gradient);
+  }
+  .card-title {
+    line-height: 1.2;
+  }
+  .banner-line {
+    height: .2rem;
+    background: var(--full-card-line-gradient);
+  }
+  .banner-line::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--accent-line-gradient);
+  }
+  .full-tint {
+    border-radius: 0 0 var(--card-radius) var(--card-radius);
+    background: linear-gradient(180deg, hsla(var(--accent-hsl), var(--accent-gradient-opacity)), hsla(var(--accent-hsl), 0) 12rem);
+  }
+  .banner-line::after,
+  .full-tint,
+  .full-cover :global(.cover-tags),
+  .full-actions :global(.full-list) {
+    opacity: var(--accent-opacity);
+    transition: opacity var(--accent-fade);
+  }
+  .card:not(.card-active) :global(:is(.cover-tags, .full-list)) {
+    pointer-events: none;
+  }
+  .full-cover :global(.card-img) {
+    box-shadow: var(--card-cover-shadow);
+  }
+  .full-cover :global(.cover-tags),
+  .full-actions {
+    top: .8rem;
+    right: .8rem;
+  }
+  .airing-strip {
+    margin-top: auto;
+    padding: .7rem 0 1rem;
+    border-top: 1px solid var(--card-divider);
+  }
+  .description-space + .airing-strip {
+    margin-top: .8rem;
+  }
+  .full-body :global(.full-details > .badge) {
+    background-color: var(--badge-background);
+    transition: background-color var(--accent-fade);
+  }
+  .full-body :global(:is(.detail-icon, .full-genres)) {
+    color: var(--card-tone);
+    transition: color var(--accent-fade);
+  }
+  .description-space {
+    margin-top: .6rem;
+  }
+  .description {
+    color: hsla(var(--white-color-hsl), .68);
+  }
+  .full-actions :global(.full-list .modal.scoring) {
+    top: -1.8rem !important;
+    bottom: auto !important;
+    left: auto !important;
+    right: calc(100% + .6rem) !important;
+    width: 20rem !important;
+    margin: 0 !important;
+    padding: 1rem 2rem !important;
+    cursor: auto;
+  }
+  .full-actions :global(.btn.full-fav) {
+    --tertiary-color: hsl(var(--accent-hsl));
+    color: var(--white-color);
+    background-color: transparent;
+    filter: var(--art-overlay-shadow);
+    transition: background-color .2s ease, color .25s ease, scale .2s ease, transform .15s ease;
+  }
+  .card-active .full-actions :global(.btn.full-fav) {
+    color: hsl(var(--accent-hsl));
+    background-color: color-mix(in srgb, hsl(var(--accent-hsl)) 30%, hsla(var(--black-color-hsl), .6));
+    filter: none;
+  }
+  @media (hover: hover) {
+    .card-active .full-actions :global(.btn.full-fav:hover) {
+      background-color: color-mix(in srgb, hsl(var(--accent-hsl)) 42%, hsla(var(--black-color-hsl), .6));
+    }
   }
 </style>

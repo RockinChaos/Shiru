@@ -4,6 +4,8 @@
 .dark-mode .shadow-lg { box-shadow: var(--shadow-lg) !important; }
 .icon-shadow { filter: drop-shadow(0 0 .4rem hsla(var(--black-color-hsl), 1)) }
 
+.icon-raised { position: relative; top: -.08em; flex-shrink: 0; }
+
 .vertical-flip { transform: scaleY(-1); }
 .blur-6 { filter: blur(.6rem) saturate(1.5); }
 
@@ -50,12 +52,6 @@
 /* Transitions. */
 .transition {
   transition-property: background-color, border-color, color, fill, stroke, opacity, box-shadow, transform !important;
-  transition-timing-function: ease-in-out !important;
-  transition-duration: 150ms !important;
-}
-
-.transition-opacity {
-  transition-property: opacity !important;
   transition-timing-function: ease-in-out !important;
   transition-duration: 150ms !important;
 }

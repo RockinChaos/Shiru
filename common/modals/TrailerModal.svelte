@@ -8,7 +8,7 @@
   import { ELECTRON } from '@/modules/bridge.js'
   import { modal } from '@/modules/navigation.js'
 
-  const { staticMedia } = $props()
+  const { staticMedia, showButton = true } = $props()
   const trailer = $derived(staticMedia.trailer?.id || episodesList.getMedia(staticMedia.idMal).then(metadata => metadata?.data?.trailer?.youtube_id))
   let loading = $derived(!!staticMedia?.id)
 
@@ -18,7 +18,7 @@
 
 </script>
 {#await trailer then trailerId}
-  {#if trailerId}
+  {#if trailerId && showButton}
     <button type='button' class='btn bg-dark-light btn-lg btn-square d-flex align-items-center justify-content-center shadow-none border-0 mr-10' data-toggle='tooltip' data-placement='top' data-title='Watch Trailer' use:click={() => modal.toggle(modal.TRAILER)}>
       <TvMinimalPlay size='1.7rem' />
     </button>

@@ -172,7 +172,7 @@
   flex-wrap: wrap;
 }
 
-.col, .col-auto, .col-3, .col-4, .col-5, .col-7, .col-8, .col-12, .col-sm-3, .col-sm-6, .col-sm-9, .col-md-4, .col-lg, .col-lg-5, .col-lg-7 {
+.col, .col-auto, .col-4, .col-8, .col-12, .col-sm-3, .col-sm-6, .col-sm-9, .col-lg, .col-lg-5, .col-lg-7 {
   position: relative;
   width: 100%;
 }
@@ -189,24 +189,9 @@
   max-width: 100%;
 }
 
-.col-3 {
-  flex: 0 0 25%;
-  max-width: 25%;
-}
-
 .col-4 {
   flex: 0 0 33.3333333333%;
   max-width: 33.3333333333%;
-}
-
-.col-5 {
-  flex: 0 0 41.6666666667%;
-  max-width: 41.6666666667%;
-}
-
-.col-7 {
-  flex: 0 0 58.3333333333%;
-  max-width: 58.3333333333%;
 }
 
 .col-8 {
@@ -253,11 +238,6 @@
 }
 
 @media (min-width: 769px) {
-  .col-md-4 {
-    flex: 0 0 33.3333333333%;
-    max-width: 33.3333333333%;
-  }
-
   .order-md-0 {
     order: 0;
   }

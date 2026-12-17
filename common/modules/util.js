@@ -67,6 +67,33 @@ export function isValidNumber(value) {
 }
 
 /**
+ * Lists the YouTube thumbnails of a trailer, best quality first.
+ * @param {string} [id]
+ */
+export function trailerImages(id) {
+  return id ? [`https://i.ytimg.com/vi/${id}/maxresdefault.jpg`, `https://i.ytimg.com/vi/${id}/hqdefault.jpg`] : []
+}
+
+/**
+ * Strips HTML and trailing source credits from a description.
+ * @param {string} [text]
+ */
+export function plainDescription(text) {
+  return (text || '').replace(/<[^>]*>/g, '').replace(/\s*[([]\s*source\s*[:;][^)\]]*([)\]]|$)/gi, '').replace(/\s*\bsource\s*[:;][^.!?]*[.!?]?\s*$/i, '').replace(/\s+/g, ' ').trim()
+}
+
+/**
+ * Reports when the list editor inside a node opens or closes.
+ * @param {HTMLElement} node
+ * @param {(open: boolean) => void} onChange
+ */
+export function trackScoring(node, onChange) {
+  const observer = new MutationObserver(() => onChange(!!node.querySelector('.modal.scoring.visible')))
+  observer.observe(node, { subtree: true, attributes: true, attributeFilter: ['class'] })
+  return { destroy: () => observer.disconnect() }
+}
+
+/**
  * Gets the Hex Color of the String input.
  * @param {string} str
  * @returns {string} The full hex color of the string input.
@@ -579,6 +606,102 @@ export function debounce (fn, time = 0) {
     timeout = setTimeout(later, time)
     timeout.unref?.()
   }
+}
+
+
+/**
+ * Turns a cover color into `h, s, l` values that are light enough for black text.
+ * @param {string} [hex]
+ */
+export function coverAccent(hex) {
+  const match = /^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(hex || '')
+  if (!match) return null
+  const [r, g, b] = match.slice(1).map(v => parseInt(v, 16) / 255)
+  const max = Math.max(r, g, b)
+  const min = Math.min(r, g, b)
+  const d = max - min
+  const h = !d ? 0 : Math.round(60 * (max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4))
+  const s = !d ? 0 : d / (1 - Math.abs(max + min - 1))
+  // Blues and purples look darker than other hues, so they need more light behind black text.
+  const l = Math.min(Math.max((max + min) / 2, h > 230 && h < 280 ? .65 : .55), .7)
+  const pct = (/** @type {number} */ v) => `${Math.round(v * 1000) / 10}%`
+  return {
+    hsl: `${h}, ${pct(s)}, ${pct(l)}`,
+    hover: `${h}, ${pct(s)}, ${pct(Math.min(l + .07, .8))}`
+  }
+}
+
+const layoutReads = new Set()
+let layoutFrame = 0
+
+/**
+ * Measures the DOM in the next frame, with every read before any write so many cards cost a single layout.
+ * @param {() => (() => void) | void} read Returns the DOM writes to apply.
+ */
+export function batchLayout(read) {
+  layoutReads.add(read)
+  layoutFrame ||= requestAnimationFrame(() => {
+    layoutFrame = 0
+    const writes = [...layoutReads].map(task => task())
+    layoutReads.clear()
+    for (const write of writes) write?.()
+  })
+}
+
+/**
+ * Calls back when a node's width changes, ignoring height so the callback can safely change it.
+ * @param {HTMLElement} node
+ * @param {() => void} onChange
+ */
+export function onWidthChange(node, onChange) {
+  let width = node.clientWidth
+  const observer = new ResizeObserver(() => {
+    if (node.clientWidth === width) return
+    width = node.clientWidth
+    onChange()
+  })
+  observer.observe(node)
+  return () => observer.disconnect()
+}
+
+/**
+ * Creates an action that clamps the text inside a node to the lines that fit.
+ * @param {number} lineHeight
+ * @param {number} [minLineHeight] Lines tighten down to this when that fits one more.
+ */
+export const clampLines = (lineHeight, minLineHeight = lineHeight) => resizeObserver((node, entry) => {
+  const text = /** @type {HTMLElement} */ (node.firstElementChild)
+  const space = (entry.contentRect.height + 1) / parseFloat(getComputedStyle(text).fontSize)
+  const lines = Math.max(1, Math.floor(space / minLineHeight))
+  text.style.webkitLineClamp = String(lines)
+  text.style.lineHeight = String(Math.max(minLineHeight, Math.min(lineHeight, space / lines)))
+})
+
+/**
+ * Keeps a title on one line if it fits, otherwise wraps it and shrinks it with `.title-compact` then `.title-small` until two lines are enough.
+ * @param {HTMLElement} node
+ * @param {string} [_title] Fits again when this changes.
+ */
+export function fitTitle(node, _title) {
+  const oneLine = ['text-truncate', 'd-inline-block']
+  const twoLines = ['title-wrap', 'line-clamp-2', 'overflow-hidden']
+  const sizes = ['title-compact', 'title-small']
+  const fit = () => {
+    node.classList.remove(...twoLines, ...sizes)
+    node.classList.add(...oneLine)
+    if (node.scrollWidth <= node.clientWidth) return
+    node.classList.remove(...oneLine)
+    node.classList.add(...twoLines)
+    for (const size of sizes) {
+      // Tall letters can overflow slightly, so only a whole extra line counts.
+      if (node.scrollHeight < node.clientHeight * 1.25) return
+      node.classList.add(size)
+    }
+  }
+  fit()
+  // The first title can be measured before the app font has loaded.
+  if (document.fonts.status === 'loading') document.fonts.ready.then(fit)
+  return { update: () => queueMicrotask(fit), destroy: onWidthChange(node, fit) }
 }
 
 /**

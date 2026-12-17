@@ -4,29 +4,35 @@
 </script>
 
 <div class='d-flex p-20 pb-10 position-relative wrapper content-visibility-auto' class:mb-100={section}>
-  <div class='item load-in d-flex flex-column h-full'>
-    <div class='image h-200 w-full rounded skeleton-loader bg-skeleton'></div>
-    <div class='row pt-20'>
-      <div class='col-7 d-flex flex-column'>
-        <div class='h-15 skeleton-loader w-220 bg-skeleton mb-8 rounded'></div>
-        <div class='h-10 skeleton-loader w-180 bg-skeleton rounded'></div>
+  <div class='w-360 max-w-full mx-auto load-in d-flex flex-column h-full'>
+    <div class='image h-200 w-full card-img skeleton-loader bg-skeleton'></div>
+    <div class='pt-11'>
+      <div class='sk-meta pb-4 d-flex align-items-center justify-content-between'>
+        <div class='sk-label h-11 skeleton-loader bg-skeleton rounded'></div>
+        <div class='w-70 h-10 skeleton-loader bg-skeleton rounded'></div>
       </div>
-      <div class='col-5 d-flex flex-column align-items-end'>
-        <div class='h-15 skeleton-loader w-100 bg-skeleton mb-8 rounded'></div>
-        <div class='h-10 skeleton-loader w-50 bg-skeleton rounded'></div>
+      <div class='sk-series d-flex align-items-center'>
+        <div class='sk-title w-220 h-13 skeleton-loader bg-skeleton rounded'></div>
       </div>
     </div>
   </div>
 </div>
 
 <style>
-  .item {
-    width: 36rem;
-    max-width: 100%;
-    margin: 0 auto;
-  }
   .wrapper {
     height: 28.7rem;
     contain-intrinsic-height: 28.7rem;
+  }
+  .sk-meta {
+    height: calc(1.35rem * 1.5 + .4rem);
+  }
+  .sk-label {
+    width: 11rem;
+  }
+  .sk-series {
+    height: calc(1.5rem * 1.25);
+  }
+  .sk-title {
+    max-width: 70%;
   }
 </style>

@@ -26,6 +26,7 @@
 .pt-0 { padding-top: 0 !important; }
 .pt-5 { padding-top: 0.5rem !important; }
 .pt-10 { padding-top: 1rem !important; }
+.pt-11 { padding-top: 1.1rem; }
 .pt-15 { padding-top: 1.5rem !important; }
 .pt-20 { padding-top: 2rem !important; }
 .pt-60 { padding-top: 6rem !important; }
@@ -34,7 +35,9 @@
 
 .pb-0 { padding-bottom: 0 !important; }
 .pb-1 { padding-bottom: .1rem !important; }
+.pb-4 { padding-bottom: .4rem; }
 .pb-5 { padding-bottom: 0.5rem !important; }
+.pb-8 { padding-bottom: .8rem; }
 .pb-10 { padding-bottom: 1rem !important; }
 .pb-13 { padding-bottom: 1.3rem !important; }
 .pb-15 { padding-bottom: 1.5rem !important; }
@@ -52,7 +55,6 @@
 .pr-0 { padding-right: 0 !important; }
 .pr-5 { padding-right: 0.5rem !important; }
 .pr-10 { padding-right: 1rem !important; }
-.pr-15 { padding-right: 1.5rem !important; }
 .pr-20 { padding-right: 2rem !important; }
 .pr-30 { padding-right: 3rem; }
 .pr-35 { padding-right: 3.5rem; }
@@ -61,7 +63,6 @@
 .m-0 { margin: 0 !important; }
 .m-5 { margin: 0.5rem !important; }
 .m-10 { margin: 1rem !important; }
-.m-15 { margin: 1.5rem !important; }
 .m-auto { margin: auto !important; }
 
 .mx-0 { margin-left: 0 !important; margin-right: 0 !important; }
@@ -75,7 +76,6 @@
 .my-3 { margin-top: .3rem !important; margin-bottom: .3rem !important; }
 .my-5 { margin-top: 0.5rem !important; margin-bottom: 0.5rem !important; }
 .my-10 { margin-top: 1rem !important; margin-bottom: 1rem !important; }
-.my-15 { margin-top: 1.5rem !important; margin-bottom: 1.5rem !important; }
 .my-20 { margin-top: 2rem !important; margin-bottom: 2rem !important; }
 .my-auto { margin-top: auto !important; margin-bottom: auto !important; }
 
@@ -85,21 +85,22 @@
 .mt-3 { margin-top: 0.3rem; }
 .mt-4 { margin-top: .4rem; }
 .mt-5 { margin-top: 0.5rem !important; }
+.mt-8 { margin-top: .8rem; }
 .mt-10 { margin-top: 1rem !important; }
+.mt-11 { margin-top: 1.1rem; }
 .mt-15 { margin-top: 1.5rem !important; }
 .mt-20 { margin-top: 2rem !important; }
 .mt-30 { margin-top: 3rem !important; }
 .mt-auto { margin-top: auto !important; }
 
-.mb--3 { margin-bottom: -.3rem !important; }
 .mb--7 { margin-bottom: -.7rem !important; }
 .mb-0 { margin-bottom: 0 !important; }
 .mb-1 { margin-bottom: .1rem !important; }
 .mb-3 { margin-bottom: .3rem !important; }
 .mb-4 { margin-bottom: .4rem !important; }
 .mb-5 { margin-bottom: 0.5rem !important; }
-.mb-8 { margin-bottom: .8rem !important; }
 .mb-10 { margin-bottom: 1rem !important; }
+.mb-11 { margin-bottom: 1.1rem; }
 .mb-15 { margin-bottom: 1.5rem !important; }
 .mb-20 { margin-bottom: 2rem !important; }
 .mb-25 { margin-bottom: 2.5rem; }
@@ -109,6 +110,7 @@
 .mb-auto { margin-bottom: auto !important; }
 
 .ml--10 { margin-left: -1rem !important; }
+.ml-3 { margin-left: .3rem; }
 .ml-5 { margin-left: 0.5rem !important; }
 .ml-10 { margin-left: 1rem !important; }
 .ml-15 { margin-left: 1.5rem !important; }
@@ -128,6 +130,7 @@
 
 /* Gap. */
 .gap-3 { gap: .3rem; }
+.gap-4 { gap: .4rem; }
 .gap-5 { gap: .5rem; }
 .gap-10 { gap: 1rem !important; }
 .gap-20 { gap: 2rem; }

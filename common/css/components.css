@@ -218,7 +218,7 @@ a.badge:hover {
   width: 100%;
   height: 100%;
   background: linear-gradient(to right, transparent 0%, hsla(var(--dark-color-hsl), 0.5) 50%, transparent 100%);
-  animation: skeleton-swipe 1s infinite;
+  animation: skeleton-swipe 1.6s infinite;
   animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   will-change: transform;
   pointer-events: none;
@@ -226,5 +226,259 @@ a.badge:hover {
 
 @keyframes skeleton-swipe {
   0% { transform: translateX(-100%) }
-  100% { transform: translateX(100%) }
+  60%, 100% { transform: translateX(100%) }
+}
+
+/* Cover art, full cards and card previews. */
+.card-img,
+.card-preview,
+.card.full-card {
+  border-radius: var(--card-radius) !important;
+  outline: 1px solid var(--card-edge);
+  outline-offset: -1px;
+}
+
+.card-preview,
+.card.full-card {
+  --accent-line-gradient: linear-gradient(90deg, hsla(var(--accent-hsl), 0), hsl(var(--accent-hsl)) 25%, hsl(var(--accent-hsl)) 75%, hsla(var(--accent-hsl), 0));
+}
+
+.card-preview {
+  left: -100%;
+  right: -100%;
+  will-change: transform, opacity, bottom;
+}
+
+.preview-body {
+  background: linear-gradient(180deg, hsla(var(--accent-hsl), var(--accent-gradient-opacity)), hsla(var(--accent-hsl), 0) 12rem);
+}
+
+.card-title {
+  position: relative;
+  font-size: 1.5rem;
+  line-height: 1.25;
+  word-break: break-word;
+}
+
+.card-title.has-status {
+  padding-left: 1rem;
+}
+
+/* Pulsing outline around a card that is airing now. */
+.airing::before {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  animation: airing-pulse 3.5s infinite;
+  box-shadow: 0 0 0 .3rem var(--success-color);
+  will-change: transform, opacity;
+}
+
+.airing-badge {
+  position: absolute;
+  top: -1rem;
+  font-size: 1rem;
+  padding: .35rem .9rem;
+  box-shadow: 0 .2rem .5rem hsla(var(--black-color-hsl), 0.2);
+}
+
+.card-caps {
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: hsl(var(--accent-hsl));
+}
+
+.detail-badges > span:not(:last-child) {
+  margin-right: .2rem;
+  margin-bottom: .1rem;
+}
+
+.detail-badges > .badge {
+  padding-left: .5rem;
+  padding-right: .5rem;
+  border-color: transparent;
+  background-color: hsla(var(--accent-hsl), var(--accent-tint-opacity));
+}
+
+.detail-icon {
+  position: relative;
+  top: -.06em;
+  margin-right: .4em;
+  color: hsl(var(--accent-hsl));
+}
+
+.detail-badges .ep-full,
+.detail-badges .ep-short {
+  margin-left: .27em;
+}
+
+.detail-badges .ep-short,
+.detail-badges.short-episodes .ep-full {
+  display: none;
+}
+
+.detail-badges.short-episodes .ep-short {
+  display: inline;
+}
+
+/* Fills the space left in a card, clampLines fits the text to it. */
+.description-space {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+/* Full card layout, shared with its skeleton. */
+.card.full-card {
+  --cover-width: clamp(12rem, 27%, 14rem);
+  width: min(52rem, 88vw) !important;
+  height: 27rem !important;
+  contain-intrinsic-height: 27rem;
+  border: 0;
+  background-color: var(--dark-color-dim) !important;
+}
+
+.full-card .full-banner {
+  height: 11rem;
+  border-radius: var(--card-radius) var(--card-radius) 0 0;
+}
+
+.full-card .full-cover {
+  position: relative;
+  width: var(--cover-width);
+  margin: -7rem 0 1.2rem 1.4rem;
+}
+
+.full-card .full-body {
+  padding: .8rem 1.6rem .2rem;
+}
+
+/* Episode card and its preview. */
+.episode-caption {
+  background: var(--episode-card-gradient);
+  pointer-events: none;
+}
+
+.episode-caption-title {
+  line-height: 1.3;
+  color: hsla(var(--white-color-hsl), .78);
+  text-shadow: var(--episode-title-shadow);
+}
+
+.episode-meta {
+  gap: 1rem;
+  padding-bottom: .4rem;
+  font-size: 1.2rem;
+}
+
+.episode-label {
+  font-size: 1.35rem;
+}
+
+.episode-total {
+  font-weight: 400;
+  color: var(--text-color-muted);
+}
+
+.progress.card-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: auto;
+  height: max(2px, .3rem);
+  min-height: 0;
+  padding: 0;
+  border-radius: 0;
+}
+
+.progress.card-progress .progress-bar {
+  background: hsl(var(--accent-hsl));
+}
+
+/* Play button with the list button attached. */
+.btn.play-btn {
+  --button-bg-color: hsl(var(--accent-hsl));
+  --button-bg-color-hover: hsl(var(--accent-hover-hsl));
+  --button-focus-ring-color: hsla(var(--accent-hsl), .35);
+  justify-content: flex-start;
+  padding-left: 1rem;
+}
+
+.btn.play-btn,
+:is(.play-group-list, .full-list) .btn.scoring-btn {
+  transition: background-color .2s ease, scale .2s ease, transform .15s ease;
+}
+
+.btn.play-btn:last-child {
+  justify-content: center;
+  padding-right: 1rem;
+}
+
+.btn.play-btn:disabled {
+  opacity: .6 !important;
+}
+
+.play-btn .play-icon {
+  position: relative;
+  top: -.14rem;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .play-group:is(:hover, :has(.modal.scoring.visible)) :is(.btn.play-btn, .btn.scoring-btn) {
+    scale: 1.04;
+  }
+}
+
+.btn.play-btn:not(:last-child) {
+  transform-origin: right;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.play-group .play-group-list {
+  flex-shrink: 0;
+}
+
+.btn.fav-tint {
+  --tertiary-color: hsl(var(--accent-hsl));
+  color: hsl(var(--accent-hsl));
+  background-color: hsla(var(--accent-hsl), var(--accent-tint-opacity));
+}
+
+:is(.play-group-list, .full-list) .btn.scoring-btn {
+  color: hsla(var(--black-color-hsl), .85);
+  background-color: hsl(var(--accent-hsl)) !important;
+}
+
+.play-group-list .btn.scoring-btn {
+  position: relative;
+  transform-origin: left;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.play-group-list .btn.scoring-btn::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: .7rem;
+  bottom: .7rem;
+  width: 1px;
+  background: currentColor;
+  opacity: .25;
+}
+
+@media (hover: hover) {
+  .btn.fav-tint:hover {
+    color: hsl(var(--accent-hsl));
+    background-color: hsla(var(--accent-hsl), .26);
+  }
+
+  :is(.play-group-list, .full-list) .btn.scoring-btn:hover {
+    color: hsla(var(--black-color-hsl), .85);
+    background-color: hsl(var(--accent-hover-hsl)) !important;
+  }
 }

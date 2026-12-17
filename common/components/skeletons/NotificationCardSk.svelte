@@ -31,9 +31,6 @@
     height: 8rem;
     flex-shrink: 0;
   }
-  .mt-11 {
-    margin-top: 1.1rem;
-  }
   .h-21 {
     height: 2.1rem;
   }

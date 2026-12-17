@@ -6,7 +6,7 @@
 </script>
 
 <script>
-  import { untrack, onMount, onDestroy } from 'svelte'
+  import { untrack, onMount, onDestroy, tick } from 'svelte'
   import Card from '@/components/cards/Card.svelte'
   import ErrorCard from '@/components/cards/ErrorCard.svelte'
   import { page } from '@/modules/navigation.js'
@@ -92,6 +92,32 @@
     }, 15)
   })
 
+  let previousRects = new Map()
+  const moved = (key) => previousRects.has(key)
+  function measureCards() {
+    return new Map([...(scrollContainer?.querySelectorAll('[data-card-key]') ?? [])].map(element => [element.dataset.cardKey, element.getBoundingClientRect()]))
+  }
+  function slideCards(rects) {
+    for (const element of scrollContainer?.querySelectorAll('[data-card-key]') ?? []) {
+      const from = rects.get(element.dataset.cardKey)
+      if (!from) continue
+      const to = element.getBoundingClientRect()
+      const x = from.left - to.left
+      const y = from.top - to.top
+      if (Math.abs(x) < 1 && Math.abs(y) < 1) continue
+      element.animate([{ transform: `translate(${x}px, ${y}px)` }, { transform: 'none' }], { duration: 450, easing: 'cubic-bezier(.22, 1, .36, 1)' })
+    }
+  }
+  $effect.pre(() => {
+    if ($preview) untrack(() => (previousRects = measureCards()))
+  })
+  $effect(() => {
+    const cards = $preview
+    const rects = untrack(() => previousRects)
+    if (!cards?.length || !rects.size) return
+    Promise.allSettled(cards.map(card => card.data)).then(() => tick()).then(() => slideCards(rects))
+  })
+
   onMount(() => {
     scrollContainer.addEventListener('scroll', handleScroll)
   })
@@ -100,17 +126,17 @@
   })
 </script>
 
-<span class='section-header position-relative d-flex px-20 align-items-end text-decoration-none' class:mv-10={lastEpisode} use:deferredLoad>
+<span class='section-header position-relative z-1 d-flex px-20 align-items-end text-decoration-none' class:mv-10={lastEpisode} use:deferredLoad>
   <div class='font-scale-24 font-weight-semi-bold glow text-muted cursor-pointer' aria-hidden='true' use:click={_click}>{opts.title}</div>
   <div class='ml-auto pr-5 pl-5 font-size-12 glow text-muted cursor-pointer btn d-none align-items-center justify-content-center' class:d-flex={!SUPPORTS.isAndroid} aria-hidden='true' use:click={() => scrollCarousel('left')}><ChevronLeft strokeWidth='3' size='2rem' /></div>
   <div class='pr-5 pl-5 ml-10 font-size-12 glow text-muted cursor-pointer btn d-none align-items-center justify-content-center' class:d-flex={!SUPPORTS.isAndroid} aria-hidden='true' use:click={() => scrollCarousel('right')}><ChevronRight strokeWidth='3' size='2rem' /></div>
 </span>
 <div class='position-relative' class:isRSS={opts.isRSS}>
-  <div class='pb-10 w-full d-flex flex-row justify-content-start gallery {!opts.isRSS ? `pl-15 pl-sm-10 pl-md-0` : ``}' class:pt-10={!opts.isRSS && $settings.cards === `full`} use:dragScroll use:trackSectionWidth bind:this={scrollContainer}>
-    <Card card={($preview || fakecards)[0]} variables={{...opts.variables, section: true}} />
+  <div class='w-full d-flex flex-row justify-content-start gallery {!opts.isRSS ? `pl-15 pl-sm-10 pl-md-0` : ``}' class:pt-10={!opts.isRSS && $settings.cards === `full`} class:preview-room={$settings.cards !== `full`} use:dragScroll use:trackSectionWidth bind:this={scrollContainer}>
+    <Card card={($preview || fakecards)[0]} variables={{...opts.variables, section: true}} {moved} />
     {#if sectionVisible}
       {#each ($preview || fakecards).slice(1, visibleLength || previewLength) as card, cardIndex (cardIndex)}
-        <Card {card} variables={{...opts.variables, section: true}} />
+        <Card {card} variables={{...opts.variables, section: true}} {moved} />
       {/each}
     {/if}
     {#if $preview?.length}
@@ -180,8 +206,15 @@
   .gallery {
     overflow-x: scroll;
     flex-shrink: 0;
-    min-height: 25rem;
+    min-height: 31rem;
+    padding-bottom: 7rem;
+    margin-bottom: -6rem;
     cursor: grab;
+  }
+  .gallery.preview-room {
+    min-height: 34.5rem;
+    padding-top: 3.5rem;
+    margin-top: -3.5rem;
   }
   .gallery :global(.item.small-card) {
     width: 19rem !important;

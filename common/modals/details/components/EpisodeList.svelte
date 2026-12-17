@@ -292,8 +292,8 @@
 
       const episodeNumber = episode - (zeroAsFirstEpisode ? 1 : 0)
       const isReleased = media?.status === 'FINISHED' || (validatedAiringAt && new Date(validatedAiringAt).getTime() <= (Date.now() + 7 * 24 * 60 * 60 * 1000))
-      const foundTitle = isReleased ? title || newTitle?.jp || oldTitle?.jp : null
-      const episodeTitle = foundTitle || (isReleased && filler ? lazyPromise(async () => (await filler)?.title || null) : null)
+      const romanizedTitle = newTitle?.['x-jat'] || null
+      const episodeTitle = isReleased ? title || (filler ? lazyPromise(async () => (await filler)?.title || romanizedTitle) : romanizedTitle) : null
       const resultIndex = episodeNumber - (!zeroEpisode ? 1 : 0)
       setResult(resultIndex, { zeroEpisode, episode: episodeNumber, image: isReleased ? episode === 0 ? zeroEpisode[0]?.thumbnail : usedElsewhere('image', image || streamingThumbnail, resultIndex) ? null : (image || streamingThumbnail) : null, summary: (media?.status === 'FINISHED' || (validatedAiringAt && new Date(validatedAiringAt).getTime() <= Date.now()) || ((episode === 0 || episode === 1) && !validatedAiringAt && media?.status === 'RELEASING')) ? episode === 0 ? (zeroSummary || summary || overview) : usedElsewhere('summary', summary || overview, resultIndex) ? null : (summary || overview) : `This episode ${validatedAiringAt || (media?.status === 'NOT_YET_RELEASED' && (media?.startDate?.month || media?.season || media?.seasonYear)) ? `will be released ${validatedAiringAt || media?.startDate?.month ? `${validatedAiringAt ? `on` : `in`} ${monthDay(validatedAiringAt || new Date(media.startDate.year, media.startDate.month, media.startDate.day), !validatedAiringAt)}` : `in ${media?.season ? capitalize(media?.season?.toLowerCase()) : ''} ${media?.seasonYear || ''}`}.` : ` is in production and does not have an estimated release date.`}`, rating, title: typeof episodeTitle === 'string' && media?.episodes === 1 && (episodeTitle.match(/ web|web |movie/i) || episodeTitle.toLowerCase() === 'web') ? 'The Movie' : episodeTitle, length: media?.status === 'FINISHED' || validatedAiringAt ? lastDuration : null, airdate: validatedAiringAt, airingAt: validatedAiringAt, filler, dubAiring: !zeroEpisode ? _dubAiring : lazyPromise(() => dubbedEpisode(episodeNumber - 1, media)) })
     }
@@ -435,13 +435,9 @@
                       </div>
                     {/if}
                   </div>
-                  {#if completed}
-                    <div class='progress mb-10'>
-                      <div class='progress-bar w-full'></div>
-                    </div>
-                  {:else if progress}
-                    <div class='progress mb-15'>
-                      <div class='progress-bar' style='width: {progress}%'></div>
+                  {#if completed || progress}
+                    <div class='progress' class:mb-10={completed} class:mb-15={!completed}>
+                      <div class='progress-bar progress-grow' style='width: {completed ? 100 : progress}%'></div>
                     </div>
                   {/if}
                   <div class='font-size-12 overflow-hidden {(!completed && !progress) || !dubAiring ? `line-clamp-3 line-sm-4` : `line-clamp-2 line-sm-3`}' class:text-spoiler={!unreleased && isSpoiler && ['moderate', 'strict', 'hermit'].includes($settings.spoilers)} class:mb-10={!largeCard} class:summary={unreleased} class:font-weight-bold={unreleased}>

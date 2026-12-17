@@ -2,9 +2,9 @@
   import { formatMap, genreIcons } from '@/modules/anime/anime.js'
   import { getEpisodeMetadataForMedia, getKitsuMappings, getMediaMaxEp } from '@/modules/episodes.js'
   import { play } from '@/modules/player/playback.js'
-  import { Clapperboard, Users, Heart, Play, Timer, TrendingUp, Tv, Hash, ArrowDown01, ArrowUp10, X } from '@/modules/lib/icons.js'
+  import { Clapperboard, Users, Play, Timer, Star, Tv, Hash, ArrowDown01, ArrowUp10, X } from '@/modules/lib/icons.js'
   import { copyToClipboard } from '@/modules/lib/clipboard.js'
-  import { settings, isAuthorized, alToken } from '@/modules/settings.js'
+  import { settings, isAuthorized } from '@/modules/settings.js'
   import { mediaCache, fromCache } from '@/modules/cache.js'
   import { anilistClient } from '@/modules/providers/anilist/anilist.js'
   import { click } from '@/modules/lib/click.js'
@@ -21,6 +21,7 @@
   import SmallCardSk from '@/components/skeletons/SmallCardSk.svelte'
   import SoftModal from '@/components/modals/SoftModal.svelte'
   import { resizeObserver } from '@/modules/util.js'
+  import FavouriteButton from '@/components/FavouriteButton.svelte'
   import { modal } from '@/modules/navigation.js'
   import { writable } from 'simple-store-svelte'
   import DOMPurify from 'dompurify'
@@ -49,10 +50,6 @@
       }
     }
     return 'Watch Now'
-  }
-  function toggleFavourite () {
-
-    anilistClient.favourite({ id: media.id, isFavourite: !isFavourite }, media)
   }
 
   function sanitize(body) {
@@ -119,7 +116,6 @@
     previousMedia = view ? fromCache($mediaCache, view.id === previousMedia?.id ? previousMedia : (mediaCache.value[view.id] ?? view)) : null
     return previousMedia
   })
-  const isFavourite = $derived($mediaCache[media?.id]?.isFavourite ?? media?.isFavourite)
 
   let previousStaticMedia
   const staticMedia = $derived.by(() => {
@@ -162,7 +158,7 @@
             <div class='cover d-flex flex-row align-items-sm-end align-items-center justify-content-center max-w-full mb-sm-0 mb-20 w-full' style='max-height: 50vh;'>
               <div class='position-relative h-full'>
                 <SmartImage class='rounded img-cover overflow-hidden h-full w-full' color={staticMedia?.coverImage?.color || 'var(--tertiary-color)'} images={[staticMedia.coverImage?.extraLarge, staticMedia.coverImage?.medium, 'no_image_cover.jpg']}/>
-                <AudioLabel {media} viewAnime={true} />
+                <AudioLabel {media} />
               </div>
             </div>
             <div class='pl-sm-20 ml-sm-20'>
@@ -170,7 +166,7 @@
               <div class='d-flex flex-row font-size-18 flex-wrap mt-5'>
                 {#if staticMedia.averageScore && (!hasSpoiler || !['strict', 'hermit'].includes($settings.spoilers))}
                   <div class='d-flex flex-row mt-10' data-toggle='tooltip' data-title='{staticMedia.averageScore / 10} by {anilistClient.reviews(staticMedia)} reviews'>
-                    <TrendingUp class='mx-10' size='2.2rem' />
+                    <Star class='mx-10' size='2.2rem' />
                     <span class='mr-20'>
                       Rating: {staticMedia.averageScore + '%'}
                     </span>
@@ -218,14 +214,7 @@
                   {#if isAuthorized()}
                     <Scoring class='mr-10 '{media} viewAnime={true} />
                   {/if}
-                  {#if alToken}
-                    <button type='button' class='btn bg-dark-light btn-lg btn-square d-flex align-items-center justify-content-center shadow-none border-0 mr-10' data-toggle='tooltip' data-placement='top' data-title={isFavourite ? 'Unfavourite' : 'Favourite'} use:click={toggleFavourite} disabled={!alToken}>
-                      <div class='favourite d-flex align-items-center justify-content-center'>
-                        <div class='glow-pulse' aria-hidden='true'><Heart color={isFavourite ? 'var(--tertiary-color)' : 'currentColor'} fill={isFavourite ? 'var(--tertiary-color)' : 'transparent'} size='1.7rem' /></div>
-                        <Heart color={isFavourite ? 'var(--tertiary-color)' : 'currentColor'} fill={isFavourite ? 'var(--tertiary-color)' : 'transparent'} size='1.7rem' />
-                      </div>
-                    </button>
-                  {/if}
+                  <FavouriteButton {media} class='bg-dark-light btn-lg mr-10'/>
                   <TrailerModal {staticMedia} />
                   <button type='button' class='btn bg-dark-light btn-lg btn-square d-none align-items-center justify-content-center shadow-none border-0 mr-10' class:d-flex={staticMedia.id} data-toggle='tooltip' data-placement='top' data-title='Share to Clipboard' use:click={() => copyToClipboard(`https://anilist.co/anime/${staticMedia.id}`, 'share URL')} oncontextmenu={event => {
                     event.preventDefault()

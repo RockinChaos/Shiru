@@ -89,14 +89,6 @@
   }
 }
 
-/* List status dot on cards. */
-.list-status-circle {
-  background: var(--statusColor);
-  height: 1.1rem;
-  width: 1.1rem;
-  border-radius: 50%;
-}
-
 /* Fade below a sticky bar. */
 .fade-below::after {
   content: '';

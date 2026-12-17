@@ -205,6 +205,14 @@ export default class App {
       })
     }
 
+    // YouTube overlays its own controls for the first few seconds even with controls=0. Only the preview trailers use controls=0.
+    this.mainWindow.webContents.on('frame-created', (_, { frame }) => {
+      frame?.on('dom-ready', () => {
+        if (frame.isDestroyed() || !/^https:\/\/www\.youtube-nocookie\.com\/embed\/[^?]+\?(.*&)?controls=0(&|$)/.test(frame.url)) return
+        frame.executeJavaScript(`document.head.append(Object.assign(document.createElement('style'), { textContent: '.ytPlayerControlsContainerHost { display: none !important; }' }))`).catch(() => {})
+      })
+    })
+
     let crashcount = 0
     this.mainWindow.webContents.on('render-process-gone', async (e, { reason }) => {
       if (reason === 'crashed') {

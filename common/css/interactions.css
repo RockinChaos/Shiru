@@ -13,7 +13,7 @@ details:active,
 [tabindex]:not([disabled], [tabindex="-1"], [aria-hidden="true"], .seekbar, .dropdown, .scoring, .no-feedback):active,
 [contenteditable]:active,
 [controls]:active {
-  transition: box-shadow 0.1s ease, filter 0.1s ease !important;
+  transition: box-shadow 0.1s ease, filter 0.1s ease, transform 0.08s ease !important;
   filter: brightness(0.95) contrast(1.05) !important;
   box-shadow: 0 0 2rem hsla(var(--black-color-hsl), 0.1), 0 .4rem .6rem hsla(var(--black-color-hsl), 0.05) !important;
   transform: translateY(0.15rem) !important;
@@ -48,7 +48,7 @@ details:active,
   .progressive:not([disabled]),
   .long-input:not([disabled]),
   .long-button:not([disabled]) {
-    transition: scale 0.2s ease;
+    transition: scale 0.2s ease, transform 0.15s ease;
   }
 
   button.bg-dark:not([disabled]):hover {

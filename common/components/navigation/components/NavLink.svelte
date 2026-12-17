@@ -154,7 +154,7 @@
   .nav-link.drawer,
   .nav-link > span,
   .nav-link-text {
-    transition: background .8s cubic-bezier(.25, .8, .25, 1), color .8s cubic-bezier(.25, .8, .25, 1), opacity .8s cubic-bezier(.25, .8, .25, 1) !important;
+    transition: background .2s cubic-bezier(.25, .8, .25, 1), color .2s cubic-bezier(.25, .8, .25, 1), opacity .2s cubic-bezier(.25, .8, .25, 1) !important;
   }
 
   .sidebar-center {

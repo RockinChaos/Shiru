@@ -314,13 +314,48 @@ export function hover(node, hoverUpdate = noop) {
 }
 
 /**
+ * Calls back once the pointer stops or lingers on a node, so sweeping across it does nothing.
+ * @param {HTMLElement} node
+ * @param {() => void} onHover
+ */
+export function hoverIntent(node, onHover) {
+  let stopTimeout
+  let movingTimeout
+  function cancel() {
+    clearTimeout(stopTimeout)
+    clearTimeout(movingTimeout)
+    node.removeEventListener('pointermove', waitForStop, true)
+  }
+  function finish() {
+    cancel()
+    if (node.isConnected) onHover()
+  }
+  function waitForStop() {
+    clearTimeout(stopTimeout)
+    stopTimeout = setTimeout(finish, 50)
+  }
+  function start() {
+    cancel()
+    movingTimeout = setTimeout(finish, 400)
+    node.addEventListener('pointermove', waitForStop, true)
+    waitForStop()
+  }
+  return { start, cancel }
+}
+
+/**
  * Adds hover and click event listeners to the specified node.
  * @param {HTMLElement} node - The node to attach the event listeners to.
- * @param {Function} [cb=noop] - The callback function to be executed on click. Return false to keep the preview open.
- * @param {Function} [hoverUpdate=noop] - The callback function to be executed on hover.
+ * @param {Function} [cb=noop] - The callback function to be executed on click.
+ * @param {Function} [onHover=noop] - The callback function to be executed on hover. Mouse and pen wait for `hoverIntent`.
  * @param {Function} [rcb=noop] - The callback function to be executed on right-click (alt click).
  */
-export function hoverClick(node, [cb = noop, hoverUpdate = noop, rcb = noop, enterClick = false]) {
+export function hoverClick(node, [cb = noop, onHover = noop, rcb = noop, enterClick = false]) {
+  const intent = hoverIntent(node, () => hoverUpdate(true))
+  function hoverUpdate(state, tapped) {
+    intent.cancel()
+    onHover(state, tapped)
+  }
   let pointerType = 'touch'
   let penClickPending = false
   if (!node.hasAttribute('tabindex')) node.tabIndex = 0
@@ -341,7 +376,7 @@ export function hoverClick(node, [cb = noop, hoverUpdate = noop, rcb = noop, ent
         lastHoverElement?.(false)
         lastTapElement?.(false)
       }
-      if (lastTapElement !== hoverUpdate) hoverUpdate(true)
+      if (lastTapElement !== hoverUpdate) intent.start()
       document.addEventListener('pointerup', handleOutsideClick)
       lastHoverElement = hoverUpdate
       lastTapCurrent = e.currentTarget
@@ -358,14 +393,7 @@ export function hoverClick(node, [cb = noop, hoverUpdate = noop, rcb = noop, ent
   node.addEventListener('click', e => {
     e.stopPropagation()
     if (pointerType !== 'touch' || lastTapElement === hoverUpdate || lastHoverElement === hoverUpdate) {
-      if (cb(e) === false) {
-        if (lastTapElement !== hoverUpdate && lastHoverElement !== hoverUpdate) hoverUpdate(true, true)
-        lastTapElement = hoverUpdate
-        lastTapTarget = e.target
-        lastTapCurrent = e.currentTarget
-        document.addEventListener('pointerup', handleOutsideClick)
-        return
-      }
+      cb(e)
       if (lastTapElement !== hoverUpdate) lastTapElement?.(false)
       lastTapElement = null
       if (lastHoverElement === hoverUpdate) lastHoverElement = null
@@ -433,41 +461,44 @@ export function hoverClick(node, [cb = noop, hoverUpdate = noop, rcb = noop, ent
 }
 
 /**
- * Adds drag event listener to the specified node.
+ * Adds horizontal drag and swipe listeners to the specified node. Needs `touch-action: pan-y` on the node.
  * @param {HTMLElement} node - The node to attach the drag event listener to.
  * @param {Function} [dp=noop] - The callback function to be executed on drag.
  */
 export function drag(node, dp = noop) {
+  let activePointer = null
   let startX = 0
-  let endX = 0
-  let isDragging = false
-  let hasMoved = false
+  let startY = 0
+  let suppressClick = false
   node.role = 'presentation'
-  node.addEventListener('touchstart', e => {
-    startX = e.touches[0].clientX
-    hasMoved = false
-  }, { passive: true })
-  node.addEventListener('touchmove', e => {
-    endX = e.touches[0].clientX
-    if (Math.abs(endX - startX) > 50) hasMoved = true
-  }, { passive: true })
-  node.addEventListener('touchend', () => {
-    if (hasMoved) dp(endX - startX)
-  })
-  node.addEventListener('mousedown', e => {
-    isDragging = true
+  // Listens on the document because a drag can end outside the node.
+  function release(e) {
+    if (e.pointerId !== activePointer) return
+    activePointer = null
+    document.removeEventListener('pointerup', release, true)
+    document.removeEventListener('pointercancel', release, true)
+    if (e.type === 'pointercancel') return
+    const deltaX = e.clientX - startX
+    const deltaY = e.clientY - startY
+    if (Math.hypot(deltaX, deltaY) > 10) {
+      suppressClick = true
+      setTimeout(() => (suppressClick = false)).unref?.()
+    }
+    if (Math.abs(deltaX) > 50 && Math.abs(deltaX) > Math.abs(deltaY)) dp(deltaX)
+  }
+  node.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || !e.isPrimary || e.target.closest('.modal')) return
+    activePointer = e.pointerId
     startX = e.clientX
-    hasMoved = false
+    startY = e.clientY
+    document.addEventListener('pointerup', release, true)
+    document.addEventListener('pointercancel', release, true)
   })
-  node.addEventListener('mousemove', e => {
-    if (!isDragging) return
-    endX = e.clientX
-    if (Math.abs(endX - startX) > 50) hasMoved = true
-  })
-  node.addEventListener('mouseup', () => {
-    if (isDragging && hasMoved) dp(endX - startX)
-    isDragging = false
-  })
+  node.addEventListener('click', e => {
+    if (!suppressClick) return
+    e.preventDefault()
+    e.stopPropagation()
+  }, true)
 }
 
 /**

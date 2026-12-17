@@ -6,6 +6,18 @@ import { cache, cacheReady, migrationStatus } from '@/modules/cache.js'
 import { SUPPORTS } from '@/modules/support.js'
 import { COMMON, ELECTRON } from '@/modules/bridge.js'
 
+// Syncs every new shimmer in one pass per frame.
+let skeletonSyncFrame = 0
+document.addEventListener('animationstart', ({ animationName }) => {
+  if (animationName !== 'skeleton-swipe' || skeletonSyncFrame) return
+  skeletonSyncFrame = requestAnimationFrame(() => {
+    skeletonSyncFrame = 0
+    for (const animation of document.getAnimations()) {
+      if (animation.animationName === 'skeleton-swipe' && animation.startTime !== 0) animation.startTime = 0
+    }
+  })
+})
+
 let splash
 if (!SUPPORTS.isAndroid && await COMMON.isWindowVisible()) {
   const { default: Splash } = await import('@/Splash.svelte')

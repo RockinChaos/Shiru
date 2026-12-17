@@ -193,7 +193,7 @@
   }
   .notification-item {
     background-color: var(--dark-color-light);
-    animation: slide-in .5s ease forwards;
+    animation: slide-in .5s ease backwards;
     border-radius: .75rem;
   }
   .notification-item {

@@ -5,6 +5,7 @@
 .w-30 { width: 3rem !important; }
 .w-40 { width: 4rem; }
 .w-50 { width: 5rem !important; }
+.w-70 { width: 7rem; }
 .w-80 { width: 8rem; }
 .w-90 { width: 9rem; }
 .w-100 { width: 10rem !important; }
@@ -19,8 +20,8 @@
 .w-250 { width: 25rem !important; }
 .w-300 { width: 30rem !important; }
 .w-350 { width: 35rem !important; }
+.w-360 { width: 36rem; }
 .w-400 { width: 40rem !important; }
-.w-450 { width: 45rem !important; }
 .w-500 { width: 50rem !important; }
 .w-550 { width: 55rem !important; }
 .w-600 { width: 60rem !important; }
@@ -57,8 +58,11 @@
 /* Height. */
 .h-0 { height: 0; }
 .h-10 { height: 1rem !important; }
+.h-11 { height: 1.1rem; }
+.h-13 { height: 1.3rem; }
 .h-15 { height: 1.5rem; }
 .h-20 { height: 2rem !important; }
+.h-22 { height: 2.2rem; }
 .h-25 { height: 2.5rem !important; }
 .h-30 { height: 3rem !important; }
 .h-33 { height: 3.3rem !important; }
@@ -70,7 +74,6 @@
 .h-150 { height: 15rem !important; }
 .h-165 { height: 16.5rem !important; }
 .h-200 { height: 20rem !important; }
-.h-270 { height: 27rem; }
 .h-300 { height: 30rem !important; }
 .h-400 { height: 40rem !important; }
 .h-600 { height: 60rem !important; }

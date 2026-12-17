@@ -12,6 +12,8 @@
   import Debug from 'debug'
   const debug = Debug('ui:scoring')
 
+  // TODO: Needs redesign
+
   /** @type {{
    *   media: import('@/modules/providers/anilist/al.d.ts').Media,
    *   viewAnime?: boolean,
@@ -270,11 +272,18 @@
     right: 4rem;
   }
   .previewAnime {
-    top: 65%;
-    margin-top: -25rem;
-    width: 78% !important;
-    left: -1.5rem;
+    top: .8rem;
+    left: .5rem;
+    width: min(20rem, calc(100% - 10.2rem)) !important;
+    max-height: calc(100% - 1.6rem);
+    padding: 1rem 1.5rem !important;
     cursor: auto;
+  }
+  .previewAnime .form-group {
+    margin-bottom: 1rem !important;
+  }
+  .previewAnime .btn-delete {
+    margin-right: 1rem !important;
   }
   .viewAnime {
     top: auto;

@@ -15,6 +15,7 @@ import com.getcapacitor.BridgeActivity;
 
 import watch.shiru.plugin.FileManager;
 import watch.shiru.plugin.MediaSession;
+import watch.shiru.plugin.TrailerControls;
 
 public class MainActivity extends BridgeActivity {
 
@@ -22,6 +23,7 @@ public class MainActivity extends BridgeActivity {
   public void onCreate(Bundle savedInstanceState) {
     registerPlugin(FileManager.class);
     registerPlugin(MediaSession.class);
+    if (TrailerControls.isSupported()) registerPlugin(TrailerControls.class);
 
     super.onCreate(savedInstanceState);
 

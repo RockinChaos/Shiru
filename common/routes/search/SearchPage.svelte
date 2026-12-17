@@ -1,13 +1,14 @@
 <script>
   import SearchBar, { searchCleanup } from '@/routes/search/components/SearchBar.svelte'
   import { debounce, resizeObserver, mutationObserver } from '@/modules/util.js'
-  import Card from '@/components/cards/Card.svelte'
+  import Card, { cardsMounted } from '@/components/cards/Card.svelte'
   import SectionsManager from '@/modules/sections.js'
   import { hasNextPage } from '@/modules/navigation.js'
   import { status } from '@/modules/networking.js'
-  import { onDestroy, onMount, tick } from 'svelte'
+  import { onDestroy, onMount } from 'svelte'
   import { writable } from 'simple-store-svelte'
   import ErrorCard from '@/components/cards/ErrorCard.svelte'
+  import { settings } from '@/modules/settings.js'
 
   /** @type {{
    *   key: any,
@@ -30,6 +31,7 @@
   let initialResize = true
   /** @type {import('simple-store-svelte').Writable<Array>} List of loaded card data items */
   const items = writable([])
+  const gridType = $derived($items[0]?.type || $settings.cards)
   let pageError = $state(null)
   /** @type {number} Distance from bottom (px) at which the next page load is triggered */
   const scrollThreshold = 500
@@ -124,10 +126,10 @@
     hasNextPage.value = true
     try {
       await loadSearchData()
-      await tick()
+      await cardsMounted()
       while (shouldLoadMore(container, cachedKey)) {
         await loadSearchData()
-        await tick()
+        await cardsMounted()
       }
     } finally {
       if (cachedKey === $key) canScroll = true
@@ -147,10 +149,10 @@
       canScroll = false
       try {
         await loadSearchData()
-        await tick()
+        await cardsMounted()
         while (shouldLoadMore(scrollContainer, cachedKey)) {
           await loadSearchData()
-          await tick()
+          await cardsMounted()
         }
       } finally {
         if (cachedKey === $key) canScroll = true
@@ -187,7 +189,7 @@
 
 <div bind:this={container} class='bg-dark h-full w-full overflow-y-scroll d-flex flex-wrap flex-row root overflow-x-hidden justify-content-center align-content-start' class:search-safe-area={!$search.fileEdit && $status === 'online'} class:bg-dark-dim={$search.fileEdit} use:trackResize use:trackMutations onscroll={handleScroll}>
   <SearchBar bind:search={$search} oninput={update} />
-  <div bind:this={keyContainer} class='w-full d-grid d-md-flex flex-wrap flex-row px-20 px-md-40 justify-content-center align-content-start pt-10'>
+  <div bind:this={keyContainer} class='w-full d-grid d-md-flex flex-wrap flex-row px-20 px-md-40 justify-content-center align-content-start pt-10' class:small-grid={gridType === 'small'} class:full-grid={gridType === 'full'}>
     {#key $key}
       {#each $items as card, cardIndex (cardIndex)}
         <Card {card} variables={{...$search}} />
@@ -204,13 +206,13 @@
     height: calc(100% - var(--safe-area-top)) !important;
     margin-top: var(--safe-area-top) !important;
   }
-  .d-grid:has(:global(.item.small-card)) {
+  .d-grid.small-grid {
     grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)) !important;
   }
-  .d-grid:has(:global(.card.full-card)) :global(.full-card) {
+  .d-grid.full-grid :global(.full-card) {
     width: min(52rem, 95vw) !important;
   }
-  .d-grid:has(:global(.card.full-card)) {
+  .d-grid.full-grid {
     grid-template-columns: repeat(auto-fill, minmax(min(52rem, 95vw), 1fr)) !important;
   }
   .d-grid {
@@ -221,9 +223,6 @@
   }
   .d-grid :global(.small-card-ct:has(.last-in-row) .absolute-container) {
     right: -50% !important;
-  }
-  .d-grid :global(.item.small-card) {
-    max-width: 19rem !important;
   }
   @media (min-width: 769px) {
     .d-grid :global(.item.small-card) {

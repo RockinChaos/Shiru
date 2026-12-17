@@ -1,4 +1,5 @@
 // feature support list, overridden per environment, capacitor
+import { Capacitor } from '@capacitor/core'
 
 export const SUPPORTS = {
   offscreenRender: false,
@@ -10,5 +11,6 @@ export const SUPPORTS = {
   isAndroid: true,
   maxSeeding: 10,
   externalPlayer: false,
+  hideTrailerControls: Capacitor.isPluginAvailable('TrailerControls'),
   permamentNAT: false // no way of safely closing app
 }

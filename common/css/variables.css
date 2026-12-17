@@ -195,6 +195,23 @@
   --placeholder-color: hsla(var(--white-color-hsl), 0.2);
   --border-color: hsla(var(--white-color-hsl), 0.2);
   --divider-color: hsla(var(--gray-color-dim-hsl), 0.2);
+  --card-radius: .6rem;
+  --card-edge: hsla(var(--white-color-hsl), .06);
+  --card-divider: hsla(var(--white-color-hsl), .08);
+  --card-shadow: hsla(var(--dark-color-very-light-hsl), 0.3) 0 7px 15px, hsla(var(--dark-color-very-light-hsl), 0.05) 0 4px 4px;
+  --preview-card-shadow: 0 0 .4rem hsla(var(--black-color-hsl), .35), 0 .2rem 1.6rem hsla(var(--black-color-hsl), .35), 0 .4rem 3.6rem hsla(var(--black-color-hsl), .45);
+  --card-cover-shadow: 0 .3rem 1.2rem hsla(var(--black-color-hsl), .5);
+  --episode-title-shadow: 0 1px .4rem hsla(var(--black-color-hsl), .6);
+  --episode-length-shadow: 0 0 .1rem hsla(var(--black-color-hsl), .9), 0 0 .3rem hsla(var(--black-color-hsl), .75), 0 0 1rem hsla(var(--black-color-hsl), .6);
+  --banner-text-shadow: 0 0 1.4rem hsla(var(--black-color-hsl), .6), 0 .1rem .6rem hsla(var(--black-color-hsl), .5);
+  /* Cards and the banner replace these with the color of their cover. */
+  --accent-hsl: var(--tertiary-color-hsl);
+  --accent-hover-hsl: var(--tertiary-color-light-hsl);
+  --art-overlay-shadow: drop-shadow(0 0 .3rem hsla(var(--black-color-hsl), .55)) drop-shadow(0 .1rem .8rem hsla(var(--black-color-hsl), .45));
+  --accent-tint-opacity: .16;
+  --accent-gradient-opacity: .02;
+  --banner-accent-gradient-opacity: .01;
+  --episode-watched-filter: grayscale(.5) opacity(.45);
   --shadow: 0px 4px 7px hsla(var(--black-color-hsl), 0.25);
   --shadow-lg: 0 0.4rem 1.2rem hsla(var(--black-color-hsl), 0.4);
   --theme-color: var(--dark-color) !important;
@@ -222,6 +239,9 @@
   --navbar-height: 5rem;
   --navbar-fixed-bottom-height: var(--navbar-height);
   --statusbar-height: 28px;
+  --banner-height: clamp(40rem, 40vh, 45rem);
+  --banner-height-mobile: clamp(46rem, 52vh, 58rem);
+  --banner-duration: 15s;
 
   /* Injected by Capacitor's SystemBars plugin. */
   --safe-area-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
@@ -238,14 +258,16 @@
   --skeleton-swipe-background: var(--dark-color-light);
   --sidebar-gradient: linear-gradient(90deg, var(--dark-color) 15.62%, hsla(var(--dark-color-hsl), 0.92) 36.46%, hsla(var(--dark-color-hsl), 0.62) 70.83%, hsla(var(--black-color-hsl), 0) 100%);
   --banner-gradient-bottom: linear-gradient(0deg, var(--dark-color) 0%, hsla(var(--dark-color-hsl), 0) 15%, hsla(var(--dark-color-hsl), 0) 100%);
-  --banner-gradient-left: linear-gradient(90deg, var(--dark-color) 0%, rgba(23, 25, 29, 0.5) 75%, rgba(25, 28, 32, 0) 100%);
+  --banner-gradient-left: linear-gradient(90deg, var(--dark-color) 5%, hsla(var(--dark-color-hsl), .84) 42%, hsla(var(--dark-color-hsl), .72) 62%, hsla(var(--dark-color-hsl), .3) 82%, hsla(var(--dark-color-hsl), 0) 100%);
+  --banner-gradient-mobile: linear-gradient(0deg, var(--dark-color) 8%, hsla(var(--dark-color-hsl), .84) 31%, hsla(var(--dark-color-hsl), .55) 55%, hsla(var(--dark-color-hsl), 0) 82%), linear-gradient(180deg, hsla(var(--black-color-hsl), .4) 0%, hsla(var(--black-color-hsl), 0) 14%);
   --torrent-card-gradient: linear-gradient(90deg, hsla(var(--dark-color-hsl), 0.98) 25%, hsla(var(--dark-color-light-hsl), 0.85) 100%);
   --torrent-banner-gradient: linear-gradient(0, var(--dark-color-dim) 15%, hsla(var(--dark-color-very-dim-hsl), 0.64) 85%), linear-gradient(to left, var(--dark-color-dim) 0, transparent 1%);
   --notification-card-gradient: linear-gradient(90deg, hsla(var(--dark-color-light-hsl), 0.98) 32%, hsla(var(--dark-color-hsl), 0.85) 100%);
-  --episode-card-gradient: linear-gradient(180deg, hsla(var(--black-color-hsl), 0) 77.08%, hsla(var(--dark-color-light-hsl), 0.7) 100%);
-  --episode-preview-card-gradient: linear-gradient(180deg, hsla(var(--black-color-hsl), 0) 0%, hsla(var(--black-color-hsl), 0) 80%, var(--dark-color-light) 100%);
-  --preview-card-end-gradient: linear-gradient(180deg, hsla(var(--black-color-hsl), 0) 0%, hsla(var(--black-color-hsl), 0) 85%, hsla(var(--dark-color-light-hsl), 0.85) 95%, var(--dark-color-light) 98%);
-  --preview-card-trailer-gradient: linear-gradient(180deg, hsla(var(--black-color-hsl), 0) 0%, hsla(var(--black-color-hsl), 0) 85%, hsla(var(--dark-color-light-hsl), 0.85) 95%, var(--dark-color-light) 98%, var(--dark-color-light) 100%);
+  --full-card-gradient: linear-gradient(180deg, hsla(var(--black-color-hsl), 0), hsla(var(--black-color-hsl), .35) 40%, hsla(var(--black-color-hsl), .7));
+  --full-card-line-gradient: linear-gradient(90deg, hsla(var(--white-color-hsl), 0), hsla(var(--white-color-hsl), .35) 25%, hsla(var(--white-color-hsl), .35) 75%, hsla(var(--white-color-hsl), 0));
+  --audio-tab-shine: linear-gradient(hsla(var(--white-color-hsl), .18), hsla(var(--white-color-hsl), 0) 55%);
+  --episode-card-gradient: linear-gradient(180deg, hsla(var(--black-color-hsl), 0) 0%, hsla(var(--black-color-hsl), 0.03) 12%, hsla(var(--black-color-hsl), 0.109) 25%, hsla(var(--black-color-hsl), 0.221) 38%, hsla(var(--black-color-hsl), 0.35) 50%, hsla(var(--black-color-hsl), 0.479) 62%, hsla(var(--black-color-hsl), 0.591) 75%, hsla(var(--black-color-hsl), 0.67) 88%, hsla(var(--black-color-hsl), 0.7) 100%);
+  --episode-preview-card-gradient: var(--episode-card-gradient);
   --section-end-gradient: linear-gradient(270deg, hsla(var(--dark-color-hsl), .92) 0%, hsla(var(--dark-color-hsl), .68) 24%, hsla(var(--dark-color-light-hsl), .28) 52%, hsla(var(--dark-color-light-hsl), .1) 72%, hsla(var(--dark-color-light-hsl), 0) 88%, hsla(var(--dark-color-light-hsl), 0) 100%);
   --details-section-end-gradient: linear-gradient(270deg, hsla(var(--dark-color-dim-hsl), .92) 0%, hsla(var(--dark-color-dim-hsl), .68) 24%, hsla(var(--dark-color-dim-hsl), .28) 52%, hsla(var(--dark-color-dim-hsl), .1) 72%, hsla(var(--dark-color-dim-hsl), 0) 88%, hsla(var(--dark-color-dim-hsl), 0) 100%);
 }

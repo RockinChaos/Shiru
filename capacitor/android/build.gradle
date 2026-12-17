@@ -43,6 +43,14 @@ subprojects {
     }
 }
 
+// Windows specific fix for Ninja failing with long file paths
+project(':capacitor-nodejs') {
+    layout.buildDirectory = rootProject.file('build/nodejs')
+    plugins.withId('com.android.library') {
+        android.externalNativeBuild.cmake.buildStagingDirectory = rootProject.file('build/cxx')
+    }
+}
+
 task clean(type: Delete) {
     delete rootProject.buildDir
 }

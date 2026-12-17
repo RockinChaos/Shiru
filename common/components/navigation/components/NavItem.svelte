@@ -159,7 +159,7 @@
     opacity: .5;
   }
   .noselect-transition {
-    transition: opacity .8s cubic-bezier(.25, .8, .25, 1);
+    transition: opacity .2s cubic-bezier(.25, .8, .25, 1);
   }
   .glow {
     position: relative;

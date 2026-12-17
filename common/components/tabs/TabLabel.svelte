@@ -36,7 +36,7 @@
   }
   .tab-label > span {
     color: var(--highlight-color);
-    transition: background .8s cubic-bezier(0.25, 0.8, 0.25, 1), color .8s cubic-bezier(0.25, 0.8, 0.25, 1);
+    transition: background .2s cubic-bezier(0.25, 0.8, 0.25, 1), color .2s cubic-bezier(0.25, 0.8, 0.25, 1);
   }
   .tab-label:active > span {
     background: var(--highlight-color);
