@@ -9,7 +9,7 @@ publish:
     repo: shiru
 electronDownload:
   mirror: https://packages.shiru.app/electron/
-  customDir: "45.6.1"
+  customDir: "45.7.0"
 protocols:
   name: shiru
   schemes:
