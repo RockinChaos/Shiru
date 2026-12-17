@@ -33,4 +33,4 @@ include ':capgo-capacitor-intent-launcher'
 project(':capgo-capacitor-intent-launcher').projectDir = new File('../../node_modules/.pnpm/@capgo+capacitor-intent-lau_3e317a8f1616cd230053543593620777/node_modules/@capgo/capacitor-intent-launcher/android')
 
 include ':capacitor-nodejs'
-project(':capacitor-nodejs').projectDir = new File('../../node_modules/.pnpm/capacitor-nodejs@https+++gi_1c02d43703072b884c3fe5ceca5f98e3/node_modules/capacitor-nodejs/android')
+project(':capacitor-nodejs').projectDir = new File('../../node_modules/.pnpm/capacitor-nodejs@https+++gi_b97fab7f10ecc884482fef76139c6a7d/node_modules/capacitor-nodejs/android')

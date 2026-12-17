@@ -262,8 +262,8 @@ importers:
         specifier: ^8.3.46
         version: 8.3.46(@capacitor/core@8.6.3)
       capacitor-nodejs:
-        specifier: https://github.com/RockinChaos/capacitor-nodejs/releases/download/v1.0.0-beta.16/capacitor-nodejs-1.0.0-beta.16.tgz
-        version: https://github.com/RockinChaos/capacitor-nodejs/releases/download/v1.0.0-beta.16/capacitor-nodejs-1.0.0-beta.16.tgz(@capacitor/core@8.6.3)
+        specifier: https://github.com/RockinChaos/capacitor-nodejs/releases/download/v1.0.0-beta.17/capacitor-nodejs-1.0.0-beta.17.tgz
+        version: https://github.com/RockinChaos/capacitor-nodejs/releases/download/v1.0.0-beta.17/capacitor-nodejs-1.0.0-beta.17.tgz(@capacitor/core@8.6.3)
       client:
         specifier: workspace:*
         version: link:../client
@@ -2028,9 +2028,9 @@ packages:
   caniuse-lite@1.0.30001793:
     resolution: {integrity: sha512-iwSsYWaCOoh26cV8NwNRViHlrfUvYsHDfRVcbtmw0Kg6PJIZZXwMkj1442FYLBGkeUf1juAsU3DTfxW579mrPA==}
 
-  capacitor-nodejs@https://github.com/RockinChaos/capacitor-nodejs/releases/download/v1.0.0-beta.16/capacitor-nodejs-1.0.0-beta.16.tgz:
-    resolution: {integrity: sha512-CIEqfQrd65LaLE+puMpnmKMyJRR/U+vfRhF4xGySELq0AzlsMvcTkxejOMx9nlNgMzMfm4IgCaeqOy6zAQoXHQ==, tarball: https://github.com/RockinChaos/capacitor-nodejs/releases/download/v1.0.0-beta.16/capacitor-nodejs-1.0.0-beta.16.tgz}
-    version: 1.0.0-beta.16
+  capacitor-nodejs@https://github.com/RockinChaos/capacitor-nodejs/releases/download/v1.0.0-beta.17/capacitor-nodejs-1.0.0-beta.17.tgz:
+    resolution: {integrity: sha512-Ok4d8UoO7YUhja370fNO2vgsexKlvtwt8dAiVeBRzDUR+zBZkWipXbCxGKNz1x53zj4ZXVfnZgCzvOPBc5D3Dw==, tarball: https://github.com/RockinChaos/capacitor-nodejs/releases/download/v1.0.0-beta.17/capacitor-nodejs-1.0.0-beta.17.tgz}
+    version: 1.0.0-beta.17
     peerDependencies:
       '@capacitor/core': '>=8.0.0'
 
@@ -6616,7 +6616,7 @@ snapshots:
 
   caniuse-lite@1.0.30001793: {}
 
-  capacitor-nodejs@https://github.com/RockinChaos/capacitor-nodejs/releases/download/v1.0.0-beta.16/capacitor-nodejs-1.0.0-beta.16.tgz(@capacitor/core@8.6.3):
+  capacitor-nodejs@https://github.com/RockinChaos/capacitor-nodejs/releases/download/v1.0.0-beta.17/capacitor-nodejs-1.0.0-beta.17.tgz(@capacitor/core@8.6.3):
     dependencies:
       '@capacitor/core': 8.6.3
 
