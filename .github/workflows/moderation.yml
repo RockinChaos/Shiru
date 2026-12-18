@@ -1,0 +1,168 @@
+name: Moderation
+
+on:
+  issues:
+    types: [opened, edited]
+  pull_request_target:
+    types: [opened, edited]
+
+permissions:
+  issues: write
+  pull-requests: write
+
+jobs:
+  issue:
+    if: github.event_name == 'issues'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Enforce Issue Templates
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const issue = context.payload.issue;
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const issue_number = issue.number;
+            const body = issue.body || '';
+
+            if (['OWNER', 'MEMBER', 'COLLABORATOR'].includes(issue.author_association) || issue.user.type === 'Bot') {
+              console.log(`Skipping trusted author ${issue.user.login}`);
+              return;
+            }
+
+            const usageMatch = body.match(/^### AI Assistance\s*\n\s*(.+)$/m);
+            const usage = usageMatch ? usageMatch[1].trim() : null;
+            const aiLabels = {
+              'Yes, AI helped with wording or translation': 'ai: assisted',
+              'Yes, AI wrote most of this': 'ai: generated',
+              'Yes, this was submitted by an automated AI agent': 'ai: agent'
+            };
+
+            if (context.payload.action === 'opened') {
+              const templateLabels = ['bug', 'enhancement', 'question'];
+              const { data: fresh } = await github.rest.issues.get({ owner, repo, issue_number });
+              const usedTemplate = fresh.labels.some(label => templateLabels.includes(typeof label === 'string' ? label : label.name))
+                && usage !== null
+                && /^### Checklist\s*$/m.test(body)
+                && /^- \[x\] I confirm that my \w+ is \*\*legal and lawful\*\*/im.test(body);
+
+              let reason = null;
+              if (!usedTemplate) {
+                reason = [
+                  'This issue was closed automatically because it was not created with one of the issue templates.',
+                  '',
+                  `Please open a new issue using a template: https://github.com/${owner}/${repo}/issues/new/choose`
+                ].join('\n');
+              } else if (usage === 'Yes, this was submitted by an automated AI agent') {
+                reason = [
+                  'This issue was closed automatically because it was submitted by an automated AI agent.',
+                  '',
+                  'Automated reports usually lack the context needed to act on them. If you are a person who has reproduced this yourself, please open a new issue in your own words.'
+                ].join('\n');
+              }
+
+              if (reason) {
+                await github.rest.issues.createComment({ owner, repo, issue_number, body: reason });
+                await github.rest.issues.addLabels({ owner, repo, issue_number, labels: ['invalid'] });
+                await github.rest.issues.update({ owner, repo, issue_number, state: 'closed', state_reason: 'not_planned' });
+                console.log('Closed issue');
+              }
+            }
+
+            if (usage === null) {
+              console.log('No AI Assistance section found');
+              return;
+            }
+
+            const currentLabels = issue.labels.map(label => label.name);
+            const newLabel = aiLabels[usage] || null;
+            for (const label of currentLabels.filter(label => Object.values(aiLabels).includes(label) && label !== newLabel)) {
+              await github.rest.issues.removeLabel({ owner, repo, issue_number, name: label });
+              console.log(`Removed label: ${label}`);
+            }
+            if (newLabel && !currentLabels.includes(newLabel)) {
+              await github.rest.issues.addLabels({ owner, repo, issue_number, labels: [newLabel] });
+              console.log(`Added label: ${newLabel}`);
+            }
+
+  pull-request:
+    if: github.event_name == 'pull_request_target'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Enforce Pull Request Template
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const issue_number = pr.number;
+            const body = pr.body || '';
+
+            if (['OWNER', 'MEMBER', 'COLLABORATOR'].includes(pr.author_association) || pr.user.type === 'Bot') {
+              console.log(`Skipping trusted author ${pr.user.login}`);
+              return;
+            }
+            if (context.payload.action === 'edited' && (!context.payload.changes.body || pr.state !== 'open')) {
+              console.log('Body unchanged or pull request not open');
+              return;
+            }
+
+            const sections = {};
+            for (const part of body.split(/^## /m).slice(1)) {
+              const end = part.indexOf('\n');
+              sections[(end === -1 ? part : part.slice(0, end)).trim()] = end === -1 ? '' : part.slice(end + 1);
+            }
+
+            const aiLabels = {
+              Assisted: 'ai: assisted',
+              Generated: 'ai: generated',
+              Agent: 'ai: agent'
+            };
+            const ticked = [...(sections['AI Assistance'] || '').matchAll(/^- \[x\] \*\*(None|Assisted|Generated|Agent)\*\*/gim)]
+              .map(match => match[1][0].toUpperCase() + match[1].slice(1).toLowerCase());
+            const usage = ticked.length === 1 ? ticked[0] : null;
+
+            if (context.payload.action === 'opened') {
+              const usedTemplate = ['Description', 'Type of Change', 'AI Assistance', 'Checklist'].every(name => name in sections);
+
+              let reason = null;
+              if (!usedTemplate) {
+                reason = [
+                  'This pull request was closed automatically because it does not use the pull request template.',
+                  '',
+                  `Please open a new pull request and fill in the template, including the AI Assistance section: https://github.com/${owner}/${repo}/blob/${context.payload.repository.default_branch}/.github/pull_request_template.md`
+                ].join('\n');
+              } else if (usage === 'Agent') {
+                reason = [
+                  'This pull request was closed automatically because it was opened by an automated AI agent.',
+                  '',
+                  'Automated changes usually lack the context of how this project works. If you are a person who has reviewed and tested these changes yourself, please open a new pull request and describe them in your own words.'
+                ].join('\n');
+              }
+
+              if (reason) {
+                await github.rest.issues.createComment({ owner, repo, issue_number, body: reason });
+                await github.rest.issues.addLabels({ owner, repo, issue_number, labels: ['invalid'] });
+                await github.rest.pulls.update({ owner, repo, pull_number: issue_number, state: 'closed' });
+                console.log('Closed pull request');
+              }
+            }
+
+            if (usage === null) {
+              console.log(`AI Assistance not disclosed (${ticked.length} options ticked)`);
+              return;
+            }
+
+            const currentLabels = pr.labels.map(label => label.name);
+            const newLabel = aiLabels[usage] || null;
+            for (const label of currentLabels.filter(label => Object.values(aiLabels).includes(label) && label !== newLabel)) {
+              await github.rest.issues.removeLabel({ owner, repo, issue_number, name: label });
+              console.log(`Removed label: ${label}`);
+            }
+            if (newLabel && !currentLabels.includes(newLabel)) {
+              await github.rest.issues.addLabels({ owner, repo, issue_number, labels: [newLabel] });
+              console.log(`Added label: ${newLabel}`);
+            }

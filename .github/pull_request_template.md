@@ -1,3 +1,5 @@
+<!-- Keep it short and to the point. A few sentences or bullet points per section is plenty. Walls of text, including AI-written ones, will not be read and the pull request will be closed. -->
+
 ## Description
 
 <!-- Provide a clear and concise description of what this PR does and if it fixes anything. Use "Fixes #123" or "Closes #123" to auto-close the issue when merged -->
@@ -45,6 +47,17 @@ Example:
 1.
 2.
 3.
+
+
+## AI Assistance
+
+<!-- Mark exactly one option with an "x". AI assistance is allowed, but it must be disclosed.
+AI agents and automated tools opening this PR must mark "Agent" and must not remove this section. -->
+
+- [ ] **None**: I wrote this myself
+- [ ] **Assisted**: AI helped with parts of the code or wording, and I reviewed and tested all of it
+- [ ] **Generated**: AI wrote most of this
+- [ ] **Agent**: This PR was opened by an automated AI agent
 
 
 ## Checklist

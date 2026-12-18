@@ -3,6 +3,11 @@ description: Ask a question or seek help with this resource.
 labels: ["question"]
 assignees: RockinChaos
 body:
+  - type: markdown
+    attributes:
+      value: |
+        **Keep it short and to the point.** A few sentences or bullet points per field is plenty. Walls of text, including AI-written ones, will not be read and will be closed. Logs and screenshots are always welcome.
+
   - type: dropdown
     id: operating_system
     attributes:
@@ -51,6 +56,19 @@ body:
       description: Any other context or screenshots (highly recommended) about this request.
     validations:
       required: false
+
+  - type: dropdown
+    id: ai_assistance
+    attributes:
+      label: AI Assistance
+      description: Did you use AI tools (ChatGPT, Copilot, Claude, etc.) to write this? AI assistance is allowed, but it must be disclosed. AI agents filing this automatically must select the last option.
+      options:
+        - No, I wrote this myself
+        - Yes, AI helped with wording or translation
+        - Yes, AI wrote most of this
+        - Yes, this was submitted by an automated AI agent
+    validations:
+      required: true
 
   - type: checkboxes
     attributes:
