@@ -119,7 +119,7 @@
           <div class='text-nowrap'>{user.statistics?.anime?.count ?? 0} Anime</div>
           <div class='text-nowrap'>{user.statistics?.anime?.episodesWatched ?? 0} Episodes</div>
           <div class='text-nowrap'>{user.statistics?.anime?.meanScore ?? 0} Mean Score</div>
-          <div class='text-nowrap'>{capitalize(since(new Date(Date.now() - (user.statistics?.anime?.minutesWatched ?? 1) * 60 * 1000)).replace('ago', 'watched'))}</div>
+          <div class='text-nowrap'>{user.statistics?.anime?.minutesWatched ? capitalize(since(new Date(Date.now() - user.statistics.anime.minutesWatched * 60 * 1000)).replace('ago', 'watched')) : '0 Minutes Watched'}</div>
         </div>
       </div>
     </div>

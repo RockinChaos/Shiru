@@ -26,15 +26,19 @@
   import { writable } from 'simple-store-svelte'
   import FavouriteButton from '@/components/FavouriteButton.svelte'
 
-  const { mediaList } = $props()
+  const { mediaList: latestList } = $props()
 
   const returning = shownBefore
   let skipFade = shownBefore
 
   const portrait = new MediaQuery('max-width: 576px')
 
-  const current = writable(untrack(() => mediaList[0]))
+  const current = writable(untrack(() => latestList[0]))
   const currentStatic = $derived($current)
+  const mediaList = $derived.by(() => {
+    const shown = untrack(() => current.value)
+    return latestList.some(media => media.id === shown.id) ? latestList : [shown, ...latestList].slice(0, 6)
+  })
   $effect(() => {
     const next = fromCache($mediaCache, $current) ?? mediaList[0]
     if (next !== $current) current.set(next)
