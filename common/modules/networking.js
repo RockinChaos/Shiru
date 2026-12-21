@@ -184,7 +184,7 @@ function newOutageChecker({ key, ping, detect, offlineEvent, onlineEvent, retryR
 
   const throttledCheck = (() => {
     const fn = throttle(async (error) => {
-      if (status.value === offlineEvent) {
+      if (status.value === offlineEvent && monitor) {
         resolvePromise?.(true)
         return
       }
@@ -252,7 +252,7 @@ function newOutageChecker({ key, ping, detect, offlineEvent, onlineEvent, retryR
   })()
 
   return async function check(error) {
-    if (status.value === offlineEvent) return true
+    if (status.value === offlineEvent && monitor) return true
     if (!promise) {
       promise = new Promise(resolve => { resolvePromise = resolve })
       promise.finally(() => {

@@ -1,15 +1,16 @@
 import { anilistClient, seasons, currentSeason, currentYear } from '@/modules/providers/anilist/anilist.js'
-import { airingSchedule } from '@/modules/anime/airingschedule.js'
-import { airingFeeds } from '@/modules/anime/airingfeeds.js'
-import { cache, caches, mapStatus } from '@/modules/cache.js'
-import { malDubs } from '@/modules/anime/animedubs.js'
-import { writable } from 'simple-store-svelte'
 import { settings, isAuthorized, alToken, malToken } from '@/modules/settings.js'
-import { hasNextPage } from '@/modules/navigation.js'
-import { RSSManager } from '@/modules/rss.js'
 import { debounce, uniqueStore, sanitiseObject } from '@/modules/util.js'
-import equal from 'fast-deep-equal/es6'
+import { airingSchedule } from '@/modules/anime/airingschedule.js'
+import { status, previousStatus } from '@/modules/networking.js'
+import { cache, caches, mapStatus } from '@/modules/cache.js'
+import { airingFeeds } from '@/modules/anime/airingfeeds.js'
+import { malDubs } from '@/modules/anime/animedubs.js'
+import { hasNextPage } from '@/modules/navigation.js'
 import Helper from '@/modules/providers/helper.js'
+import { writable } from 'simple-store-svelte'
+import { RSSManager } from '@/modules/rss.js'
+import equal from 'fast-deep-equal/es6'
 import Debug from 'debug'
 const debug = Debug('ui:sections')
 
@@ -391,6 +392,34 @@ for (const [title, feed] of [
     for (const section of manager.sections) {
       if (section.isSchedule && section.title === title) section.preview.value = section.load(1, 50, section.variables, true)
     }
+  })
+}
+
+const firstEntry = (preview) => Promise.resolve(preview?.[0]?.data).catch(() => null)
+function reloadFailedSections() {
+  for (const section of manager.sections) {
+    const preview = section.preview.value
+    if (section.hide || !preview || (section.isRSS && !section.isSchedule)) continue
+    firstEntry(preview).then(async entry => {
+      if (entry) return
+      const loaded = section.load(1, 50, section.variables, true)
+      if (await firstEntry(loaded) && section.preview.value === preview) section.preview.value = loaded
+    })
+  }
+}
+
+let awaitingLists = false
+uniqueStore(status).subscribe(value => {
+  if (!(previousStatus.value.match(/offline/i) && value === 'online')) return
+  awaitingLists = !!Helper.getUser()
+  reloadFailedSections()
+})
+if (Helper.getUser()) {
+  uniqueStore(Helper.getClient().userLists).subscribe(async value => {
+    const lists = await Promise.resolve(value).catch(() => null)
+    if (!awaitingLists || !lists?.data) return
+    awaitingLists = false
+    reloadFailedSections()
   })
 }
 

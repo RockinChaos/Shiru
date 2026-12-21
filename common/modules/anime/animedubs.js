@@ -1,5 +1,5 @@
-import { getRandomInt } from '@/modules/util.js'
-import { printError,  status } from '@/modules/networking.js'
+import { printError,  status, previousStatus } from '@/modules/networking.js'
+import { getRandomInt, uniqueStore } from '@/modules/util.js'
 import { cache, caches } from '@/modules/cache.js'
 import { writable } from 'simple-store-svelte'
 import Debug from 'debug'
@@ -23,6 +23,12 @@ class MALDubs {
                 debug('Failed to update dubbed anime list at the scheduled interval, this is likely a temporary connection issue:', JSON.stringify(error))
             }
         }, 1000 * 60 * 60)
+
+        uniqueStore(status).subscribe(async value => {
+            if (!(previousStatus.value.match(/offline/i) && value === 'online') || await this.dubLists.value.catch(() => null)) return
+            debug('Back online, retrying the dubbed anime list as it previously failed to load')
+            this.dubLists.value = this.getMALDubs()
+        })
     }
 
     async isDubMedia(media, alt = undefined) {

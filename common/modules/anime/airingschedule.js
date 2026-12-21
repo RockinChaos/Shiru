@@ -1,6 +1,7 @@
-import { writable } from 'simple-store-svelte'
+import { printError, status, previousStatus } from '@/modules/networking.js'
 import { cache, caches } from '@/modules/cache.js'
-import { printError } from '@/modules/networking.js'
+import { uniqueStore } from '@/modules/util.js'
+import { writable } from 'simple-store-svelte'
 import equal from 'fast-deep-equal/es6'
 import Debug from 'debug'
 const debug = Debug('ui:airingschedule')
@@ -28,6 +29,16 @@ class AiringSchedule {
 
         this.dubAiringLists.subscribe(async value  => (this.dubAiring.value = await value))
         this.subAiringLists.subscribe(async value  => (this.subAiring.value = await value))
+
+        uniqueStore(status).subscribe(value => {
+            if (!(previousStatus.value.match(/offline/i) && value === 'online')) return
+            for (const [list, type, schedule] of [['subAiringLists', 'sub', true], ['dubAiringLists', 'dub', true], ['subAiredLists', 'sub'], ['dubAiredLists', 'dub'], ['hentaiAiredLists', 'hentai']]) {
+                Promise.resolve(this[list].value).catch(() => {
+                    debug(`Back online, retrying ${list} as it previously failed to load`)
+                    this[list].value = this.feedFromManifest(type, schedule)
+                })
+            }
+        })
     }
 
     async getFeed(feed) {
