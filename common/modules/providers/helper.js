@@ -119,6 +119,7 @@ export default class Helper {
     // check if values exist
     if (filemedia.media && isAuthorized()) {
       const { media, failed } = filemedia
+      await this.getClient().userLists.value?.catch(() => {})
       const cachedMedia = await anilistClient.requestMedia(media?.id)
       debug(`Checking entry for ${cachedMedia?.title?.userPreferred}`)
 
