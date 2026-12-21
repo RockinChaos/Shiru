@@ -1,8 +1,25 @@
 import { fixupConfigRules } from '@eslint/compat'
 import stylistic from '@stylistic/eslint-plugin'
 import svelte from 'eslint-plugin-svelte'
+import { readFileSync } from 'node:fs'
 import globals from 'globals'
 import js from '@eslint/js'
+
+const knownSettings = {
+  create(context) {
+    const [, defaults] = readFileSync(new URL('common/modules/util.js', import.meta.url), 'utf8').match(/export const defaults = \{(.*?)\n\}/s)
+    const known = ['homeSections', 'value', 'set', 'update', 'subscribe', ...Array.from(defaults.matchAll(/^ {2}(\w+):/gm), ([, name]) => name)]
+    // noinspection JSUnusedGlobalSymbols
+    return {
+      MemberExpression({ object, property, computed }) {
+        const name = object.property?.name === 'value' ? object.object.name : object.name
+        if (!computed && ['settings', '$settings'].includes(name) && !known.includes(property.name)) {
+          context.report({ node: property, message: `'${property.name}' is not in defaults (common/modules/util.js)` })
+        }
+      }
+    }
+  }
+}
 
 export default [
   {
@@ -100,5 +117,11 @@ export default [
       'svelte/button-has-type': 'error',
       'svelte/no-target-blank': 'error'
     }
+  },
+  {
+    files: ['common/**/*.{js,svelte}'],
+    ignores: ['common/modules/cache.js'],
+    plugins: { shiru: { rules: { 'known-settings': knownSettings } } },
+    rules: { 'shiru/known-settings': 'error' }
   }
 ]
