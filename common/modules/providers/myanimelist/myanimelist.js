@@ -1,12 +1,11 @@
-import { writable } from 'simple-store-svelte'
-import Bottleneck from 'bottleneck'
-
 import { malToken, profiles, updateMalProfile, settings } from '@/modules/settings.js'
-import { mapStatus, mediaCache } from '@/modules/cache.js'
-import { sleep, uniqueStore } from '@/modules/util.js'
 import { printError, status, previousStatus } from '@/modules/networking.js'
 import { MutationQueue } from '@/modules/providers/lib/mutationqueue.js'
+import { cache, mapStatus, mediaCache } from '@/modules/cache.js'
+import { sleep, uniqueStore } from '@/modules/util.js'
 import { toast } from '@/modules/lib/toast.js'
+import { writable } from 'simple-store-svelte'
+import Bottleneck from 'bottleneck'
 import Debug from 'debug'
 const debug = Debug('ui:myanimelist')
 const trace = Debug('net:myanimelist')
@@ -25,7 +24,7 @@ const queryFields =  [
   'media_type',
   'num_episodes',
   'status',
-  'my_list_status',
+  'my_list_status{num_times_rewatched}',
   'start_date',
   'end_date',
   'start_season',
@@ -65,18 +64,22 @@ class MALClient {
     this.limiter.on('failed', async (error, jobInfo) => {
       printError('Search Failed', 'Failed making request to MyAnimeList! Try again in a minute.', error)
 
-      if (error.status === 500) return 1
-
-      if (!error.statusText) {
-        if (!this.rateLimitPromise) this.rateLimitPromise = sleep(5 * 1_000).then(() => { this.rateLimitPromise = null })
-        return 5 * 1_000
+      if (status.value === 'offline') return
+      if (error.status !== 429) {
+        if (jobInfo.retryCount >= 3) return
+        return 2_000 + 6_000 * jobInfo.retryCount
       }
-      const time = ((error.headers.get('retry-after') || 5) + 1) * 1_000
+
+      const time = ((Number(error.headers.get('retry-after')) || 5) + 1) * 1_000
       if (!this.rateLimitPromise) this.rateLimitPromise = sleep(time).then(() => { this.rateLimitPromise = null })
       return time
     })
 
     if (this.userID?.viewer?.data?.Viewer) {
+      const unsubscribe = this.userLists.subscribe(lists => lists?.then(({ data }) => {
+        unsubscribe()
+        cache.fillMedia({ data: { MediaList: data.MediaList.filter(({ node }) => !this.mutationQueue.getPending(node.id).length) } })
+      }).catch(error => debug('Failed to attach user list entries to the cached media:', error)))
       this.userLists.value = this.getUserLists({ sort: 'list_updated_at' })
       this.userLists.value.then(() => {
         if (status.value !== 'offline' && this.mutationQueue.hasPending) return this.#flushMutationQueue()
@@ -130,6 +133,8 @@ class MALClient {
   }
 
   failedRefresh = []
+  /** @type {Map<string, Promise<any>>} */
+  #pendingRefreshes = new Map()
   numberOfQueries = 0
 
   /**
@@ -137,12 +142,15 @@ class MALClient {
    * @param {Record<string, any>} options
    * @returns {Promise<import('@/modules/providers/myanimelist/mal.d.ts').Query<any>>}
    */
-  handleRequest = this.limiter.wrap(async (query, options) => {
+  handleRequest = this.limiter.wrap((query, options) => this.#sendRequest(query, options))
+
+  async #sendRequest(query, options) {
     await this.rateLimitPromise
     trace(`[${this.numberOfQueries}] requesting`, `query: ${JSON.stringify({ ...query, token: query.token ? '[redacted]' : undefined, eToken: query.eToken ? '[redacted]' : undefined })}`, `options: ${JSON.stringify({ ...options, headers: { ...options.headers, Authorization: options.headers?.Authorization ? '[redacted]' : undefined } })}`)
     this.numberOfQueries++
     let res = {}
     if (!query.eToken && (this.failedRefresh.includes(query.token ? query.token : this.userID.token) || (!query.token && this.userID.reauth))) return {}
+    if (!query.eToken && !query.token) options.headers.Authorization = `Bearer ${this.userID.token}`
     try {
       if (!query.eToken && (Math.floor(Date.now() / 1_000) >= ((query.token ? query.refresh_in : this.userID.refresh_in) || 0))) {
         const oauth = await this.refreshToken(query)
@@ -176,13 +184,13 @@ class MALClient {
               code = 403
               break
             case 'invalid_token': { // 401
-              const oauth = await this.refreshToken(query)
+              const oauth = !query.eToken && await this.refreshToken(query)
               if (oauth) {
                 options.headers = {
                   'Authorization': `Bearer ${oauth.access_token}`,
                   'Content-Type': 'application/x-www-form-urlencoded'
                 }
-                return this.handleRequest(query, options)
+                return this.#sendRequest({ ...query, eToken: oauth.access_token }, options)
               } else return {}
             }
             case 'invalid_content':
@@ -199,10 +207,15 @@ class MALClient {
     }
     if (query.type !== 'GET' && !res?.ok) return null
     return json
-  })
+  }
 
-  async refreshToken(query) {
+  refreshToken(query) {
     const token = query.token || this.userID.token
+    if (!this.#pendingRefreshes.has(token)) this.#pendingRefreshes.set(token, this.#requestRefresh(token).finally(() => this.#pendingRefreshes.delete(token)))
+    return this.#pendingRefreshes.get(token)
+  }
+
+  async #requestRefresh(token) {
     const fingerprint = async value => {
       if (!value) return 'none'
       const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))
@@ -225,6 +238,7 @@ class MALClient {
           refresh_token: refresh
         })
       })
+      if (!response.ok && (!response.status || response.status === 429 || response.status >= 500)) throw response
     }
     if (!refresh || refresh.length <= 0 || !response?.ok) {
       if (profile && !profile.reauth) {
@@ -239,10 +253,12 @@ class MALClient {
       return
     }
     const oauth = await response.json()
-    const viewer = await this.viewer(oauth.access_token)
     // Refresh authorization token as it typically expires every 31 days. Refresh token also expires every 31 days, so we refresh every two weeks.
     const refresh_in = Math.floor((Date.now() + 14 * 24 * 60 * 60 * 1000) / 1000)
-    updateMalProfile(token, { viewer, token: oauth.access_token, refresh: oauth.refresh_token, refresh_in, reauth: false })
+    updateMalProfile(token, { token: oauth.access_token, refresh: oauth.refresh_token, refresh_in, reauth: false })
+    this.viewer(oauth.access_token).then(viewer => {
+      if (viewer.data.Viewer?.id) updateMalProfile(oauth.access_token, { viewer })
+    }).catch(error => debug('Failed to update the viewer after refreshing the authorization token:', error))
     debug(`Successfully refreshed authorization token ${tokenId} to ${await fingerprint(oauth.access_token)}, refresh token ${refreshId} to ${await fingerprint(oauth.refresh_token)}`)
     return oauth
   }
@@ -352,7 +368,7 @@ class MALClient {
       is_rewatching: variables.status?.includes('REPEATING'),
       num_watched_episodes: variables.episode || 0,
       num_times_rewatched: variables.repeat || 0,
-      score: variables.score || 0
+      score: Math.floor(variables.score) || Math.ceil(variables.score || 0)
     }
     if (start_date) updateData.start_date = start_date
     if (finish_date) updateData.finish_date = finish_date
@@ -377,7 +393,7 @@ class MALClient {
       return entryData
     }
     const result = this.#listPromise.then(async () => {
-      const res = await this.malRequest(query, updateData)
+      const res = await this.malRequest(query, updateData).catch(error => debug(`Failed to update entry for ${variables.idMal}:`, error))
       if (res?.error || res?.errors?.length || typeof res?.status !== 'string') return
       if (Number.isFinite(res.num_episodes_watched)) entryData.data.SaveMediaListEntry.progress = res.num_episodes_watched
       setTimeout(() => {
@@ -409,7 +425,7 @@ class MALClient {
       refresh_in: variables.refresh_in
     }
     const result = this.#listPromise.then(async () => {
-      const res = await this.malRequest(query)
+      const res = await this.malRequest(query).catch(error => debug(`Failed to delete entry for ${variables.idMal}:`, error))
       if (res !== true) return
       setTimeout(() => {
         if (!variables.token) {

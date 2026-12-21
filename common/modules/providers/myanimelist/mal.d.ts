@@ -31,7 +31,7 @@ export type AnimeListStatus = {
   start_date?: string
   finish_date?: string
   priority: number
-  number_times_rewatched: number
+  num_times_rewatched: number
   rewatch_value: number
   updated_at: number
 }

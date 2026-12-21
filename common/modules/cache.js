@@ -1037,6 +1037,21 @@ class Cache {
   }
 
   /**
+   * Attaches user list entries to cached media that has none, such as media cached before the user logged in.
+   *
+   * @param {Object} fillLists An object containing user list data to attach to each media entry (e.g., `{ data: { MediaList: [...] } }`)
+   */
+  fillMedia(fillLists) {
+    mediaCache.update(current => {
+      const missing = Object.values(current).filter(media => !media.mediaListEntry).map(media => ({ ...media }))
+      for (const media of fillEntries(missing, fillLists)) {
+        if (media.mediaListEntry) current[media.id] = media
+      }
+      return current
+    })
+  }
+
+  /**
    * Returns cached media for the given ID, no attempt is made to fetch the media if it's not found.
    *
    * @param {number | string | null} id
@@ -1179,12 +1194,12 @@ function fillEntries(medias, userLists) {
 
     const startDate = status.start_date ? new Date(status.start_date) : undefined
     const finishDate = status.finish_date ? new Date(status.finish_date) : undefined
-    const startedAt = startDate ? { year: startDate.getFullYear(), month: startDate.getMonth() + 1, day: startDate.getDate() } : undefined
-    const completedAt = finishDate ? { year: finishDate.getFullYear(), month: finishDate.getMonth() + 1, day: finishDate.getDate() } : undefined
+    const startedAt = startDate ? { year: startDate.getUTCFullYear(), month: startDate.getUTCMonth() + 1, day: startDate.getUTCDate() } : undefined
+    const completedAt = finishDate ? { year: finishDate.getUTCFullYear(), month: finishDate.getUTCMonth() + 1, day: finishDate.getUTCDate() } : undefined
     media.mediaListEntry = {
       id: media.id,
       progress: status.num_episodes_watched,
-      repeat: status.number_times_rewatched,
+      repeat: status.num_times_rewatched,
       status: mapStatus(status.is_rewatching ? 'rewatching' : status.status),
       customLists: [],
       score: status.score,
