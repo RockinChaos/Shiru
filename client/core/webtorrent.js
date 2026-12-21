@@ -467,6 +467,7 @@ export default class TorrentClient {
    * @returns {Promise<void>} Resolves after readiness and lifecycle initialization.
    */
   async #initializeTorrent(torrent, cache, onReady, uploadedOffset) {
+    const trackers = this.settings.trackers || []
     if (!torrent.ready) {
       await new Promise((resolve, reject) => {
         const cleanup = () => {
@@ -500,7 +501,7 @@ export default class TorrentClient {
       dataStored = {
         info: torrent.info,
         'url-list': torrent.urlList ?? [],
-        'announce-list': (torrent.announce ?? []).map(url => [text2arr(url)]),
+        'announce-list': (torrent.announce ?? []).filter(url => !trackers.includes(url)).map(url => [text2arr(url)]),
         _bitfield: torrent.bitfield?.buffer,
         _uploaded: uploaded,
         cachedAt: dataStored?.cachedAt || Date.now(),
@@ -576,11 +577,13 @@ export default class TorrentClient {
     if (pending) return pending
     torrent._removal = true
     const torrentStore = this.torrentCache
+    const files = torrent.files.map(file => file.path)
     const removal = Promise.resolve().then(async () => {
       await new Promise((resolve, reject) => {
         this.client.remove(torrent, { destroyStore }, error => error ? reject(error) : resolve()).catch(reject)
       })
       await torrent._cacheWrite
+      if (destroyStore) await torrentStore.deleteFolders(files, torrent.path)
       if (deleteCache) await torrentStore.delete(torrent.infoHash)
     })
     this.removals.set(torrent.infoHash, removal)
@@ -756,8 +759,11 @@ export default class TorrentClient {
       }
       await this.#removeTorrent(untrack, true, true)
     } else if (this.completed?.find(torrent => torrent.infoHash === id)) {
+      const cache = await this.torrentCache.get(id)
+      const files = cache?.files.map(file => file.path) || []
       await this.torrentCache.delete(id)
-      await this.torrentCache.delete(this.completed.find(torrent => torrent.infoHash === id).name, this.torrentPath)
+      for (const file of files) await this.torrentCache.delete(file, this.torrentPath)
+      await this.torrentCache.deleteFolders(files, this.torrentPath)
     }
     this.completed = this.completed.filter(torrent => torrent.infoHash !== id)
     this.updateTorrent(id, { untrack: true })

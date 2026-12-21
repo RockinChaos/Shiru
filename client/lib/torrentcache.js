@@ -1,8 +1,10 @@
-import { mkdir, readFile, writeFile, unlink, access, opendir, stat } from 'fs/promises'
+import { mkdir, readFile, writeFile, unlink, rmdir, access, opendir, stat } from 'fs/promises'
 import { join, dirname } from 'path'
 import parseTorrent from 'parse-torrent'
 import bencode from 'bencode'
 
+/** @type {(value: string) => string} */
+const sanitize = value => value.replace(/[<>:"/\\|?*]/g, '_')
 /** @type {RegExp} Cache entries are always named by their info hash, anything else in the folder is ignored. */
 const KEY_RX = /^[a-f0-9]{40}$/i
 /** @type {number} */
@@ -86,7 +88,11 @@ export default class Cache {
       for (const [key, value] of Object.entries(decoded)) {
         if (!(key in parsed)) customFields[key] = codecs[key]?.decode ? codecs[key].decode(value) : value
       }
-      const { announce, urlList, ...safeParsed } = { ...parsed, ...customFields }
+      const { urlList, ...safeParsed } = { ...parsed, ...customFields }
+      if (!decoded.local) {
+        safeParsed.name = sanitize(safeParsed.name)
+        for (const file of safeParsed.files) file.path = file.path.split(/[\\/]/).map(sanitize).join('/')
+      }
       return safeParsed
     } catch {
       return null
@@ -130,6 +136,18 @@ export default class Cache {
       return await unlink(join(await path ?? await this.cacheFolder, key))
     } catch {
       return null
+    }
+  }
+
+  /**
+   * Deletes the folders of removed torrent files, keeping any folder that is not empty.
+   * @param {string[]} files Paths of the removed files, relative to the torrent path.
+   * @param {string} path The torrent path, which is never deleted.
+   * @returns {Promise<void>}
+   */
+  async deleteFolders(files, path) {
+    for (const file of files) {
+      for (let folder = dirname(file); folder !== dirname(folder); folder = dirname(folder)) await rmdir(join(path, folder)).catch(() => {})
     }
   }
 
