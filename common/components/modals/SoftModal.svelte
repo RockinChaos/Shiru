@@ -21,6 +21,8 @@
     ...rest
   } = $props()
 
+  let pressedBackdrop = false
+
   function handleKeydown(event) {
     if (!showModal || event.key !== 'Escape' || !modal.focused || modal.focused !== id) return
     const target = event.target
@@ -35,8 +37,13 @@
 
 <div class='modal-soft position-absolute d-flex align-items-center justify-content-center z-50 w-full h-full {css}' class:hide={!showModal} class:show={showModal} id={`${id}_modal`}>
   <div class='modal-soft-dialog d-flex align-items-center justify-content-center pt-spacious-40 {innerCss}' tabindex='-1' role='button' class:hide={!showModal} class:show={showModal} onpointerdown={event => {
-    if (event.target !== event.currentTarget) return
-    close(event)
+    pressedBackdrop = event.target === event.currentTarget
+  }} onpointerup={event => {
+    const shouldClose = pressedBackdrop && event.target === event.currentTarget
+    pressedBackdrop = false
+    if (shouldClose) close(event)
+  }} onpointercancel={() => {
+    pressedBackdrop = false
   }}>
     <div class='overflow-hidden d-flex flex-column overflow-y-scroll {rest.class}'>
       {#if showModal || shouldRender}

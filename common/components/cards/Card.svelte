@@ -45,7 +45,7 @@
   let shown = $state(null)
   let loading = $state(false)
   function present(data) {
-    const key = `${data?.media?.id ?? data?.id}:${data?.episode ?? ''}`
+    const key = `${data?.media?.id ?? data?.id}:${data?.episode ?? ''}:${data?.hash ?? data?.link ?? ''}`
     const previous = untrack(() => shown)
     if (previous?.key === key) return { ...previous, data }
     return { data, key, animation: !previous ? 'enter' : moved?.(key) ? 'none' : 'update' }

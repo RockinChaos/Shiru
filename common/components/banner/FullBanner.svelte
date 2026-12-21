@@ -357,6 +357,7 @@
       padding-left: 1rem;
     }
     .play-group {
+      --play-list-width: 5rem;
       flex: 1;
       max-width: 30rem;
       min-width: 0;

@@ -427,15 +427,33 @@ a.badge:hover {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .play-group:is(:hover, :has(.modal.scoring.visible)) :is(.btn.play-btn, .btn.scoring-btn) {
+  .play-group:is(:hover, :has(.modal.scoring.visible)) .btn.play-btn,
+  .play-group:is(:hover, :has(.modal.scoring.visible)) .btn.scoring-btn::after,
+  .play-group:is(:hover, :has(.modal.scoring.visible)) .btn.scoring-btn svg {
     scale: 1.04;
+  }
+
+  .play-group:hover .btn.scoring-btn {
+    scale: none;
   }
 }
 
 .btn.play-btn:not(:last-child) {
-  transform-origin: right;
+  position: relative;
+  transform-origin: calc(100% + var(--play-list-width, var(--control-height)) / 2) 50%;
   border-top-right-radius: 0;
   border-bottom-right-radius: 0;
+}
+
+.btn.play-btn:not(:last-child, :focus-visible)::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(100% - .2rem);
+  width: .4rem;
+  background-color: inherit;
+  pointer-events: none;
 }
 
 .play-group .play-group-list {
@@ -455,9 +473,23 @@ a.badge:hover {
 
 .play-group-list .btn.scoring-btn {
   position: relative;
-  transform-origin: left;
+  isolation: isolate;
   border-top-left-radius: 0;
   border-bottom-left-radius: 0;
+}
+
+.play-group-list .btn.scoring-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-color: inherit;
+  border-radius: inherit;
+}
+
+.play-group-list .btn.scoring-btn::after,
+.play-group-list .btn.scoring-btn svg {
+  transition: scale .2s ease;
 }
 
 .play-group-list .btn.scoring-btn::before {

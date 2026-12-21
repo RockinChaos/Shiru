@@ -6,7 +6,7 @@
 </script>
 
 <script>
-  import { untrack, onMount, onDestroy, tick } from 'svelte'
+  import { untrack, onMount, onDestroy } from 'svelte'
   import Card from '@/components/cards/Card.svelte'
   import ErrorCard from '@/components/cards/ErrorCard.svelte'
   import { page } from '@/modules/navigation.js'
@@ -84,38 +84,41 @@
   }
 
   let timeout
-  const trackSectionWidth = resizeObserver((node) => {
+  function fitCards(node) {
     clearTimeout(timeout)
     timeout = setTimeout(() => {
-      const cardItem = node.querySelectorAll('.small-card-ct, .full-card-ct, .episode-card')
+      const cardItem = node.querySelector('.small-card-ct, .full-card-ct, .episode-card')
       if (cardItem) previewLength = (Math.floor(node.offsetWidth / cardItem.offsetWidth) || defaultLength) + overflowLength
     }, 15)
-  })
-
-  let previousRects = new Map()
-  const moved = (key) => previousRects.has(key)
-  function measureCards() {
-    return new Map([...(scrollContainer?.querySelectorAll('[data-card-key]') ?? [])].map(element => [element.dataset.cardKey, element.getBoundingClientRect()]))
   }
-  function slideCards(rects) {
-    for (const element of scrollContainer?.querySelectorAll('[data-card-key]') ?? []) {
-      const from = rects.get(element.dataset.cardKey)
-      if (!from) continue
-      const to = element.getBoundingClientRect()
-      const x = from.left - to.left
-      const y = from.top - to.top
-      if (Math.abs(x) < 1 && Math.abs(y) < 1) continue
-      element.animate([{ transform: `translate(${x}px, ${y}px)` }, { transform: 'none' }], { duration: 450, easing: 'cubic-bezier(.22, 1, .36, 1)' })
-    }
+  const trackSectionWidth = resizeObserver(fitCards)
+
+  let previousOffsets = new Map()
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity
+  const slides = new Map()
+  const moved = (key) => {
+    if (!previousOffsets.has(key)) return false
+    slides.set(key, previousOffsets.get(key))
+    return true
+  }
+  function measureCards() {
+    return new Map([...(scrollContainer?.querySelectorAll('[data-card-key]') ?? [])].map(element => [element.dataset.cardKey, element.offsetLeft]))
+  }
+  function slideMovedCards(node) {
+    const observer = new MutationObserver((records) => {
+      fitCards(node)
+      for (const element of records.flatMap(record => [...record.addedNodes])) {
+        if (!(element instanceof HTMLElement) || !slides.has(element.dataset.cardKey)) continue
+        const x = Math.max(-node.clientWidth, Math.min(node.clientWidth, slides.get(element.dataset.cardKey) - element.offsetLeft))
+        slides.delete(element.dataset.cardKey)
+        if (Math.abs(x) >= 1) element.animate([{ transform: `translateX(${x}px)` }, { transform: 'none' }], { duration: 450, easing: 'cubic-bezier(.22, 1, .36, 1)' })
+      }
+    })
+    observer.observe(node, { childList: true })
+    return { destroy () { observer.disconnect() } }
   }
   $effect.pre(() => {
-    if ($preview) untrack(() => (previousRects = measureCards()))
-  })
-  $effect(() => {
-    const cards = $preview
-    const rects = untrack(() => previousRects)
-    if (!cards?.length || !rects.size) return
-    Promise.allSettled(cards.map(card => card.data)).then(() => tick()).then(() => slideCards(rects))
+    if ($preview) untrack(() => (previousOffsets = measureCards()))
   })
 
   onMount(() => {
@@ -132,10 +135,9 @@
   <div class='pr-5 pl-5 ml-10 font-size-12 glow text-muted cursor-pointer btn d-none align-items-center justify-content-center' class:d-flex={!SUPPORTS.isAndroid} aria-hidden='true' use:click={() => scrollCarousel('right')}><ChevronRight strokeWidth='3' size='2rem' /></div>
 </span>
 <div class='position-relative' class:isRSS={opts.isRSS}>
-  <div class='w-full d-flex flex-row justify-content-start gallery {!opts.isRSS ? `pl-15 pl-sm-10 pl-md-0` : ``}' class:pt-10={!opts.isRSS && $settings.cards === `full`} class:preview-room={$settings.cards !== `full`} use:dragScroll use:trackSectionWidth bind:this={scrollContainer}>
-    <Card card={($preview || fakecards)[0]} variables={{...opts.variables, section: true}} {moved} />
+  <div class='w-full d-flex flex-row justify-content-start gallery {!opts.isRSS ? `pl-15 pl-sm-10 pl-md-0` : ``}' class:pt-10={!opts.isRSS && $settings.cards === `full`} class:preview-room={$settings.cards !== `full`} use:dragScroll use:trackSectionWidth use:slideMovedCards bind:this={scrollContainer}>
     {#if sectionVisible}
-      {#each ($preview || fakecards).slice(1, visibleLength || previewLength) as card, cardIndex (cardIndex)}
+      {#each ($preview || fakecards).slice(0, visibleLength || previewLength) as card, cardIndex (cardIndex)}
         <Card {card} variables={{...opts.variables, section: true}} {moved} />
       {/each}
     {/if}
@@ -204,17 +206,22 @@
     transform: scaleX(-1);
   }
   .gallery {
+    --card-room: 30rem;
     overflow-x: scroll;
     flex-shrink: 0;
-    min-height: 31rem;
+    min-height: calc(var(--card-room) + 7rem);
     padding-bottom: 7rem;
     margin-bottom: -6rem;
     cursor: grab;
   }
   .gallery.preview-room {
-    min-height: 34.5rem;
+    --card-room: 38.8rem;
+    min-height: calc(var(--card-room) + 10.5rem);
     padding-top: 3.5rem;
     margin-top: -3.5rem;
+  }
+  .position-relative.isRSS .gallery {
+    --card-room: 40.3rem;
   }
   .gallery :global(.item.small-card) {
     width: 19rem !important;
