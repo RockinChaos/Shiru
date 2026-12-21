@@ -204,8 +204,8 @@ export async function updatePeerCounts(entries, cacheOnly = false) {
 
 /** @param {import('@/modules/providers/anilist/al.d.ts').Media} media */
 async function ALToAniDB (media) {
-  const json = await getAniMappings(media) || {}
-  if (json.mappings?.anidb_id) return json
+  const json = await getAniMappings(media)
+  if (!json || json.mappings?.anidb_id) return json
 
   const parentID = getParentForSpecial(media)
   if (!parentID) return

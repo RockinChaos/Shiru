@@ -1,7 +1,7 @@
-import { cache, caches } from '@/modules/cache.js'
 import { codes, getRandomInt, sleep, isValidNumber, getEpisodeCount } from '@/modules/util.js'
 import { printError, status, isOffline } from '@/modules/networking.js'
 import { anilistClient } from '@/modules/providers/anilist/anilist.js'
+import { cache, caches } from '@/modules/cache.js'
 import Bottleneck from 'bottleneck'
 import Debug from 'debug'
 const debug = Debug('ui:episodes')
@@ -23,12 +23,12 @@ class Episodes {
     concurrentRequests = new Map()
 
     constructor() {
-        this.limiter.on('failed', async (error) => {
+        this.limiter.on('failed', async (error, jobInfo) => {
             const info = (await error.json()) || error
             if (await isOffline(info)) throw new Error('Failed making episode request, network is offline... not retrying.')
-            if (info.status === 500) return 1
+            if (error.status !== 429) return jobInfo.retryCount >= 1 ? undefined : 2_000
 
-            const time = ((error.headers.get('retry-after') || 2) + 1) * 1000
+            const time = ((Number(error.headers.get('retry-after')) || 2) + 1) * 1000
             if (!this.rateLimitPromise) this.rateLimitPromise = sleep(time).then(() => { this.rateLimitPromise = null })
             return time
         })
@@ -136,8 +136,8 @@ class Episodes {
             }
             return cache.cacheEntry(caches.QUERY_EPISODES, `${id}:${page}:${root}`, {}, json, Date.now() + getRandomInt(1, 3) * 24 * 60 * 60 * 1000)
         })().catch((error) => {
-            if (status.value === 'offline') {
-                debug(`Network offline, returning cached episode data if available`, error)
+            if (status.value === 'offline' || root !== 'external') {
+                debug(`Failed to request episode data for ${id}, returning cached episode data if available`, error)
                 const cachedEntry = cache.cachedEntry(caches.QUERY_EPISODES, `${id}:${page}:${root}`, true)
                 if (cachedEntry) return cachedEntry
             } else throw new Error(error)
@@ -261,7 +261,11 @@ export async function checkForZero(media) {
   if (zeroEpisodes.has(`${media?.id}`)) {
       return zeroEpisodes.get(`${media?.id}`)
   }
-  const promiseData = (async () => await hasZeroEpisode(media))()
+  const promiseData = (async () => {
+    const mappings = await getAniMappings(media)
+    if (!mappings) zeroEpisodes.delete(`${media?.id}`)
+    return hasZeroEpisode(media, mappings || {})
+  })()
   zeroEpisodes.set(`${media?.id}`, promiseData)
   return promiseData
 }
@@ -274,7 +278,9 @@ export async function getEpisodeMetadataForMedia (media) {
     //const aniMappings = (await getAniMappings(media) || {})?.episodes
     //if (!aniMappings || !Object.keys(aniMappings).length) return kitsuToAniEpisodes(await episodesList.getKitsuEpisodes(media?.id))
     //else return aniMappings
-    return (await getAniMappings(media) || {})?.episodes
+    const mappings = await getAniMappings(media)
+    if (!mappings) episodeMetadataMap.delete(`${media?.id}`)
+    return mappings?.episodes
   })()
   episodeMetadataMap.set(`${media?.id}`, promiseData)
   return promiseData
@@ -367,13 +373,9 @@ const aniLimiter = new Bottleneck({
   maxConcurrent: 30,
   minTime: 110
 })
-aniLimiter.on('failed', async (error) => {
+aniLimiter.on('failed', async (error, jobInfo) => {
   if (status.value === 'offline') throw new Error('Failed making request to api.ani.zip, network is offline... not retrying')
-  if (error.status === 500) return 1
-  if (!error.statusText) {
-    if (!aniRateLimitPromise) aniRateLimitPromise = sleep(10 * 1_000).then(() => { aniRateLimitPromise = null })
-    return 10 * 1_000
-  }
+  if (error.status !== 429) return jobInfo.retryCount >= 1 ? undefined : 2_000
   const time = (Number((error.headers.get('retry-after') || 10)) + 1) * 1_000
   if (!aniRateLimitPromise) aniRateLimitPromise = sleep(time).then(() => { aniRateLimitPromise = null })
   return time
@@ -436,7 +438,10 @@ export async function getAniMappings(opts) {
       }
       else throw e
     }
-  })().finally(() => {
+  })().catch(error => {
+    debug(`Failed to request Ani mappings for ${opts.id || opts.idMal}, returning cached data if available.`, error)
+    return cache.cachedEntry(caches.QUERY_MAPPINGS, cacheKey, true)
+  }).finally(() => {
     concurrentRequests.delete(cacheKey)
   })
   concurrentRequests.set(cacheKey, requestPromise)
