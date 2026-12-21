@@ -1040,6 +1040,7 @@ export default class TorrentClient {
       const url = local ? local.file.path : '' + new URL('http://localhost:' + this.torrentServer.address().port + found.streamURL)
       this.playerProcess = spawn(this.settings.playerPath, [url])
       this.playerProcess.stdout.on('data', () => {})
+      this.playerProcess.stderr.on('data', () => {})
       this.playerProcess.once('close', () => {
         if (this.client.destroyed) return
         this.playerProcess = null

@@ -920,10 +920,15 @@
   const buffer = $derived(current?.local ? 100 : $currentStats.fileProgress * 100)
 
   let currentSkippable = $state(null)
+  let autoSkipped = null
   function checkSkippableChapters () {
     const current = chapters?.findChapter(currentTime)
     currentSkippable = current ? chapters?.isChapterSkippable(current) : null
-    if (currentSkippable && $settings.playerAutoSkip) skip()
+    if (!currentSkippable) autoSkipped = null
+    else if ($settings.playerSkip && !paused && autoSkipped !== current) {
+      autoSkipped = current
+      skip()
+    }
   }
 
   let completed = $state(false)
