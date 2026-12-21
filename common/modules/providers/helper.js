@@ -57,6 +57,10 @@ export default class Helper {
     return (alToken || malToken)?.viewer?.data?.Viewer
   }
 
+  static getScoreFormat() {
+    return alToken?.viewer?.data?.Viewer?.mediaListOptions?.scoreFormat
+  }
+
   static getUserAvatar() {
     return this.getUser()?.avatar?.large || this.getUser()?.avatar?.medium || this.getUser()?.picture
   }
@@ -166,7 +170,7 @@ export default class Helper {
       Object.assign(variables, getFuzzyDate(cachedMedia, status))
       if (cachedMedia.mediaListEntry?.status !== variables.status || cachedMedia.mediaListEntry?.progress !== variables.episode || cachedMedia.mediaListEntry?.score !== (alToken ? (variables.score / 10) : variables.score) || (cachedMedia.mediaListEntry?.repeat || 0) !== variables.repeat) {
         let res
-        const description = `Title: ${anilistClient.title(cachedMedia)}\nStatus: ${this.statusName[variables.status]}\nEpisode: ${videoEpisode} / ${getMediaMaxEp(cachedMedia) ? getMediaMaxEp(cachedMedia) : '?'}${variables.score !== 0 ? `\nYour Score: ${alToken ? (variables.score / 10) : variables.score}` : ''}`
+        const description = `Title: ${anilistClient.title(cachedMedia)}\nStatus: ${this.statusName[variables.status]}\nEpisode: ${videoEpisode} / ${getMediaMaxEp(cachedMedia) ? getMediaMaxEp(cachedMedia) : '?'}${variables.score !== 0 ? `\nYour Score: ${alToken && this.getScoreFormat() !== 'POINT_100' ? (variables.score / 10) : variables.score}` : ''}`
         if (alToken) {
           res = await anilistClient.entry(variables)
         } else if (malToken) {

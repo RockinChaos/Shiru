@@ -28,6 +28,9 @@
   })
 
   let score = $state(0)
+  let scoreFormat = $state(Helper.getScoreFormat())
+  const maxScore = $derived(scoreFormat === 'POINT_100' ? 100 : 10)
+  const userScore = $derived(maxScore === 100 ? Math.round(score * 10) : score)
   let status = $state('NOT IN LIST')
   let episode = $state(0)
   let totalEpisodes = $state('?')
@@ -55,6 +58,7 @@
         await deleteEntry()
       }
     } else {
+      scoreFormat = Helper.getScoreFormat()
       score = (media.mediaListEntry?.score ? media.mediaListEntry?.score : 0)
       status = (media.mediaListEntry?.status ? media.mediaListEntry?.status : 'NOT IN LIST')
       episode = (media.mediaListEntry?.progress ? media.mediaListEntry?.progress : 0)
@@ -101,7 +105,7 @@
             }
       if (media?.mediaListEntry?.status !== variables.status || media?.mediaListEntry?.progress !== variables.episode || media?.mediaListEntry?.score !== variables.score || media?.mediaListEntry?.repeat !== variables.repeat) {
         const res = await Helper.entry(media, variables)
-        const description = `Title: ${anilistClient.title(media)}\nStatus: ${Helper.statusName[status]}\nEpisode: ${episode} / ${totalEpisodes}${score !== 0 ? `\nYour Score: ${score}` : ''}`
+        const description = `Title: ${anilistClient.title(media)}\nStatus: ${Helper.statusName[status]}\nEpisode: ${episode} / ${totalEpisodes}${score !== 0 ? `\nYour Score: ${userScore}` : ''}`
         printToast(res, description, true, false)
         if (sync.value.length > 0) { // handle profile syncing
           for (const profile of profiles.value) {
@@ -121,7 +125,7 @@
         }
       } else {
         toast.warning('No Changes to List', {
-          description: `Title: ${anilistClient.title(media)}\nStatus: ${Helper.statusName[status]}\nEpisode: ${episode} / ${totalEpisodes}${score !== 0 ? `\nYour Score: ${score}` : ''}`,
+          description: `Title: ${anilistClient.title(media)}\nStatus: ${Helper.statusName[status]}\nEpisode: ${episode} / ${totalEpisodes}${score !== 0 ? `\nYour Score: ${userScore}` : ''}`,
           respectLevel: true,
           duration: 6000
         })
@@ -233,13 +237,15 @@
         </div>
         <div class='form-group'>
           <label class='d-block mb-5' for='score'>Your Score</label>
-          <input class='w-full bg-dark-light' type='range' id='score' min='0' max='10' bind:value={score} />
+          {#key scoreFormat}
+            <input class='w-full bg-dark-light' type='range' id='score' min='0' max='10' step={['POINT_100', 'POINT_10_DECIMAL'].includes(scoreFormat) ? 0.1 : 1} bind:value={score} />
+          {/key}
           <div class='d-flex justify-content-center'>
             {#if score !== 0}
-              <span class='text-center text-decoration-underline font-weight-bold'>{score}</span>
-              <span class='ml-5'>/ 10</span>
+              <span class='text-center text-decoration-underline font-weight-bold'>{userScore}</span>
+              <span class='ml-5'>/ {maxScore}</span>
             {/if}
-            <span class='ml-5'>{scoreName[score]}</span>
+            <span class='ml-5'>{scoreName[Math.floor(score) || Math.ceil(score)]}</span>
           </div>
         </div>
       </div>

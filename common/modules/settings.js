@@ -108,6 +108,14 @@ export function updateMalProfile(token, changes) {
   }
 }
 
+export function updateScoreFormat(user) {
+  const viewer = alToken?.viewer?.data?.Viewer
+  const scoreFormat = user?.mediaListOptions?.scoreFormat
+  if (!scoreFormat || viewer?.id !== user.id || viewer.mediaListOptions?.scoreFormat === scoreFormat) return
+  viewer.mediaListOptions = { ...viewer.mediaListOptions, scoreFormat }
+  localStorage.setItem('ALviewer', JSON.stringify(alToken))
+}
+
 export function getProfileKey(profile) {
   return `${profile?.viewer?.data?.Viewer?.avatar ? 'anilist' : 'myanimelist'}:${profile?.viewer?.data?.Viewer?.id}`
 }

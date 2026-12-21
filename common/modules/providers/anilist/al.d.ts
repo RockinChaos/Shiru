@@ -194,6 +194,7 @@ export type Viewer = {
   name: string
   id: number
   mediaListOptions?: {
+    scoreFormat?: 'POINT_100' | 'POINT_10_DECIMAL' | 'POINT_10' | 'POINT_5' | 'POINT_3'
     animeList?: {
       customLists?: { name: string; enabled: boolean }[]
     }

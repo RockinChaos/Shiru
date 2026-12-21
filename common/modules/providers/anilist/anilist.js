@@ -1,16 +1,15 @@
-import lavenshtein from 'js-levenshtein'
-import { writable } from 'simple-store-svelte'
-import Bottleneck from 'bottleneck'
-
-import { alToken, isAuthorized, settings, validateToken } from '@/modules/settings.js'
 import { getRandomInt, sleep, debounce, uniqueStore, normalizeASCII, codes, isValidNumber, getEpisodeCount, getFuzzyDate } from '@/modules/util.js'
-import { printError, status, previousStatus } from '@/modules/networking.js'
-import { cache, caches, mediaCache } from '@/modules/cache.js'
 import { localNotifications, markWatchedAsRead, queueNotification } from '@/modules/notification/manager.js'
-import { malDubs } from '@/modules/anime/animedubs.js'
-import { isSubbedProgress } from '@/modules/anime/animeprogress.js'
-import { MutationQueue } from '@/modules/providers/lib/mutationqueue.js'
+import { alToken, isAuthorized, settings, updateScoreFormat, validateToken } from '@/modules/settings.js'
+import { printError, status, previousStatus } from '@/modules/networking.js'
 import { malClient } from '@/modules/providers/myanimelist/myanimelist.js'
+import { MutationQueue } from '@/modules/providers/lib/mutationqueue.js'
+import { isSubbedProgress } from '@/modules/anime/animeprogress.js'
+import { cache, caches, mediaCache } from '@/modules/cache.js'
+import { malDubs } from '@/modules/anime/animedubs.js'
+import { writable } from 'simple-store-svelte'
+import lavenshtein from 'js-levenshtein'
+import Bottleneck from 'bottleneck'
 import Debug from 'debug'
 const debug = Debug('ui:anilist')
 const trace = Debug('net:anilist')
@@ -105,7 +104,7 @@ mediaListEntry {
   repeat,
   status,
   customLists(asArray: true),
-  score(format: POINT_10),
+  score(format: POINT_10_DECIMAL),
   updatedAt,
   startedAt {
     year,
@@ -402,6 +401,7 @@ class AnilistClient {
         name,
         id,
         mediaListOptions {
+          scoreFormat,
           animeList {
             customLists
           }
@@ -513,6 +513,12 @@ class AnilistClient {
     const query = /* js */`
       query($id: Int, $sort: [MediaListSort]) {
         MediaListCollection(userId: $id, type: ANIME, sort: $sort, forceSingleCompletedList: true) {
+          user {
+            id,
+            mediaListOptions {
+              scoreFormat
+            }
+          },
           lists {
             status,
             entries {
@@ -537,6 +543,7 @@ class AnilistClient {
           debug('Failed fetching user lists. Maximum of 3 attempts reached, giving up.')
         }
       }
+      updateScoreFormat(res?.data?.MediaListCollection?.user)
 
       const result = await cache.cacheEntry(caches.USER_LISTS, JSON.stringify(variables), variables, res, Date.now() + 14 * 60 * 1_000) // expire after 14 minutes as this will be re-cached by our 15-minute interval.
       return this.sortListEntries(userSort, result)
@@ -603,7 +610,7 @@ class AnilistClient {
           id,
           status,
           progress,
-          score,
+          score(format: POINT_10_DECIMAL),
           repeat,
           updatedAt,
           startedAt {
@@ -1179,7 +1186,7 @@ class AnilistClient {
       status: variables.status ?? existing.mediaListEntry?.status,
       progress: variables.episode ?? existing.mediaListEntry?.progress,
       repeat: variables.repeat ?? existing.mediaListEntry?.repeat,
-      score: variables.score ?? existing.mediaListEntry?.score,
+      score: variables.score != null ? variables.score / 10 : existing.mediaListEntry?.score,
       updatedAt: Math.floor(Date.now() / 1_000)
     }
     Object.assign(updatedEntry, getFuzzyDate(existing, variables.status))
