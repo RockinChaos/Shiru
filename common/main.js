@@ -4,7 +4,7 @@ import '@fontsource-variable/nunito'
 import { mount, unmount } from 'svelte'
 import { cache, cacheReady, migrationStatus } from '@/modules/cache.js'
 import { SUPPORTS } from '@/modules/support.js'
-import { COMMON, ELECTRON } from '@/modules/bridge.js'
+import { COMMON, ELECTRON, ANDROID } from '@/modules/bridge.js'
 
 // Syncs every new shimmer in one pass per frame.
 let skeletonSyncFrame = 0
@@ -43,6 +43,7 @@ ELECTRON.onFlushCache(async () => {
     ELECTRON.cacheFlushed()
   }
 })
+ANDROID.onFocusLost(() => cache.flush())
 
 unsubscribe()
 const target = migration ?? splash

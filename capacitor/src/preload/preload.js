@@ -335,6 +335,11 @@ window.android = {
    */
   onAppStateChange: (callback) => Capacitor.addListener('appStateChange', ({ isActive }) => callback(isActive)),
   /**
+   * Listens for the app losing focus, such as when recent apps opens.
+   * @param {() => void} callback
+   */
+  onFocusLost: (callback) => window.addEventListener('appFocusLost', callback),
+  /**
    * Listens for native Android PiP mode changes.
    * @param {(isInPictureInPictureMode: boolean) => void} callback
    */

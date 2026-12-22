@@ -82,6 +82,7 @@ const androidDefaults = {
   toast: noopAsyncVoid,
   onBackButton: noopVoid,
   onAppStateChange: noopAsyncVoid,
+  onFocusLost: noopVoid,
   onPictureInPictureModeChanged: noopAsyncVoid,
   onMediaAction: noopAsyncVoid,
   setMediaSession: noopVoid,

@@ -55,6 +55,12 @@ public class MainActivity extends BridgeActivity {
     MediaSession.dispatchPiPChanged(isInPictureInPictureMode);
   }
 
+  @Override
+  public void onWindowFocusChanged(boolean hasFocus) {
+    super.onWindowFocusChanged(hasFocus);
+    if (!hasFocus) getBridge().triggerWindowJSEvent("appFocusLost");
+  }
+
   /**
    * Fixes Capacitor v8 padding the WebView below the notch on WebView < 140.
    *
