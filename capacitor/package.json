@@ -15,13 +15,13 @@
   },
   "devDependencies": {
     "@capacitor/assets": "^4.0.0",
-    "@capacitor/cli": "^8.6.3"
+    "@capacitor/cli": "^8.7.1"
   },
   "dependencies": {
-    "@capacitor/android": "^8.6.3",
+    "@capacitor/android": "^8.7.1",
     "@capacitor/app": "^8.1.2",
     "@capacitor/browser": "^8.0.5",
-    "@capacitor/core": "^8.6.3",
+    "@capacitor/core": "^8.7.1",
     "@capacitor/device": "^8.0.3",
     "@capacitor/filesystem": "^8.1.6",
     "@capacitor/keyboard": "^8.0.6",
