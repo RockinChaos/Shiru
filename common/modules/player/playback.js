@@ -4,9 +4,11 @@ import { page, modal } from '@/modules/navigation.js'
 import { mediaCache } from '@/modules/cache.js'
 import { settings, alToken } from '@/modules/settings.js'
 import { COMMON, ELECTRON, ANDROID } from '@/modules/bridge.js'
-import { getMediaMaxEp, hasZeroEpisode } from '@/modules/episodes.js'
+import { getAniMappings, getMediaMaxEp, hasZeroEpisode } from '@/modules/episodes.js'
 import { isValidNumber, getFuzzyDate } from '@/modules/util.js'
 import Helper from '@/modules/providers/helper.js'
+import Debug from 'debug'
+const debug = Debug('ui:playback')
 
 function findInCurrent (obj) {
   if (!settings.value.rssAutofile) return false
@@ -56,13 +58,13 @@ export function handlePlay (id, episode, torrentOnly) {
 }
 
 export async function playMedia (media) {
-  const zeroEpisode = await hasZeroEpisode(media)
+  const zeroEpisode = await hasZeroEpisode(media, await getAniMappings(media, true) || {})
   let ep = zeroEpisode ? 0 : 1
   if (media.mediaListEntry) {
     const { status, progress } = media.mediaListEntry
     if (progress) {
       if (status === 'COMPLETED') {
-        await setStatus('REPEATING', { episode: 0 }, media)
+        setStatus('REPEATING', { episode: 0 }, media).catch(error => debug(`Failed to start rewatching ${media.id}:`, error))
       } else {
         ep = Math.min(getMediaMaxEp(media, true) || (progress + (zeroEpisode ? 0 : 1)), progress + (zeroEpisode ? 0 : 1))
       }

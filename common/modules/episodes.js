@@ -381,7 +381,8 @@ aniLimiter.on('failed', async (error, jobInfo) => {
   return time
 })
 
-export async function getAniMappings(opts) {
+const aniRequests = new Map()
+export async function getAniMappings(opts, priority = false) {
   const corrections = correctAniMappings(opts)
   opts = corrections.options
   if (!opts?.id && !opts?.idMal) return
@@ -389,8 +390,7 @@ export async function getAniMappings(opts) {
   const cachedEntry = await cache.cachedEntry(caches.QUERY_MAPPINGS, cacheKey, status.value === 'offline')
   if (cachedEntry && (cachedEntry.mappings?.anidb_id || cachedEntry.anidbChecked || status.value === 'offline')) return corrections.apply(cachedEntry)
   else if (status.value === 'offline') return
-  if (concurrentRequests.has(cacheKey)) return corrections.apply(await concurrentRequests.get(cacheKey))
-  const requestPromise = aniLimiter.wrap(async () => {
+  const request = async () => {
     await aniRateLimitPromise
     let res
     try {
@@ -438,14 +438,25 @@ export async function getAniMappings(opts) {
       }
       else throw e
     }
-  })().catch(error => {
-    debug(`Failed to request Ani mappings for ${opts.id || opts.idMal}, returning cached data if available.`, error)
-    return cache.cachedEntry(caches.QUERY_MAPPINGS, cacheKey, true)
-  }).finally(() => {
-    concurrentRequests.delete(cacheKey)
-  })
-  concurrentRequests.set(cacheKey, requestPromise)
-  return corrections.apply(await requestPromise)
+  }
+  let pending = aniRequests.get(cacheKey)
+  if (!pending) {
+    let active = null
+    const start = () => (active ??= request().catch(error => { active = null; throw error }))
+    pending = { start }
+    pending.promise = (priority ? start() : aniLimiter.schedule(start)).catch(error => {
+      debug(`Failed to request Ani mappings for ${opts.id || opts.idMal}, returning cached data if available.`, error)
+      return cache.cachedEntry(caches.QUERY_MAPPINGS, cacheKey, true)
+    }).finally(() => {
+      aniRequests.delete(cacheKey)
+    })
+    aniRequests.set(cacheKey, pending)
+  } else if (priority) {
+    const queued = pending.promise
+    pending.promise = pending.start().catch(() => queued)
+  }
+  const expiredEntry = priority && await cache.cachedEntry(caches.QUERY_MAPPINGS, cacheKey, true)
+  return corrections.apply(expiredEntry || await pending.promise)
 }
 
 // Newer and adult series are often missing their AniDB id on ani.zip even though the AniDB entry has episodes.

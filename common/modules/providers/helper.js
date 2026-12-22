@@ -78,6 +78,8 @@ export default class Helper {
   static async entry(media, variables) {
     let res
     const isRepeating = media?.mediaListEntry?.status === 'REPEATING'
+    // reset progress for series if we start a new rewatch.
+    if (media && variables.status === 'REPEATING' && !isRepeating) resetAnimeProgress(media.id)
     if (!variables.token) {
       res = await this.getClient().entry(variables)
       if (res?.data?.SaveMediaListEntry) {
@@ -95,8 +97,6 @@ export default class Helper {
         res = await malClient.entry(variables)
       }
     }
-    // reset progress for series if we start a new rewatch.
-    if (media && variables.status === 'REPEATING' && !isRepeating) resetAnimeProgress(media.id)
     return res
   }
 
