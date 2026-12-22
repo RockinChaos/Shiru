@@ -96,6 +96,7 @@
   const stackOrder = $derived([...activeVisible].reverse())
   /** Tracks stack-owned pauses so hidden toasts resume and updates do not interrupt drag pauses */
   $effect(() => syncTimers(visibleIds, expanded))
+  const frontHeight = $derived(heightsById[stackOrder[0]?.id] ?? 0)
   /** Cumulative pixel offset of each toast in stackOrder when the stack is expanded */
   const expandedOffsets = $derived(getExpandedOffsets(stackOrder, heightsById, gap))
   /** Total height of the expanded stack, used to size the toaster container */
@@ -108,6 +109,7 @@
     class='toaster position-fixed z-105 max-w-420 {rest.class}'
     class:expanded
     style='height: {expandedHeight}px'
+    style:--front-height={`${frontHeight}px`}
     bind:this={toasterEl}
     class:toaster-top-left={position === 'top-left'}
     class:toaster-top-center={position === 'top-center'}
@@ -128,6 +130,7 @@
   {#each stackOrder as data, index (data.id)}
     <div
         class='toaster-item position-absolute left-0 right-0'
+        class:behind={index > 0}
         style:--y={`${signY * expandedOffsets[index]}px`}
         style:--y-collapsed={`${signY * Math.min(index, 2) * peek}px`}
         style:--scale-collapsed={Math.max(1 - index * .045, .9)}
@@ -193,6 +196,9 @@
   .toaster-bottom-right .toaster-item {
     bottom: 0;
     transform-origin: center bottom;
+  }
+  .toaster:not(.expanded) .behind > :global(.toast) {
+    max-height: var(--front-height);
   }
   .toaster.expanded .toaster-item {
     opacity: 1;

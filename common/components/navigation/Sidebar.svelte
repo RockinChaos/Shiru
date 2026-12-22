@@ -97,6 +97,7 @@
   .sidebar-overlay {
     width: var(--sidebar-width);
     background: var(--sidebar-gradient);
+    mask-image: var(--sidebar-gradient-mask);
     backdrop-filter: blur(2px);
   }
   .sidebar.animated:hover .sidebar-overlay,

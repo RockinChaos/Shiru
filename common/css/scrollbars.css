@@ -1,8 +1,16 @@
+:root {
+  --scrollbar-width: 0px;
+}
+
 /* Thin scrollbars for mouse input. */
 
 @media (pointer: fine) {
+  :root {
+    --scrollbar-width: 1.4rem;
+  }
+
   .styled-scrollbars *::-webkit-scrollbar {
-    width: 1.4rem;
+    width: var(--scrollbar-width);
     height: 1.4rem;
     background-color: transparent;
   }
@@ -49,6 +57,10 @@
 
 .scrollbar-none {
   scrollbar-width: none;
+}
+
+.scrollbar-stable {
+  scrollbar-gutter: stable;
 }
 
 /* Positioned by the script with transform. */

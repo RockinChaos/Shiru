@@ -273,7 +273,7 @@
     background: hsla(var(--black-color-hsl), .55);
   }
   .current {
-    border-left: .5rem solid var(--primary-color-dim);
+    box-shadow: inset .5rem 0 0 var(--primary-color-dim);
     background-color: hsla(var(--primary-color-dim-hsl), .15);
   }
   .incomplete {

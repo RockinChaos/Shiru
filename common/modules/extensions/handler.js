@@ -98,7 +98,7 @@ async function queryExtensions(type, options, queryTypes, processResults) {
     debug(status.value !== 'offline' ? `No ${type} sources configured` : `Detected ${type} sources but they are inactive`)
     return new Map([
       ['NaN', {
-        name: 'no-sources',
+        name: 'No Sources',
         promise: Promise.resolve({
           results: [],
           errors: [{ message: status.value !== 'offline' ? `No ${type} sources configured. Add sources in settings.` : 'Sources are inactive.. found no results.' }]

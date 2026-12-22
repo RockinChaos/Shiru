@@ -192,7 +192,7 @@
 
 <form class='container-fluid px-md-10 bg-dark position-sticky top-0 search-container z-40' class:px-10={search.fileEdit} class:px-md-50={!search.fileEdit} class:pt-20={!search.fileEdit} class:mt-20={!SUPPORTS.isAndroid && !search.fileEdit} class:mt-md-0={!SUPPORTS.isAndroid && !search.fileEdit} class:bg-dark-dim={search.fileEdit} style:--container-color={search.fileEdit ? 'var(--dark-color-dim)' : 'var(--dark-color)'} oninput={oninput} bind:this={form}>
   <div class='row'>
-    <div class='col-lg col-4 p-10 d-flex flex-column justify-content-end' class:d-advanced-title={advancedSearch}>
+    <div class='col-lg col-4 beside-season p-10 d-flex flex-column justify-content-end' class:d-advanced-title={advancedSearch}>
       <div class='pb-10 font-weight-semi-bold d-flex align-items-center {advancedSearch} font-scale-24'>
         <Type class='mr-10 h-scale-30'/>
         <div>Title</div>
@@ -211,7 +211,7 @@
             placeholder='Any'/>
       </div>
     </div>
-    <div class='col-lg col-4 p-10 z-4 d-flex {advancedSearch} flex-column justify-content-end'>
+    <div class='col-lg col-4 beside-season p-10 z-4 d-flex {advancedSearch} flex-column justify-content-end'>
       <div class='pb-10 font-weight-semi-bold d-flex align-items-center font-scale-24'>
         <Hash class='mr-10 h-scale-30'/>
         <div>Genres</div>
@@ -220,13 +220,13 @@
         <CustomDropdown id='tags-input' {form} headers={searchTags.headers} options={[...toArray($genreList), ...toArray($tagList)]} bind:value={searchTags.tags} bind:altValue={searchTags.tags_not} constrainAlt={false} disabled={search.disableSearch || (!alToken && Helper.isUserSort(search))}/>
       </div>
     </div>
-    <div class='col-lg col-4 p-10 z-4 d-none {advancedSearch} flex-column justify-content-end' class:d-flex={!search.scheduleList}>
+    <div class='col-lg col-4 season-column p-10 z-4 d-none {advancedSearch} flex-column justify-content-end' class:d-flex={!search.scheduleList}>
       <div class='pb-10 font-weight-semi-bold d-flex align-items-center font-scale-24'>
         <CalendarRange class='mr-10 h-scale-30'/>
         <div>Season</div>
       </div>
       <div class='d-flex align-items-center'>
-        <div class='input-group'>
+        <div class='input-group season-select'>
           <select class='form-control bg-dark-light rounded-right-0' required bind:value={search.season} disabled={search.disableSearch}>
             <option value='' selected>Any</option>
             <option value='WINTER'>Winter</option>
@@ -258,7 +258,7 @@
         <CustomDropdown id='status-input' {form} options={{ RELEASING: 'Releasing', FINISHED: 'Finished', NOT_YET_RELEASED: 'Not Yet Released', CANCELLED: 'Cancelled' }} bind:value={search.status} bind:altValue={search.status_not} disabled={search.disableSearch}/>
       </div>
     </div>
-    <div class='col p-10 d-none {advancedSearch} flex-column justify-content-end' class:d-flex={!search.scheduleList}>
+    <div class='col p-10 min-w-120 d-none {advancedSearch} flex-column justify-content-end' class:d-flex={!search.scheduleList}>
       <div class='pb-10 font-weight-semi-bold d-flex align-items-center font-scale-24'>
         <ArrowDownWideNarrow class='mr-10 h-scale-30'/>
         <div>Sort</div>
@@ -417,6 +417,25 @@
     color: var(--placeholder-color);
   }
 
+  .season-column {
+    min-width: 19rem;
+  }
+  .season-select {
+    min-width: 10rem;
+  }
+
+  @media (max-width: 576px) {
+    .season-column {
+      min-width: 17.3rem;
+    }
+    .season-select {
+      min-width: 8.6rem;
+    }
+    .beside-season {
+      flex: 1 1 min(33.3333%, (100% - 17.3rem) / 2);
+      max-width: 50%;
+    }
+  }
   @media (max-width: 768px), (max-height: 450px), (max-width: 1000px) and (max-height: 540px) {
     .d-advanced-title {
       flex-basis: 0;

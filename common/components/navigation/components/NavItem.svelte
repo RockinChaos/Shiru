@@ -120,7 +120,7 @@
   <NavLink click={getClick(item)} modal={modal.NOTIFICATIONS} text={drawer || expandableSidebar ? 'Notifications' : 'Inbox'} class={rest.class} {drawer} {sidebar}  >
     {#snippet children({ hovering, active })}
       {#if $unreadCount && $unreadCount > 0}
-        <div class='d-flex align-items-center noselect-transition glow shake' class:noselect={!active}>
+        <div class='d-flex align-items-center noselect-transition glow shake' class:noselect={!active && !hovering}>
           <div class='glow-pulse' aria-hidden='true'><BellDot class='{iconCss} fill-1 notify' strokeWidth='2.5' style='height: {size}; width: {size}; --fill-button-color: { hovering ? `var(--gray-color-very-dim)` : `var(--notify-color)` }' /></div>
           <BellDot class='{iconCss} fill-1 notify' strokeWidth='2.5' style='height: {size}; width: {size}; --fill-button-color: { hovering ? `var(--gray-color-very-dim)` : `var(--notify-color)` }' />
         </div>
@@ -146,7 +146,7 @@
 {:else if item === 'DONATE'}
   <NavLink click={getClick(item)} text='Donate' class={rest.class} {drawer} {sidebar} >
     {#snippet children({ hovering })}
-      <div class='d-flex align-items-center noselect glow'>
+      <div class='d-flex align-items-center noselect-transition glow' class:noselect={!hovering}>
         <div class='glow-pulse' aria-hidden='true'><Heart class='{iconCss} fill-1 donate' strokeWidth='2.5' fill='currentColor' style='height: {size}; width: {size}; --fill-button-color: { hovering ? `var(--gray-color-very-dim)` : `var(--quattuordenary-color)` }' /></div>
         <Heart class='{iconCss} fill-1 donate' strokeWidth='2.5' fill='currentColor' style='height: {size}; width: {size}; --fill-button-color: { hovering ? `var(--gray-color-very-dim)` : `var(--quattuordenary-color)` }' />
       </div>

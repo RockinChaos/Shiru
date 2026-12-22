@@ -403,7 +403,7 @@
             search.media.coverImage?.extraLarge]}
           />
         </div>
-        <div class='position-absolute top-0 left-0 w-full h-full' style='background: var(--torrent-banner-gradient)'></div>
+        <div class='position-absolute bleed-1px' style='background: var(--torrent-banner-gradient)'></div>
       </div>
     </div>
     <div class='input-group mt-20 h-40 long-input z-11'>

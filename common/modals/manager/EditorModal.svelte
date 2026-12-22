@@ -46,7 +46,7 @@
     modal.open(modal.FILE_EDITOR, writable(search))
   }
 </script>
-<SoftModal class='w-full mx-20 h-full rounded scrollbar-none bg-dark-dim' innerCss='pt-20' showModal={$modal[modal.FILE_EDITOR]} {close} id={modal.FILE_EDITOR}>
+<SoftModal class='text-nunito w-full mx-20 h-full rounded scrollbar-none bg-dark-dim' innerCss='pt-20' showModal={$modal[modal.FILE_EDITOR]} {close} id={modal.FILE_EDITOR}>
   <div class='d-flex' style='margin-top: max(calc(var(--safe-area-top) - 3rem), 1rem)'>
     <div class='details'>
       <h3 class='mb-0 font-weight-bold text-white title font-size-24 ml-20 line-height-1'>Select a Series</h3>

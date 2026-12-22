@@ -111,7 +111,7 @@
     color: var(--dark-color);
   }
   .nav-link-text {
-    color: var(--gray-color-very-dim);
+    color: var(--white-color-dim);
   }
   .nav-link-text.active {
     color: var(--highlight-color);

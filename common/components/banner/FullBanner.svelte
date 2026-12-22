@@ -125,7 +125,7 @@
   </div>
 {/key}
 <div class='gradient-left z--1 h-full position-absolute top-0 left-0' style:--accent-hsl={accent?.hsl}></div>
-<div class='gradient-bottom z--1 h-full position-absolute top-0 w-full'></div>
+<div class='gradient-bottom z--1 position-absolute top-0 w-full'></div>
 <div class='pl-20 pb-20 justify-content-end d-flex flex-column h-full banner max-w-full cursor-grab' class:returning class:paused role='presentation' onclick={tapBanner} onpointerdowncapture={() => { closingEditor = scoringOpen }} onpointerenter={(event) => { if (event.pointerType !== 'touch') pointerOver = true }} onpointerleave={() => { pointerOver = false }} style:--accent-hsl={accent?.hsl} style:--accent-hover-hsl={accent?.hover} use:drag={swipeMedia}>
   <div class='banner-title cursor-default'>
     <div class='title font-weight-bold text-white w-full' use:fitTitle={anilistClient.title(currentStatic)}>{anilistClient.title(currentStatic)}</div>
@@ -185,6 +185,7 @@
 
 <style>
   .gradient-bottom {
+    bottom: -1px;
     background: var(--banner-gradient-bottom);
   }
   .gradient-left {
@@ -356,6 +357,7 @@
       -webkit-line-clamp: 3;
       line-clamp: 3;
       margin-top: 1rem;
+      padding: 0 .4rem;
     }
     .banner-progress {
       padding-left: 1rem;

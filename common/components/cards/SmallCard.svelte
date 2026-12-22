@@ -147,7 +147,7 @@
     <div class='card-details font-size-125 font-weight-medium d-flex flex-row pt-5 mt-auto justify-content-between w-full text-muted'>
       <div class='d-flex align-items-center gap-5 pr-5 min-w-0'>
         <CalendarDays class='flex-shrink-0' size='1.3rem' strokeWidth='2.25' />
-        <span class='line-height-1 text-capitalize text-truncate'>{[media.season?.toLowerCase(), media.seasonYear || media.startDate?.year || (media.status === 'NOT_YET_RELEASED' && 'TBA') || (media.status === 'RELEASING' && currentYear) || 'N/A'].filter(s => s).join(' ')}</span>
+        <span class='line-height-1 text-capitalize text-truncate'><span class='season'>{media.season?.toLowerCase()}</span> {media.seasonYear || media.startDate?.year || (media.status === 'NOT_YET_RELEASED' && 'TBA') || (media.status === 'RELEASING' && currentYear) || 'N/A'}</span>
       </div>
       <div class='d-flex align-items-center gap-5 text-right min-w-0'>
         <span class='line-height-1 text-truncate'>{formatMap[media.format]}</span>
@@ -169,7 +169,15 @@
     z-index: 30;
     /* fixes transform scaling on click causing z-index issues */
   }
+  .card-details {
+    container-type: inline-size;
+  }
   .card-details :global(svg) {
     opacity: .75;
+  }
+  @container (max-width: 17.7rem) {
+    .season {
+      display: none;
+    }
   }
 </style>

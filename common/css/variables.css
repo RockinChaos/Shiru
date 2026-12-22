@@ -207,7 +207,7 @@
   /* Cards and the banner replace these with the color of their cover. */
   --accent-hsl: var(--tertiary-color-hsl);
   --accent-hover-hsl: var(--tertiary-color-light-hsl);
-  --art-overlay-shadow: drop-shadow(0 0 .3rem hsla(var(--black-color-hsl), .55)) drop-shadow(0 .1rem .8rem hsla(var(--black-color-hsl), .45));
+  --art-overlay-shadow: drop-shadow(0 0 .1rem hsla(var(--black-color-hsl), .8)) drop-shadow(0 0 .3rem hsla(var(--black-color-hsl), .7)) drop-shadow(0 .1rem .8rem hsla(var(--black-color-hsl), .5));
   --accent-tint-opacity: .16;
   --accent-gradient-opacity: .02;
   --banner-accent-gradient-opacity: .01;
@@ -257,6 +257,7 @@
   /* Loading placeholders and gradients. */
   --skeleton-swipe-background: var(--dark-color-light);
   --sidebar-gradient: linear-gradient(90deg, var(--dark-color) 15.62%, hsla(var(--dark-color-hsl), 0.92) 36.46%, hsla(var(--dark-color-hsl), 0.62) 70.83%, hsla(var(--black-color-hsl), 0) 100%);
+  --sidebar-gradient-mask: linear-gradient(90deg, var(--black-color) 60%, transparent);
   --banner-gradient-bottom: linear-gradient(0deg, var(--dark-color) 0%, hsla(var(--dark-color-hsl), 0) 15%, hsla(var(--dark-color-hsl), 0) 100%);
   --banner-gradient-left: linear-gradient(90deg, var(--dark-color) 5%, hsla(var(--dark-color-hsl), .84) 42%, hsla(var(--dark-color-hsl), .72) 62%, hsla(var(--dark-color-hsl), .3) 82%, hsla(var(--dark-color-hsl), 0) 100%);
   --banner-gradient-mobile: linear-gradient(0deg, var(--dark-color) 8%, hsla(var(--dark-color-hsl), .84) 31%, hsla(var(--dark-color-hsl), .55) 55%, hsla(var(--dark-color-hsl), 0) 82%), linear-gradient(180deg, hsla(var(--black-color-hsl), .4) 0%, hsla(var(--black-color-hsl), 0) 14%);

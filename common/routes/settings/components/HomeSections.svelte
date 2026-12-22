@@ -149,14 +149,14 @@
 {/if}
 {#each homeSections as item, index (index)}
   {#if index === 0}
-    <div class='d-flex mb-5 w-509 max-w-full'>
-      <div class='flex-shrink-1 w-150 font-size-16 text-center font-weight-bold' style='margin-left: 2.5rem'>Section</div>
+    <div class='d-flex mb-5 w-559 max-w-full'>
+      <div class='flex-shrink-1 w-200 font-size-16 text-center font-weight-bold' style='margin-left: 2.5rem'>Section</div>
       <div class='flex-shrink-1 w-150 font-size-16 text-center font-weight-bold'>Sort</div>
       <div class='flex-shrink-1 w-150 ml-10 font-size-16 text-center font-weight-bold'>Format</div>
       <div class='flex-shrink-1 font-size-16 text-center font-weight-bold' style='width: 3rem'></div>
     </div>
   {/if}
-  <div class='d-flex mb-10 w-509 max-w-full no-feedback' class:tp={draggingItem === item} role='menuitem' tabindex='-1'>
+  <div class='d-flex mb-10 w-559 max-w-full no-feedback' class:tp={draggingItem === item} role='menuitem' tabindex='-1'>
     <div class='input-group-prepend cursor-grab touch-none' class:tp={draggingItem === item} draggable='true' role='button' tabindex='0' data-drag-index={index} aria-label={controlDragging && draggingItemIndex === index ? 'Dragging. Use arrow keys to move, Space or Enter to drop, Escape to cancel' : 'Press Space or Enter to start dragging'}
          ondragstart={({ clientY, target }) => { if (!SUPPORTS.isAndroid) { mouseYCoordinate = clientY; draggingItem = item; draggingItemIndex = index; distanceTopGrabbedVsPointer = target.offsetTop - clientY } }}
          ondrag={e => { if (e.clientY !== 0 && !SUPPORTS.isAndroid) { mouseYCoordinate = clampYCoordinate(e.clientY); hoveredItemIndex = calculateHoverIndexFromY(e.clientY) } }}
@@ -170,7 +170,7 @@
         <ArrowDownUp size='1.8rem' />
       </span>
     </div>
-    <div class='position-relative flex-shrink-1 w-170 max-w-full'>
+    <div class='position-relative flex-shrink-1 w-220 max-w-full'>
       <select class='form-control flex-shrink-1 bg-dark rounded-0 text-truncate w-full' onchange={(event) => { if (event.target.value !== homeSections[index][0]) homeSections[index] = allowedHomeSections.find(([title]) => title === event.target.value) }} value={homeSections[index][0]}>
         {#each allowedHomeSections as section, sectionIndex (sectionIndex)}
           {#if !homeSections.some(([title]) => title === section[0]) || homeSections[index][0] === section[0]}
@@ -215,8 +215,8 @@
 <button type='button' class='btn btn-primary d-flex align-items-center justify-content-center' disabled={allowedHomeSections.every(([title]) => homeSections.some(([existingTitle]) => existingTitle === title))} use:click={() => { const remainingSections = allowedHomeSections.filter(([title]) => !homeSections.some(([existingTitle]) => existingTitle === title)); if (remainingSections.length > 0) homeSections = [...homeSections, remainingSections[Math.floor(Math.random() * remainingSections.length)]] }}><span>Add Section</span></button>
 
 <style>
-  .w-509 {
-    width: 50.9rem;
+  .w-559 {
+    width: 55.9rem;
   }
   .ghost {
     margin-bottom: 10px;

@@ -123,7 +123,7 @@
     <Search size='2.6rem' strokeWidth='2.5' class='position-absolute z-10 text-gray-light h-full pl-10 ml-20 pointer-events-none' />
     <input
         type='search'
-        class='form-control pl-40 ml-20 mr-30 bg-dark-very-light rounded-1 h-40 text-truncate'
+        class='form-control pl-40 ml-20 mr-scrollbar-20 bg-dark-very-light rounded-1 h-40 text-truncate'
         autocomplete='off'
         spellcheck='false'
         data-option='search'
@@ -134,7 +134,7 @@
   {#if $localNotifications?.length && !currentNotifications?.length}
     <ErrorCard promise={{ errors: [{ message: 'found no results' }] }} />
   {/if}
-  <div bind:this={container} class='notification-list mt-10 overflow-y-auto' onscroll={handleScroll}>
+  <div bind:this={container} class='notification-list mt-10 overflow-y-auto scrollbar-stable' onscroll={handleScroll}>
     {#if $localNotifications?.length && !currentNotifications.length}
       {#each { length: NOTIFICATION_PAGE_SIZE } as _, index (index)}
         <NotificationCardSk {index}/>

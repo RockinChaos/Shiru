@@ -68,18 +68,18 @@
 /* Torrent list columns. */
 .torrent-grid {
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 1.2fr) minmax(0, 1.4fr) repeat(6, minmax(0, 1.5fr)) minmax(0, 1fr) 6rem;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 1.2fr) minmax(0, 1.4fr) minmax(12.8rem, 1.5fr) repeat(5, minmax(0, 1.5fr)) minmax(0, 1fr) 6rem;
 }
 
 @media (max-width: 992px) {
   .torrent-grid {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 1.2fr) minmax(0, 1.4fr) repeat(4, minmax(0, 1.5fr)) minmax(0, 1fr) 6rem !important;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 1.2fr) minmax(0, 1.4fr) minmax(12.8rem, 1.5fr) repeat(3, minmax(0, 1.5fr)) minmax(0, 1fr) 6rem !important;
   }
 }
 
 @media (max-width: 768px) {
   .torrent-grid {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 1.4fr) repeat(2, minmax(0, 1.5fr)) minmax(0, 1fr) 4rem !important;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 1.4fr) minmax(12.8rem, 1.5fr) minmax(0, 1.5fr) minmax(0, 1fr) 4rem !important;
   }
 }
 

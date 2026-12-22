@@ -30,7 +30,7 @@
   }
 </script>
 
-<SoftModal class='w-fluid max-h-full d-flex flex-column rounded bg-dark-dim pt-0 px-5 px-md-20 scrollbar-none' innerCss='pt-safe-area' showModal={$modal[modal.FILE_MANAGER]} {close} id={modal.FILE_MANAGER}>
+<SoftModal class='text-nunito w-fluid max-h-full d-flex flex-column rounded bg-dark-dim pt-0 px-5 px-md-20 scrollbar-none' innerCss='pt-safe-area' showModal={$modal[modal.FILE_MANAGER]} {close} id={modal.FILE_MANAGER}>
   <div class='d-flex mt-10 mb-10'>
     <div class='mb-0 mr-5 ml-20'>
       <h3 class='mb-0 font-weight-bold text-white title font-size-24'>File Manager</h3>
@@ -38,18 +38,18 @@
     </div>
     <button type='button' class='btn btn-square ml-auto d-flex align-items-center justify-content-center rounded-2 flex-shrink-0 mt-10 mr-10' data-toggle='tooltip' data-shortcut='Escape' data-placement='left' aria-label='Close' use:click={close}><X size='1.7rem' strokeWidth='3'/></button>
   </div>
-  <FileCard {playFile} bind:file={playing} {files} playing={true} fileEdit={editor?.fileEdit} class='mr-30'/>
+  <FileCard {playFile} bind:file={playing} {files} playing={true} fileEdit={editor?.fileEdit} class='mr-scrollbar-20'/>
   <div class='input-group mt-10 long-input fade-below' class:d-none={files?.length < 2}>
     <Search size='2.6rem' strokeWidth='2.5' class='position-absolute z-10 text-gray-light h-full pl-10 ml-20 pointer-events-none' />
     <input
         type='search'
-        class='form-control bg-dark-very-light pl-40 ml-20 mr-30 rounded-1 h-40 text-truncate'
+        class='form-control bg-dark-very-light pl-40 ml-20 mr-scrollbar-20 rounded-1 h-40 text-truncate'
         autocomplete='off'
         spellcheck='false'
         data-option='search'
         placeholder='Filter by file name or series title' bind:value={searchText} oninput={() => { container.scrollTo({ top: 0 }); }} />
   </div>
-  <div bind:this={container} class='overflow-y-auto mt-10 pb-20'>
+  <div bind:this={container} class='overflow-y-auto scrollbar-stable mt-10 pb-20'>
     {#each filterResults(files?.filter((file) => file !== playing), searchText) as file, index (index)}
       <FileCard {playFile} {file} {files} fileEdit={editor?.fileEdit} class={index === 0 ? `mt-15` : ``}/>
     {/each}

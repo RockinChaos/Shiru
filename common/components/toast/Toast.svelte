@@ -97,7 +97,7 @@
 </script>
 
 <div
-    class='toast position-relative overflow-hidden rounded-10 cursor-grab w-full'
+    class='toast position-relative d-flex flex-column overflow-hidden rounded-10 cursor-grab w-full'
     class:toast-success={data.type === 'success'}
     class:toast-error={data.type === 'error'}
     class:toast-warning={data.type === 'warning'}
@@ -221,6 +221,7 @@
   }
 
   .toast-row {
+    min-height: 0;
     padding: 1.2rem 4.4rem 1.2rem 1.3rem;
   }
   .toast-body {
@@ -256,6 +257,7 @@
   }
 
   .toast-progress-track {
+    flex-shrink: 0;
     height: .3rem;
     background: hsla(var(--white-color-hsl), .05);
   }

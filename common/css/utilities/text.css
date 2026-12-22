@@ -26,6 +26,7 @@
 .font-weight-very-bold { font-weight: 900; }
 
 .font-italic { font-style: italic !important; }
+.text-nunito { font-family: 'Nunito Variable' !important; }
 .text-monospace { font-family: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace !important; }
 
 .fill-1 {

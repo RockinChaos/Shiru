@@ -391,7 +391,6 @@
   type !== 'error' && copyToClipboard(result.link, 'magnet URL')
 }}>
   <div class='position-absolute top-0 left-0 w-full h-full'>
-    <div class='position-absolute w-full h-full overflow-hidden rounded-3 error-overlay z-5 pointer-events-none' class:d-none={type !== 'error'}></div>
     <div class='position-absolute w-full h-full overflow-hidden rounded-3' class:image-border={type === 'default'} >
       <SmartImage class='img-cover w-full h-full {isSpoiler ? `blur-6` : ``}' images={[
         () => getEpisodeMetadataForMedia(media).then(metadata => metadata?.[episode]?.image),
@@ -407,12 +406,13 @@
       />
     </div>
     <div class='position-absolute rounded-3 bleed-1px' style='background: var(--torrent-card-gradient);'></div>
+    <div class='position-absolute w-full h-full overflow-hidden rounded-3 error-overlay pointer-events-none' class:d-none={type !== 'error'}></div>
   </div>
   <div aria-hidden='true' class='position-absolute torrent-safe-area top-0 right-0 h-full w-50 bg-transparent border-0 shadow-none no-feedback z-1' class:d-none={type === 'error'} use:blockPointerEvents></div>
   <div class='d-flex pl-10 flex-column justify-content-between w-full h-auto position-relative' style='min-height: 10rem; min-width: 0;'>
     <div class='d-flex w-full'>
       {#if type === 'error'}
-        <div class='d-flex align-items-center justify-content-center mr-10 z-1' class:text-warning-dim={errorType === 'warning'} class:text-danger-dim={errorType === 'error'} role='img' data-toggle='tooltip' aria-label='Extension Error'>
+        <div class='d-flex align-items-center justify-content-center mr-10 z-1' class:text-warning={errorType === 'warning'} class:text-danger={errorType === 'error'} role='img' data-toggle='tooltip' aria-label='Extension Error'>
           <ErrorStatusIcon size='2.5rem' />
         </div>
       {:else if result.accuracy === 'high'}
@@ -420,7 +420,7 @@
           <BadgeCheck size='2.5rem' />
         </div>
       {/if}
-      <div class='font-size-22 font-weight-bold text-nowrap d-flex align-items-center' class:text-warning-dim={errorType === 'warning'} class:text-danger-dim={errorType === 'error'}>
+      <div class='font-size-22 font-weight-bold text-nowrap d-flex align-items-center' class:text-warning={errorType === 'warning'} class:text-danger={errorType === 'error'}>
         {#if type === 'error'}
           {result.source?.name || 'Unknown Source'}
         {:else}
@@ -443,7 +443,7 @@
         {/if}
       </div>
     </div>
-    <div class='py-5 font-size-14 d-flex align-items-center' class:text-warning-dim={errorType === 'warning'} class:text-danger-dim={errorType === 'error'} class:text-muted={type !== 'error'}>
+    <div class='py-5 font-size-14 d-flex align-items-center' class:text-warning={errorType === 'warning'} class:text-danger={errorType === 'error'} class:text-muted={type !== 'error'}>
       {#if type === 'error'}
         <span class='overflow-hidden text-truncate'>{result.title}</span>
       {:else}
@@ -510,7 +510,6 @@
     background: repeating-linear-gradient(-45deg, hsla(var(--black-color-hsl), 0.2), hsla(var(--black-color-hsl), 0.4) .5rem, transparent .5rem, transparent 1.25rem) !important;
   }
   .error-card {
-    opacity: 0.5;
     cursor: not-allowed;
   }
 
