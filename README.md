@@ -193,7 +193,7 @@ Credit to [NoCrypt](https://github.com/NoCrypt) for doing the legwork on this.
 
 ### 📋 Requirements:
 - pnpm 12.17.0
-- NodeJS 24.22.1
+- NodeJS 24.24.0
 - Visual Studio 2022 (if on Windows)
 - Docker 23 or newer (with WSL on Windows)
 - ADB & Android Studio (SDK 36)

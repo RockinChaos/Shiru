@@ -68,7 +68,7 @@ Want to contribute code? Great! Here's how:
 ### 📋 Prerequisites
 
 - **pnpm 12.17.0**
-- **Node.js 24.22.1**
+- **Node.js 24.24.0**
 - **Visual Studio 2022** (if on Windows)
 - **Docker 23 or newer** (with WSL if on Windows)
 - **ADB & Android Studio** (SDK 36) - for Android development

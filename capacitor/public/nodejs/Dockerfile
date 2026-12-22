@@ -1,5 +1,5 @@
 # Pin node to match capacitor-nodejs.
-FROM node:24.22.1-bookworm-slim AS node
+FROM node:24.24.0-bookworm-slim AS node
 
 FROM saschpe/android-ndk:35-jdk21.0.6_7-ndk26.3.11579264-cmake3.31.1
 
