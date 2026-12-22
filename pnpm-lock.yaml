@@ -171,12 +171,14 @@ patchedDependencies:
   '@capacitor/android': feb34321450abba9719802b711c70a7f0931cb1d624dc52ba4c90ff47f7dce3c
   '@capacitor/local-notifications': 19814e28b5931b3a3f1002244337d1b1eadd0be2773aaa0e3085a1f1d228e8d7
   '@xhayper/discord-rpc@1.3.4': bf4d75980edcb02a75b239adcb24ef2d15e46bc139a2869fe0c66801237a4370
+  bittorrent-protocol@5.0.9: c0f1bc84af7a69e54ac3df9f95c8516f454780bb50218d71462b04a138f4c2df
+  bittorrent-tracker@11.2.3: 473ea2b02ea8bf1ff5dd39f5b83863a0f9ba9e839f4c7d8ebbd931d6500d302e
   cordova-plugin-apkupdater: 6efbafdbdca79d50b2e3016fca9da323ba046d9a6d8834571050e1827f587c37
   fuse.js@7.5.0: 9b17f099498305416523622ee3c6ea0abb5210cd82b540a47bdf075531683de9
   rfdc: c9f93965feee0cc9f6da8f3451b078a567c0bb98da4f0c2f8b552e51a055789b
   svelte-keybinds: 43a6c091a00023e4b5ed856cb3c6c023639929162ba5dd179c7a35d93d20620b
   uint8-util@2.3.3: 3a3d8b54baae3a75396ed47adb7fff8893a0bad663add0224e69e2343c24df57
-  webtorrent@3.0.21: 17076ae3a0861cfffd25979f79f31c8ae6b1dbbe9d3aa1033c734211096ee28e
+  webtorrent@3.0.21: 595adae2bd309270aa52dfe37a5912651498b312560d86208fca3adce8026d74
 
 importers:
 
@@ -206,7 +208,7 @@ importers:
         version: 10.16.0(jiti@2.7.0)(supports-color@7.2.0)
       eslint-plugin-svelte:
         specifier: ^3.24.1
-        version: 3.24.1(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(svelte@5.60.2(@typescript-eslint/types@8.74.0))(ts-node@10.9.2(@types/node@24.19.2)(typescript@6.0.3))
+        version: 3.24.1(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(svelte@5.63.0(@typescript-eslint/types@8.74.0))(ts-node@10.9.2(@types/node@24.19.2)(typescript@6.0.3))
       globals:
         specifier: ^17.15.0
         version: 17.15.0
@@ -215,7 +217,7 @@ importers:
         version: 9.1.0
       svelte-check:
         specifier: ^4.7.9
-        version: 4.7.9(picomatch@4.0.7)(svelte@5.60.2(@typescript-eslint/types@8.74.0))(typescript@6.0.3)
+        version: 4.7.9(picomatch@4.0.7)(svelte@5.63.0(@typescript-eslint/types@8.74.0))(typescript@6.0.3)
       typescript:
         specifier: 6.0.3
         version: 6.0.3
@@ -315,7 +317,7 @@ importers:
         version: 4.0.1
       bittorrent-tracker:
         specifier: ^11.2.3
-        version: 11.2.3(supports-color@7.2.0)
+        version: 11.2.3(patch_hash=473ea2b02ea8bf1ff5dd39f5b83863a0f9ba9e839f4c7d8ebbd931d6500d302e)(supports-color@7.2.0)
       parse-torrent:
         specifier: ^11.0.24
         version: 11.0.24
@@ -324,7 +326,7 @@ importers:
         version: 2.3.3(patch_hash=3a3d8b54baae3a75396ed47adb7fff8893a0bad663add0224e69e2343c24df57)
       webtorrent:
         specifier: ^3.0.21
-        version: 3.0.21(patch_hash=17076ae3a0861cfffd25979f79f31c8ae6b1dbbe9d3aa1033c734211096ee28e)(bare-url@2.4.3)(supports-color@7.2.0)
+        version: 3.0.21(patch_hash=595adae2bd309270aa52dfe37a5912651498b312560d86208fca3adce8026d74)(bare-url@2.4.3)(supports-color@7.2.0)
 
   common:
     dependencies:
@@ -333,7 +335,7 @@ importers:
         version: 5.3.1
       '@lucide/svelte':
         specifier: ^1.89.0
-        version: 1.89.0(svelte@5.60.2(@typescript-eslint/types@8.74.0))
+        version: 1.89.0(svelte@5.63.0(@typescript-eslint/types@8.74.0))
       '@rockinchaos/private-ip':
         specifier: ^3.2.0
         version: 3.2.0
@@ -383,24 +385,24 @@ importers:
         specifier: ^1.0.6
         version: 1.0.6
       svelte:
-        specifier: ^5.60.2
-        version: 5.60.2(@typescript-eslint/types@8.74.0)
+        specifier: ^5.63.0
+        version: 5.63.0(@typescript-eslint/types@8.74.0)
       svelte-keybinds:
         specifier: ^1.0.9
         version: 1.0.9(patch_hash=43a6c091a00023e4b5ed856cb3c6c023639929162ba5dd179c7a35d93d20620b)
       svelte-persisted-store:
         specifier: ^0.12.0
-        version: 0.12.0(svelte@5.60.2(@typescript-eslint/types@8.74.0))
+        version: 0.12.0(svelte@5.63.0(@typescript-eslint/types@8.74.0))
       video-deband:
         specifier: ^1.0.9
         version: 1.0.9
     devDependencies:
       '@sveltejs/vite-devtools-svelte':
         specifier: ^0.11.1
-        version: 0.11.1(@devframes/agentic@1.4.0)(cac@7.1.1)(srvx@1.0.8)(svelte@5.60.2(@typescript-eslint/types@8.74.0))(vite@8.4.2)
+        version: 0.11.1(@devframes/agentic@1.4.0)(cac@7.1.1)(srvx@1.0.8)(svelte@5.63.0(@typescript-eslint/types@8.74.0))(vite@8.4.2)
       '@sveltejs/vite-plugin-svelte':
         specifier: ^7.3.3
-        version: 7.3.3(svelte@5.60.2(@typescript-eslint/types@8.74.0))(vite@8.4.2)
+        version: 7.3.3(svelte@5.63.0(@typescript-eslint/types@8.74.0))(vite@8.4.2)
       '@vitejs/devtools':
         specifier: ^0.9.1
         version: 0.9.1(crossws@0.4.17(srvx@1.0.8))(srvx@1.0.8)(vite@8.4.2)
@@ -2067,10 +2069,6 @@ packages:
 
   clone-response@1.0.3:
     resolution: {integrity: sha512-ROoL94jJH2dUVML2Y/5PEDNaSHgeOdSDicUyS7izcF63G6sTc/FTjLub4b8Il9S8S0beOfYt0TaA5qvFK+w0wA==}
-
-  clsx@2.1.1:
-    resolution: {integrity: sha512-eYm0QWBtUrBWZWG0d386OGAw16Z995PiOVo2B7bjWSbHedGl5e0ZWaq65kOGgUSNesEIDkB9ISbTg/JK9dhCZA==}
-    engines: {node: '>=6'}
 
   color-convert@1.9.3:
     resolution: {integrity: sha512-QfAUtd+vFdAtFQcC8CCyYt1fYWxSqAiK2cSD6zDB8N3cpsEBAvRxp9zOGg6G/SHHJYAT88/az/IuDGALsNVbGg==}
@@ -4322,8 +4320,8 @@ packages:
     peerDependencies:
       svelte: ^3.48.0 || ^4 || ^5
 
-  svelte@5.60.2:
-    resolution: {integrity: sha512-AlsscDbX17QNh1MV4ZO/7a8XpjDrWTDX8Wv3QjHzFATvC7NL+z/PRvu0poBAkVZe8dvpvieGBqcJio7aopkh0A==}
+  svelte@5.63.0:
+    resolution: {integrity: sha512-tCXMsu5zRW6DY8VEoHUhC+FQrrq9zNWW0/TijEaP4RJVYildSl2M5MwWtYyE+NPBS45/sI571jeT6OGDH5Ts5Q==}
     engines: {node: '>=18'}
 
   tar-fs@2.1.4:
@@ -5626,9 +5624,9 @@ snapshots:
 
   '@keyv/serialize@1.1.1': {}
 
-  '@lucide/svelte@1.89.0(svelte@5.60.2(@typescript-eslint/types@8.74.0))':
+  '@lucide/svelte@1.89.0(svelte@5.63.0(@typescript-eslint/types@8.74.0))':
     dependencies:
-      svelte: 5.60.2(@typescript-eslint/types@8.74.0)
+      svelte: 5.63.0(@typescript-eslint/types@8.74.0)
 
   '@malept/cross-spawn-promise@2.0.0':
     dependencies:
@@ -5888,10 +5886,10 @@ snapshots:
 
   '@sveltejs/load-config@0.2.3': {}
 
-  '@sveltejs/vite-devtools-svelte@0.11.1(@devframes/agentic@1.4.0)(cac@7.1.1)(srvx@1.0.8)(svelte@5.60.2(@typescript-eslint/types@8.74.0))(vite@8.4.2)':
+  '@sveltejs/vite-devtools-svelte@0.11.1(@devframes/agentic@1.4.0)(cac@7.1.1)(srvx@1.0.8)(svelte@5.63.0(@typescript-eslint/types@8.74.0))(vite@8.4.2)':
     dependencies:
       devframe: 1.4.0(@devframes/agentic@1.4.0)(cac@7.1.1)(srvx@1.0.8)
-      svelte: 5.60.2(@typescript-eslint/types@8.74.0)
+      svelte: 5.63.0(@typescript-eslint/types@8.74.0)
       vite: 8.4.2(@types/node@24.19.2)(@vitejs/devtools@0.9.1)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1)
     transitivePeerDependencies:
       - '@devframes/agentic'
@@ -5899,10 +5897,10 @@ snapshots:
       - ocache
       - srvx
 
-  '@sveltejs/vite-plugin-svelte@7.3.3(svelte@5.60.2(@typescript-eslint/types@8.74.0))(vite@8.4.2)':
+  '@sveltejs/vite-plugin-svelte@7.3.3(svelte@5.63.0(@typescript-eslint/types@8.74.0))(vite@8.4.2)':
     dependencies:
       obug: 3.0.0
-      svelte: 5.60.2(@typescript-eslint/types@8.74.0)
+      svelte: 5.63.0(@typescript-eslint/types@8.74.0)
       vite: 8.4.2(@types/node@24.19.2)(@vitejs/devtools@0.9.1)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1)
       vitefu: 1.1.4(vite@8.4.2)
 
@@ -6360,7 +6358,7 @@ snapshots:
 
   bittorrent-peerid@2.0.2: {}
 
-  bittorrent-protocol@5.0.9(supports-color@7.2.0):
+  bittorrent-protocol@5.0.9(patch_hash=c0f1bc84af7a69e54ac3df9f95c8516f454780bb50218d71462b04a138f4c2df)(supports-color@7.2.0):
     dependencies:
       bencode: 4.0.1
       bitfield: 5.0.1
@@ -6374,7 +6372,7 @@ snapshots:
       - react-native-b4a
       - supports-color
 
-  bittorrent-tracker@11.2.3(supports-color@7.2.0):
+  bittorrent-tracker@11.2.3(patch_hash=473ea2b02ea8bf1ff5dd39f5b83863a0f9ba9e839f4c7d8ebbd931d6500d302e)(supports-color@7.2.0):
     dependencies:
       '@thaunknown/simple-peer': 10.1.1(supports-color@7.2.0)
       '@thaunknown/simple-websocket': 9.1.4(bufferutil@4.1.0)(supports-color@7.2.0)(utf-8-validate@6.0.6)
@@ -6614,8 +6612,6 @@ snapshots:
   clone-response@1.0.3:
     dependencies:
       mimic-response: 1.0.1
-
-  clsx@2.1.1: {}
 
   color-convert@1.9.3:
     dependencies:
@@ -7130,7 +7126,7 @@ snapshots:
 
   escape-string-regexp@4.0.0: {}
 
-  eslint-plugin-svelte@3.24.1(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(svelte@5.60.2(@typescript-eslint/types@8.74.0))(ts-node@10.9.2(@types/node@24.19.2)(typescript@6.0.3)):
+  eslint-plugin-svelte@3.24.1(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(svelte@5.63.0(@typescript-eslint/types@8.74.0))(ts-node@10.9.2(@types/node@24.19.2)(typescript@6.0.3)):
     dependencies:
       '@eslint-community/eslint-utils': 4.9.1(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))
       '@jridgewell/sourcemap-codec': 1.5.5
@@ -7142,9 +7138,9 @@ snapshots:
       postcss-load-config: 3.1.4(postcss@8.5.15)(ts-node@10.9.2(@types/node@24.19.2)(typescript@6.0.3))
       postcss-safe-parser: 7.0.1(postcss@8.5.15)
       semver: 7.8.6
-      svelte-eslint-parser: 1.10.1(svelte@5.60.2(@typescript-eslint/types@8.74.0))
+      svelte-eslint-parser: 1.10.1(svelte@5.63.0(@typescript-eslint/types@8.74.0))
     optionalDependencies:
-      svelte: 5.60.2(@typescript-eslint/types@8.74.0)
+      svelte: 5.63.0(@typescript-eslint/types@8.74.0)
     transitivePeerDependencies:
       - ts-node
 
@@ -8251,7 +8247,7 @@ snapshots:
 
   p2pt@1.6.2(supports-color@7.2.0):
     dependencies:
-      bittorrent-tracker: 11.2.3(supports-color@7.2.0)
+      bittorrent-tracker: 11.2.3(patch_hash=473ea2b02ea8bf1ff5dd39f5b83863a0f9ba9e839f4c7d8ebbd931d6500d302e)(supports-color@7.2.0)
       uint8-util: 2.3.3(patch_hash=3a3d8b54baae3a75396ed47adb7fff8893a0bad663add0224e69e2343c24df57)
     optionalDependencies:
       '@roamhq/wrtc': 0.9.1
@@ -8914,7 +8910,7 @@ snapshots:
 
   supports-preserve-symlinks-flag@1.0.0: {}
 
-  svelte-check@4.7.9(picomatch@4.0.7)(svelte@5.60.2(@typescript-eslint/types@8.74.0))(typescript@6.0.3):
+  svelte-check@4.7.9(picomatch@4.0.7)(svelte@5.63.0(@typescript-eslint/types@8.74.0))(typescript@6.0.3):
     dependencies:
       '@jridgewell/trace-mapping': 0.3.31
       '@sveltejs/load-config': 0.2.3
@@ -8922,12 +8918,12 @@ snapshots:
       fdir: 6.5.0(picomatch@4.0.7)
       picocolors: 1.1.1
       sade: 1.8.1
-      svelte: 5.60.2(@typescript-eslint/types@8.74.0)
+      svelte: 5.63.0(@typescript-eslint/types@8.74.0)
       typescript: 6.0.3
     transitivePeerDependencies:
       - picomatch
 
-  svelte-eslint-parser@1.10.1(svelte@5.60.2(@typescript-eslint/types@8.74.0)):
+  svelte-eslint-parser@1.10.1(svelte@5.63.0(@typescript-eslint/types@8.74.0)):
     dependencies:
       eslint-scope: 8.4.0
       eslint-visitor-keys: 4.2.1
@@ -8937,15 +8933,15 @@ snapshots:
       postcss-selector-parser: 7.1.1
       semver: 7.8.6
     optionalDependencies:
-      svelte: 5.60.2(@typescript-eslint/types@8.74.0)
+      svelte: 5.63.0(@typescript-eslint/types@8.74.0)
 
   svelte-keybinds@1.0.9(patch_hash=43a6c091a00023e4b5ed856cb3c6c023639929162ba5dd179c7a35d93d20620b): {}
 
-  svelte-persisted-store@0.12.0(svelte@5.60.2(@typescript-eslint/types@8.74.0)):
+  svelte-persisted-store@0.12.0(svelte@5.63.0(@typescript-eslint/types@8.74.0)):
     dependencies:
-      svelte: 5.60.2(@typescript-eslint/types@8.74.0)
+      svelte: 5.63.0(@typescript-eslint/types@8.74.0)
 
-  svelte@5.60.2(@typescript-eslint/types@8.74.0):
+  svelte@5.63.0(@typescript-eslint/types@8.74.0):
     dependencies:
       '@jridgewell/remapping': 2.3.5
       '@jridgewell/sourcemap-codec': 1.6.0
@@ -8954,7 +8950,6 @@ snapshots:
       acorn: 8.19.0
       aria-query: 5.3.1
       axobject-query: 4.1.0
-      clsx: 2.1.1
       devalue: 6.0.4
       esm-env: 1.2.2
       esrap: 2.4.2(@typescript-eslint/types@8.74.0)
@@ -9070,7 +9065,7 @@ snapshots:
     dependencies:
       bittorrent-dht: 11.0.12(supports-color@7.2.0)
       bittorrent-lsd: 2.0.3(supports-color@7.2.0)
-      bittorrent-tracker: 11.2.3(supports-color@7.2.0)
+      bittorrent-tracker: 11.2.3(patch_hash=473ea2b02ea8bf1ff5dd39f5b83863a0f9ba9e839f4c7d8ebbd931d6500d302e)(supports-color@7.2.0)
       debug: 4.4.3(supports-color@7.2.0)
       run-parallel: 1.2.0
     transitivePeerDependencies:
@@ -9283,7 +9278,7 @@ snapshots:
     dependencies:
       node-datachannel: 0.32.3
 
-  webtorrent@3.0.21(patch_hash=17076ae3a0861cfffd25979f79f31c8ae6b1dbbe9d3aa1033c734211096ee28e)(bare-url@2.4.3)(supports-color@7.2.0):
+  webtorrent@3.0.21(patch_hash=595adae2bd309270aa52dfe37a5912651498b312560d86208fca3adce8026d74)(bare-url@2.4.3)(supports-color@7.2.0):
     dependencies:
       '@silentbot1/nat-api': 0.4.9(supports-color@7.2.0)
       '@thaunknown/simple-peer': 10.1.2(supports-color@7.2.0)
@@ -9291,7 +9286,7 @@ snapshots:
       addr-to-ip-port: 2.0.0
       bitfield: 5.0.1
       bittorrent-dht: 11.0.12(supports-color@7.2.0)
-      bittorrent-protocol: 5.0.9(supports-color@7.2.0)
+      bittorrent-protocol: 5.0.9(patch_hash=c0f1bc84af7a69e54ac3df9f95c8516f454780bb50218d71462b04a138f4c2df)(supports-color@7.2.0)
       cache-chunk-store: 3.2.2
       chunk-store-iterator: 1.0.4
       cpus: 1.0.3

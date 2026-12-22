@@ -82,7 +82,7 @@ if (!SUPPORTS.isAndroid) {
 }
 
 _settings = getTorrentSettings(settings.value, cache.cacheID, get(debugStore))
-TORRENT.portRequest(_settings).then(async () => {
+TORRENT.portRequest(_settings).catch(() => TORRENT.portRequest(_settings)).then(async () => {
   await setupTorrentClient()
   status.subscribe(value => TORRENT.updateNetwork(value).catch(error => notify('error', error)))
   settings.subscribe(value => {

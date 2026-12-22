@@ -23,7 +23,8 @@ async function rendererConfig(platform, { entry, port, alias = {}, emptyOutDir =
       svelte({
         configFile: false,
         compilerOptions: {
-          runes: true
+          runes: true,
+          warningFilter: ({ code }) => !['class_directive_deprecated', 'action_deprecated'].includes(code)
         }
       })
     ],

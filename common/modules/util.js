@@ -548,7 +548,7 @@ export function matchPhrase(search, phrase, threshold, strict = false, soft = fa
         const searchWords = normalizedSearch.split(/\s+/)
         if (!soft) {
           for (const word of searchWords) {
-            if (levenshtein(word, normalizedPhrase) <= threshold) return true
+            if (Math.abs(word.length - normalizedPhrase.length) <= threshold && levenshtein(word, normalizedPhrase) <= threshold) return true
           }
         } else return new Fuse([normalizedPhrase], { includeScore: true, threshold, ignoreLocation: true, useExtendedSearch: true, isCaseSensitive: false }).search(normalizedSearch)?.length > 0
       }

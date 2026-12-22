@@ -97,7 +97,7 @@
     init(true)
   })
   onDestroy(() => {
-    init(false, true)
+    init(false)
   })
   const mediaData = $derived(getTorrentMedia(data))
   const mediaId = $derived(mediaData?.anilist_id)

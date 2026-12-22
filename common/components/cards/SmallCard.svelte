@@ -103,6 +103,7 @@
   onDestroy(() => {
     document.removeEventListener('pointerup', handleOutsideClick)
     container?.removeEventListener?.('focusout', handleBlur)
+    init(false)
     clearTimeouts()
     clearTimeout(airingInterval)
   })

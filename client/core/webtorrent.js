@@ -7,7 +7,6 @@ import Metadata from '@client/lib/metadata.js'
 import LocalFiles, { localStats } from '@client/engines/native.js'
 import { isDeepStrictEqual } from 'node:util'
 import { spawn } from 'node:child_process'
-import Client from 'bittorrent-tracker'
 import HTTPTracker from 'http-tracker'
 import WebTorrent from 'webtorrent'
 import Debug from 'debug'
@@ -21,7 +20,7 @@ const debug = Debug('torrent:worker')
  *   seeders?: number,
  *   leechers?: number,
  *   trackerUrl?: string,
- *   tracker?: InstanceType<typeof Client>|null,
+ *   tracker?: import('bittorrent-tracker').default|null,
  *   current?: boolean,
  *   staging?: boolean,
  *   seeding?: boolean,
@@ -273,7 +272,8 @@ export default class TorrentClient {
       path: this.settings.torrentPathNew || ((SUPPORTS.isAndroid || isFlatpak) && this.TMPDIR) || undefined, // flatpak "/tmp" gets wiped on every restart... so best to avoid it.
       announce: this.settings.trackers,
       bitfield: cache?._bitfield,
-      deselect: this.settings.torrentStreamedDownload
+      deselect: this.settings.torrentStreamedDownload,
+      storeCacheSlots: 0
     })
     if (!torrent.infoHash) {
       await new Promise((resolve, reject) => {
@@ -343,6 +343,8 @@ export default class TorrentClient {
       })
       publish()
     }
+    torrent.on('trackerAnnounce', () => this.#bindTracker(torrent))
+    setImmediate(() => this.#bindTracker(torrent))
     // Metadata retrieval and verification continue after accepting the add.
     const initialize = this.#initializeTorrent(torrent, cache, onReady, uploadedOffset)
     if (torrent.ready) await initialize
@@ -484,6 +486,7 @@ export default class TorrentClient {
         if (torrent.destroyed) closed()
       })
     }
+    this.#bindTracker(torrent)
 
     let interval
     let dataStored = cache
@@ -555,7 +558,6 @@ export default class TorrentClient {
         interval.unref?.()
       }
     }
-    this.#bindTracker(torrent)
     if (torrent.current) {
       this.updateTorrent(torrent.infoHash, { current: { id: torrent.magnetURI, ...(torrent.local ? { local: true } : {}), infoHash: torrent.infoHash, stats: getStats(torrent) } })
       onReady?.(this.#mapFiles(torrent), { magnet: torrent.magnetURI, hash: torrent.infoHash })
@@ -1051,23 +1053,16 @@ export default class TorrentClient {
   }
 
   /**
-   * Binds an HTTP tracker client to the given torrent to update seeder/leecher counts.
-   * Overrides the torrent's `destroy` method to ensure the tracker client is cleaned up.
+   * Updates seeder and leecher counts from the announces WebTorrent already makes for the torrent.
    * @private
-   * @param {Torrent} torrent Torrent to bind the tracker to.
+   * @param {Torrent} torrent Torrent to read the counts for.
    * @returns {void}
    */
   #bindTracker(torrent) {
-    if (!torrent?.infoHash || torrent.destroyed || torrent.tracker || !torrent.client?.peerId || !(torrent.announce || []).length) return
-
-    const client = new Client({
-      infoHash: torrent.infoHash,
-      announce: torrent.announce,
-      peerId: torrent.client.peerId,
-      port: this.client.torrentPort
-    })
-
-    client.on('update', (data) => {
+    const tracker = torrent.discovery?.tracker
+    if (!tracker || torrent.tracker === tracker) return
+    torrent.tracker = tracker
+    tracker.on('update', (data) => {
       // Only update if it's a new/better tracker report, typically it will lean toward favoring a specific url and sticking with it.
       if (!torrent.trackerUrl || (torrent.trackerUrl === data.announce) || (torrent.seeders <= data.complete)) {
         torrent.seeders = data.complete
@@ -1076,21 +1071,6 @@ export default class TorrentClient {
         debug(`Updated seeders and leechers:`, JSON.stringify({ name: torrent.name, infoHash: torrent.infoHash, seeders: torrent.seeders, leechers: torrent.leechers, trackerUrl: torrent.trackerUrl, complete: data.complete, incomplete: data.incomplete }))
       }
     })
-    client.start()
-
-    torrent.tracker = client
-    const _destroy = torrent.destroy.bind(torrent)
-    torrent.destroy = (opts, cb) => {
-      if (torrent.tracker) {
-        torrent.tracker.stop()
-        torrent.tracker.destroy()
-        torrent.tracker = null
-      }
-      return _destroy(opts, cb)
-    }
-    torrent.once('done', () => client.complete())
-    torrent.once('close', () => client.complete())
-    debug(`Successfully bound tracker:`, { name: torrent.name, infoHash: torrent.infoHash })
   }
 
   /**

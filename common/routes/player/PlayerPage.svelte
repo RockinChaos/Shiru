@@ -390,6 +390,10 @@
 
   let currentTime = $state(0)
   let targetTime = $state(0)
+  let syncedTime = 0
+  $effect(() => {
+    if (video && currentTime !== syncedTime && !isNaN(currentTime)) video.currentTime = syncedTime = currentTime
+  })
   function handleMouseDown (percent) {
     if (wasPaused == null) {
       wasPaused = paused
@@ -568,7 +572,7 @@
   }
   function seek (time) {
     if (externalPlayback) return
-    currentTime = currentTime + time
+    currentTime = video.currentTime + time
     targetTime = currentTime
     video.currentTime = targetTime
   }
@@ -1195,10 +1199,9 @@
     {@attach watchMediaTracks}
     use:pictureInPicture={{ subs, deband, container, paused }}
     use:holdSpeed={{ src, externalPlayback, miniplayer }}
-    use:thumbnails={{ current, safeduration, externalPlayback, buffer }}
+    use:thumbnails={{ current, safeduration, externalPlayback, buffer, miniplayer }}
     bind:volume={$volume.level}
     bind:duration
-    bind:currentTime
     bind:paused
     bind:ended
     bind:muted={$volume.muted}
@@ -1217,6 +1220,7 @@
       updateAndroidMediaSession()
     }}
     ontimeupdate={event => {
+      currentTime = syncedTime = video.currentTime
       thumbnails.capture()
       checkCompletion(event)
       checkSkippableChapters(event)

@@ -1,0 +1,35 @@
+diff --git a/mse.js b/mse.js
+index 5e1ad842ea7e4f46fb82e2a3e309971729dc0aa6..374fc34ff1cf73fe9f7d0174195c60cc8d9ec7a4 100644
+--- a/mse.js
++++ b/mse.js
+@@ -52,6 +52,7 @@ function createRC4Cipher (key) {
+ 
+ const DH_PRIME = 'ffffffffffffffffc90fdaa22168c234c4c6628b80dc1cd129024e088a67cc74020bbea63b139b22514a08798e3404ddef9519b3cd3a431b302b0a6df25f14374fe1356d6d51c245e485b576625e7ec6f44c42e9a63a36210000000000090563'
+ const DH_GENERATOR = 2
++let sharedDh = null
+ 
+ const REQ1_STR = text2arr('req1')
+ const REQ2_STR = text2arr('req2')
+@@ -115,7 +116,7 @@ export class MessageStreamEncryptor {
+       this.skeyHex = skeyHex || null
+     }
+     this.state = 'idle' // idle | sentPe1 | gotPe2 | sentPe3 | gotPe3 | done
+-    this._dh = null
++    this._privateKey = randomBytes(96)
+     this._isEncrypted = false
+     this.S = null
+     this.encryptCipher = null
+@@ -127,10 +128,9 @@ export class MessageStreamEncryptor {
+   }
+ 
+   get dh () {
+-    if (!this._dh) {
+-      this._dh = crypto.createDiffieHellman(DH_PRIME, 'hex', DH_GENERATOR)
+-    }
+-    return this._dh
++    sharedDh ??= crypto.createDiffieHellman(DH_PRIME, 'hex', DH_GENERATOR)
++    sharedDh.setPrivateKey(this._privateKey)
++    return sharedDh
+   }
+ 
+   //

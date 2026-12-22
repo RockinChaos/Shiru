@@ -63,6 +63,10 @@ export default class Thumbnails {
           debug('Thumbnail generation process was interrupted due to a change in the video url, exiting...')
           return
         }
+        if (this.miniplayer) {
+          setTimeout(captureNext, 1_000)
+          return
+        }
         const dynamicDuration = (this.buffer / 100) * videoDraw.duration
         if (!isFinite(dynamicDuration)) {
           debug('Video is still loading... waiting to generate thumbnails...')
@@ -159,12 +163,13 @@ export default class Thumbnails {
     })
   }
 
-  update(video, { current, safeduration, externalPlayback, buffer }) {
+  update(video, { current, safeduration, externalPlayback, buffer, miniplayer }) {
     this.video = video
     this.current = current
     this.safeduration = safeduration
     this.externalPlayback = externalPlayback
     this.buffer = buffer
+    this.miniplayer = miniplayer
   }
 
   destroy() {

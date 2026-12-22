@@ -28,7 +28,7 @@
     "rfdc": "^1.4.1",
     "rvfc-polyfill": "^1.0.8",
     "simple-store-svelte": "^1.0.6",
-    "svelte": "^5.60.2",
+    "svelte": "^5.63.0",
     "svelte-keybinds": "^1.0.9",
     "svelte-persisted-store": "^0.12.0",
     "video-deband": "^1.0.9"

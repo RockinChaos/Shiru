@@ -36,12 +36,15 @@
   align-items: center;
   justify-content: center;
   pointer-events: none;
-  animation: glow_pulse 1s ease-in-out infinite alternate;
+  animation: glow_pulse 1s steps(4) infinite alternate;
   will-change: opacity;
 }
 
 @keyframes glow_pulse {
   from { opacity: 1 }
+  25% { opacity: .87 }
+  50% { opacity: .5 }
+  75% { opacity: .13 }
   to { opacity: 0 }
 }
 

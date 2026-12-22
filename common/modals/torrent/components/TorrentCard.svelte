@@ -143,11 +143,29 @@
   termMapping.UNCENSORED = { text: 'Uncensored', color: 'var(--octonary-color)' }
   termMapping.UNCENSOR = termMapping.UNCENSORED
 
+  /** @type {WeakMap<AnitomyResult, { id: number, dubs: Promise<any>, terms: Promise<any[]> }>} */
+  const termCache = new WeakMap()
+
+  /**
+   * @param {Object} search
+   * @param {AnitomyResult} result
+   */
+  export async function sanitiseTerms (search, result) {
+    const id = search?.media?.id
+    const dubs = malDubs.dubLists.value
+    let cached = termCache.get(result)
+    if (cached?.id !== id || cached?.dubs !== dubs) {
+      cached = { id, dubs, terms: findTerms(search, result) }
+      termCache.set(result, cached)
+    }
+    return cached.terms
+  }
+
   /**
    * @param {Object} search
    * @param {AnitomyResult} param0
    */
-  export async function sanitiseTerms (search, { video_term: vid, audio_term: aud, video_resolution: resolution, file_name: _fileName, release_group: group }) {
+  async function findTerms (search, { video_term: vid, audio_term: aud, video_resolution: resolution, file_name: _fileName, release_group: group }) {
     const isEnglishDubbed = await malDubs.isDubMedia(search?.media)
     const video = !Array.isArray(vid) ? [vid] : vid
     const audio = !Array.isArray(aud) ? [aud] : aud

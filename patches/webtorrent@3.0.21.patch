@@ -1,5 +1,5 @@
 diff --git a/lib/torrent.js b/lib/torrent.js
-index 771a87fa5004f5ff82e9b5c3d9d8b0d70e110dbf..50d88ce0eabb8ecb7bd3101167ea804d425071c1 100644
+index 771a87fa5004f5ff82e9b5c3d9d8b0d70e110dbf..6921cb1f2e6f6b06b499c164e42f98ff47bbb15b 100644
 --- a/lib/torrent.js
 +++ b/lib/torrent.js
 @@ -327,6 +327,16 @@ export default class Torrent extends EventEmitter {
@@ -19,3 +19,32 @@ index 771a87fa5004f5ff82e9b5c3d9d8b0d70e110dbf..50d88ce0eabb8ecb7bd3101167ea804d
      this._debugId = parsedTorrent.infoHash?.substring(0, 7)
  
      if (typeof this.private !== 'undefined') {
+@@ -1229,6 +1239,9 @@ export default class Torrent extends EventEmitter {
+ 
+     this._peers.delete(id)
+ 
++    const queued = this._queue.indexOf(peer)
++    if (queued !== -1) this._queue.splice(queued, 1)
++
+     // If torrent swarm was at capacity before, try to open a new connection now
+     this._drain()
+   }
+@@ -2146,7 +2159,7 @@ export default class Torrent extends EventEmitter {
+       if (this.destroyed) return
+ 
+       if (peer.retries >= RECONNECT_WAIT.length) {
+-        if (this.client.utp) {
++        if (this.client.utp && peer.type === Peer.TYPE_UTP_OUTGOING) {
+           const newPeer = this._addPeer(peer.addr, 'tcp', peer.source)
+           if (newPeer) newPeer.retries = 0
+         } else {
+@@ -2166,8 +2179,7 @@ export default class Torrent extends EventEmitter {
+ 
+       const reconnectTimeout = setTimeout(() => {
+         if (this.destroyed) return
+-        const host = addrToIPPort(peer.addr)[0]
+-        const type = (this.client.utp && this._isIPv4(host)) ? 'utp' : 'tcp'
++        const type = (this.client.utp && peer.type === Peer.TYPE_UTP_OUTGOING) ? 'utp' : 'tcp'
+         const newPeer = this._addPeer(peer.addr, type, peer.source)
+         if (newPeer) newPeer.retries = peer.retries + 1
+       }, ms)

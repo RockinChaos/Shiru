@@ -726,7 +726,7 @@ class Cache {
       const batchWriter = getBatchWriter(dbName)
       const store = key.key === caches.MEDIA_CACHE.key ? mediaCache : this[key.key]
       const mediaReferences = key.key === caches.MEDIA_CACHE.key ? new Map() : null
-      const queryEpisodeReferences = key.key === caches.QUERY_EPISODES.key ? new Map() : null
+      const queryReferences = key.key.startsWith('query_') ? new Map() : null
       return store.subscribe(value => {
         const storeEntries = cacheMap.get(key.key) || {}
         // Sync user-specific fields into user_lists['entries'] when they change
@@ -760,20 +760,20 @@ class Cache {
           }
         } else {
           for (const [subKey, subValue] of Object.entries(value || {})) {
-            if (queryEpisodeReferences?.get(subKey) === subValue) continue
+            if (queryReferences?.get(subKey) === subValue) continue
             const prevSubValue = storeEntries[subKey]
             if (!equal(prevSubValue, subValue)) {
               batchWriter.enqueue(key, subKey, subValue)
               storeEntries[subKey] = deepClone(subValue)
             }
-            queryEpisodeReferences?.set(subKey, subValue)
+            queryReferences?.set(subKey, subValue)
           }
         }
         for (const subKey of Object.keys(storeEntries)) {
           if (!(subKey in (value || {}))) {
             delete storeEntries[subKey]
             mediaReferences?.delete(subKey)
-            queryEpisodeReferences?.delete(subKey)
+            queryReferences?.delete(subKey)
             remove(dbName, key, [subKey]).catch(error => debug(`Failed to remove ${subKey} from ${key.key}`, error))
           }
         }

@@ -274,7 +274,7 @@
   }
   .progress-badge.active .progress-content {
     background: hsl(var(--accent-hsl));
-    animation: fill var(--banner-duration) linear;
+    animation: fill var(--banner-duration) steps(150);
     transform-origin: left;
     will-change: transform;
   }
