@@ -7,7 +7,7 @@
   import { onDestroy, onMount, untrack } from 'svelte'
   import { writable } from 'simple-store-svelte'
   import { playActive } from '@/components/TorrentButton.svelte'
-  import { createListener, since, isValidNumber, coverAccent } from '@/modules/util.js'
+  import { createListener, since, isValidNumber, coverAccent, countdown } from '@/modules/util.js'
   const { reactive, init } = createListener(['torrent-button', 'episode-safe-area'])
   init(true)
   const completionSeen = {}
@@ -145,7 +145,7 @@
     return () => { cancelled = true }
   })
   const episodeTitle = $derived(data.episodeData?.title?.en || streamingTitle || malTitle || data.episodeData?.title?.['x-jat'])
-  const hideTitle = $derived(isSpoiler && ['strict', 'hermit'].includes($settings.spoilers))
+  const hideTitle = $derived(!!range || (isSpoiler && ['strict', 'hermit'].includes($settings.spoilers)))
   const upNext = $derived(!completed && !watched && ['CURRENT', 'REPEATING'].includes(media?.mediaListEntry?.status) && !range && isValidNumber(data.episode) && lastEpisode === (media?.mediaListEntry?.progress || 0) + 1)
   const episodeLabel = $derived.by(() => {
     if (range) return `Episodes ${range.first} ~ ${range.last}`
@@ -184,7 +184,7 @@
 
 <div bind:this={container} data-card-key={cardKey} class='d-flex p-20 pb-10 position-relative episode-card' class:mb-100={section} class:no-feedback={!$reactive} use:hoverClick={[setClickState, setHoverState, viewMedia]} onfocus={handleFocus}>
   {#if preview}
-    <EpisodePreviewCard {data} {media} {zeroEpisode} {episodeRange} {episodeLabel} {episodeTotal} {isSpoiler} {completed} {duration} {accent} thumbnail={episodeThumbnail} progress={$progress} episodeTitle={hideTitle ? null : episodeTitle} bind:element={previewCard} />
+    <EpisodePreviewCard {data} {media} {zeroEpisode} episodeRange={range} {episodeLabel} {episodeTotal} {isSpoiler} {completed} {duration} {accent} thumbnail={episodeThumbnail} progress={$progress} episodeTitle={hideTitle ? null : episodeTitle} bind:element={previewCard} />
   {/if}
   <div class='item w-360 max-w-full mx-auto load-in d-flex flex-column h-full cursor-pointer content-visibility-auto' class:update-in={animation === 'update'} class:no-animation={animation === 'none'} class:episode-watched={completed} class:episode-watched-delay={celebrate} style:--accent-hsl={accent?.hsl}>
     <div class='image h-200 w-full position-relative overflow-hidden text-white card-img' class:episode-celebrate={celebrate} style:--fill-from='{fillFrom}%'>
@@ -205,7 +205,7 @@
         </div>
       {/if}
       {#if duration && !(isSpoiler && ['hermit'].includes($settings.spoilers))}
-        <span class='episode-length position-absolute z-10 h-22 d-flex align-items-center font-size-13 font-weight-bold line-height-1'>{duration}m</span>
+        <span class='episode-length position-absolute z-10 h-22 d-flex align-items-center font-size-13 font-weight-bold line-height-1'>{range ? countdown(duration * 60) : `${duration}m`}</span>
       {/if}
       {#if completed || $progress > 0}
         <div class='progress card-progress z-10'>

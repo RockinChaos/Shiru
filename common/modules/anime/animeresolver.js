@@ -720,7 +720,7 @@ export default new class AnimeResolver {
                 const result = await this.findResult(parseObj, maxep, 0, media, titleKeys, threshold)
                 parseObj = result.parseObj
                 media = result.media
-                episode = isValidNumber(result.episode) ? Math.abs(result.episode) : isValidNumber(episode) ? Math.abs(episode) : episode
+                episode = isValidNumber(result.episode) ? Math.abs(result.episode) : !result.failed && /^[1-9]/.test(result.episode) ? result.episode : episode
                 failed = result.failed || (isValidNumber(result.episode) && Number(result.episode) < 0) || failed
               } else {
                 // cant find ep count or range seems fine

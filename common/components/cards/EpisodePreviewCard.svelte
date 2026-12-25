@@ -5,7 +5,7 @@
   import { CalendarDays, Tv, Timer, Search, RefreshCwOff, TriangleAlert } from '@/modules/lib/icons.js'
 </script>
 <script>
-  import { since, fadeIn, fadeOut, isValidNumber, clampToViewport, plainDescription } from '@/modules/util.js'
+  import { since, fadeIn, fadeOut, isValidNumber, clampToViewport, plainDescription, countdown } from '@/modules/util.js'
   import { formatMap } from '@/modules/anime/anime.js'
   import { blockPointerEvents } from '@/modules/lib/click.js'
   import { findTorrents } from '@/modules/torrent.js'
@@ -48,7 +48,7 @@
     accent = null
   } = $props()
   const season = $derived([media?.season?.toLowerCase(), media?.seasonYear || media?.startDate?.year].filter(part => part).join(' '))
-  const description = $derived(plainDescription(data.episodeData?.summary || data.episodeData?.overview || media?.description))
+  const description = $derived(plainDescription((!episodeRange && (data.episodeData?.summary || data.episodeData?.overview)) || media?.description))
   const skipped = $derived(media && !data.similarity && isValidNumber(data.episode) && media.mediaListEntry?.status !== 'COMPLETED' ? Math.floor(data.episode) - 1 - (media.mediaListEntry?.progress || 0) : 0)
   let hide = $state(true)
   let animating = $state(true)
@@ -119,7 +119,7 @@
           <DetailBadge icon={Tv}>{formatMap[media.format]}</DetailBadge>
         {/if}
         {#if duration && !(isSpoiler && ['hermit'].includes($settings.spoilers))}
-          <DetailBadge icon={Timer}>{duration} Minutes</DetailBadge>
+          <DetailBadge icon={Timer}>{episodeRange ? countdown(duration * 60) : `${duration} Minutes`}</DetailBadge>
         {/if}
         {#if season}
           <DetailBadge icon={CalendarDays}>{season}</DetailBadge>

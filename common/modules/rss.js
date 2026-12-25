@@ -178,12 +178,15 @@ class RSSMediaManager {
         const torrent = [loadedTorrent.value, ...seedingTorrents.value, ...stagingTorrents.value, ...completedTorrents.value].find(torrent => torrent.infoHash === item.hash.toLowerCase())
         const idData = getTorrentMedia(torrent)
         if (idData?.anilist_id && !idData.failed && idData.files?.length && idData.files.every(file => file.anilist_id === idData.anilist_id)) {
+          const fileEpisodes = idData.files.flatMap(file => [file.episodeRange?.first ?? file.episode, file.episodeRange?.last ?? file.episode]).filter(isValidNumber)
+          const episodeRange = idData.episodeRange ?? episodesList.handleArray([Math.min(...fileEpisodes), Math.max(...fileEpisodes)])
           return {
             fromId: true,
             original: item,
             ...idData,
+            episodeRange,
             media: cache.getMedia(idData.anilist_id),
-            parseObject: { file_name: item.title, anime_title: item.title, episode_number: idData.episode, episodeRange: idData.episodeRange, anime_season: idData.files[0].season }
+            parseObject: { file_name: item.title, anime_title: item.title, episode_number: idData.episode, episodeRange, anime_season: idData.files[0].season }
           }
         }
       }
