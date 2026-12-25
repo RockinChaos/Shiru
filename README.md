@@ -131,18 +131,21 @@ All keybinds are fully customizable via drag-and-drop in the keybinds UI (`` ` `
 
 | Key | Action                             |
 |-----|------------------------------------|
-| `S` | Skip opening (seek forward 90s)    |
-| `R` | Seek backwards 90s                 |
-| `→` / `←` | Seek forward / backward 2 seconds  |
+| `Space` | Play / pause, hold to speed up     |
+| `S` | Skip intro, or seek forward 90s    |
+| `→` / `←` | Seek forward / back (2s default)   |
 | `↑` / `↓` / `Scroll` | Increase / decrease volume         |
 | `M` | Mute                               |
 | `C` | Cycle subtitle tracks              |
 | `F` | Toggle fullscreen                  |
 | `P` | Toggle Picture-in-Picture          |
+| `W` | Toggle video fit / cover           |
+| `A` | Toggle video debanding             |
+| `X` | Copy a screenshot to the clipboard |
 | `N` / `B` | Next / previous episode or file    |
 | `O` | View anime details                 |
 | `V` | Toggle volume limit boost          |
-| `[` / `]` | Increase / decrease playback speed |
+| `[` / `]` | Decrease / increase playback speed |
 | `\` | Reset playback speed               |
 | `I` | Show video stats                   |
 | `H` | Open file manager                  |
