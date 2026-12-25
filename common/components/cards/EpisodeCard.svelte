@@ -156,7 +156,7 @@
     if (season) return `Season ${parseInt(season[1], 10)}`
     return data.similarity ? null : 'Batch'
   })
-  const episodeTotal = $derived(episodeLabel?.startsWith('Episode ') ? (media?.episodes && media.episodes >= Number(episodeLabel.slice(8)) ? media.episodes : '?') : null)
+  const episodeTotal = $derived(range || episodeLabel?.startsWith('Episode ') ? (media?.episodes && media.episodes >= Number(range ? range.last : episodeLabel.slice(8)) ? media.episodes : '?') : null)
   const rowFallback = $derived(!episodeLabel && !data.date && media ? (media.episodes > 1 ? `${media.episodes} Episodes` : (media.format && formatMap[media.format])) : null)
   let celebrate = $state(false)
   let fillFrom = $state(0)

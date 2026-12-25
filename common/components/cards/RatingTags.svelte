@@ -13,7 +13,7 @@
   <div class='position-absolute h-22 d-flex align-items-center font-size-14 text-white font-weight-extra-bold line-height-1 gap-5 {className}'>
     {#if showRating}
       <span class='tag d-inline-flex align-items-center gap-4' data-toggle={showReviews ? 'tooltip' : undefined} data-placement={placement} data-title={showReviews ? `${anilistClient.reviews(media)} reviewers` : undefined}>
-        <Star class='icon-raised' fill='currentColor' strokeWidth='0' size='1.5rem'/>{media.averageScore}%
+        <Star class='icon-raised' strokeWidth='2.5' size='1.5rem'/>{media.averageScore}%
       </span>
     {/if}
     {#if media.isAdult}
