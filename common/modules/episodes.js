@@ -217,6 +217,17 @@ export function getMappedEpisodeCount(media, mappings) {
   return count
 }
 
+export function getMappedEpisode(media, mappings, episode) {
+  const { episodes, specialCount } = mappings || {}
+  const keys = Object.keys(episodes || {})
+  const episodeData = episodes?.[episode] || episodes?.[`O${episode}`]
+  // Handle mappings edge case where there are two entries with the same episode. This typically happens when a movie or special gets broken up into multiple parts for streaming e.g: https://anilist.co/anime/151384 and https://anilist.co/anime/194884
+  if (episode === 1 && specialCount === 0 && episodes?.['1'] && episodes?.['O1'] && (media.format === 'MOVIE' || media.format === 'SPECIAL' || episodeData?.title?.en?.match(/MOVIE/i)) && keys.length > (media.episodes ?? 0) && media.status === 'FINISHED') {
+    return episodes[keys[1]]
+  }
+  return episodeData
+}
+
 /**
  * Checks if a series has a zero episode.
  * AniList: 146065, 20657, 21180, 195153.
@@ -280,7 +291,12 @@ export async function getEpisodeMetadataForMedia (media) {
     //else return aniMappings
     const mappings = await getAniMappings(media)
     if (!mappings) episodeMetadataMap.delete(`${media?.id}`)
-    return mappings?.episodes
+    const episodes = { ...mappings?.episodes }
+    for (const key of Object.keys(episodes)) {
+      const episode = Number(key.replace(/^O/, ''))
+      if (isValidNumber(episode)) episodes[episode] = getMappedEpisode(media, mappings, episode)
+    }
+    return episodes
   })()
   episodeMetadataMap.set(`${media?.id}`, promiseData)
   return promiseData

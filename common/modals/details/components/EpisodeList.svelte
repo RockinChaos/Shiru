@@ -73,7 +73,7 @@
   import { click } from '@/modules/lib/click.js'
   import { episodeByAirDate } from '@/modules/extensions/handler.js'
   import { liveAnimeProgress } from '@/modules/anime/animeprogress.js'
-  import { episodesList, getAniMappings, getMappedEpisodeCount, hasZeroEpisode } from '@/modules/episodes.js'
+  import { episodesList, getAniMappings, getMappedEpisode, getMappedEpisodeCount, hasZeroEpisode } from '@/modules/episodes.js'
   import EpisodeListSk from '@/components/skeletons/EpisodeListSk.svelte'
   import TorrentButton from '@/components/TorrentButton.svelte'
   import AudioLabel from '@/components/AudioLabel.svelte'
@@ -163,15 +163,7 @@
     const { episodes, specialCount, episodeCount: newEpisodeCount } = mappings
     const mappedEpisodeCount = getMappedEpisodeCount(media, mappings)
     const listEpisodeCount = Math.max(episodeCount || 0, mappedEpisodeCount || 0)
-    const getEpisode = (episode) => {
-      const keys = Object.keys(episodes || {})
-      const episodeData = episodes?.[episode] || episodes?.[`O${episode}`]
-      // Handle mappings edge case where there are two entries with the same episode. This typically happens when a movie or special gets broken up into multiple parts for streaming e.g: https://anilist.co/anime/151384 and https://anilist.co/anime/194884
-      if (episode === 1 && specialCount === 0 && episodes?.['1'] && episodes?.['O1'] && (media.format === 'MOVIE' || media.format === 'SPECIAL' || episodeData?.title?.en?.match(/MOVIE/i)) && keys.length > (media.episodes ?? 0) && media.status === 'FINISHED') {
-        return episodes[keys[1]]
-      }
-      return episodeData
-    }
+    const getEpisode = (episode) => getMappedEpisode(media, mappings, episode)
 
     /** @type {{ zeroEpisode: object; airingAt: number; episode: number; filler?: boolean; dubAiring?: object; }[]} */
     let result = Array.from({ length: listEpisodeCount }, (_, i) => ({

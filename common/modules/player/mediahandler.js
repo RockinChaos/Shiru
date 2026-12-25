@@ -7,7 +7,7 @@ import { toast } from '@/modules/lib/toast.js'
 import { anilistClient } from '@/modules/providers/anilist/anilist.js'
 import { mediaCache } from '@/modules/cache.js'
 import { settings } from '@/modules/settings.js'
-import { episodesList, getAniMappings, checkForZero } from '@/modules/episodes.js'
+import { episodesList, getAniMappings, getMappedEpisode, checkForZero } from '@/modules/episodes.js'
 import Debug from 'debug'
 const debug = Debug('ui:mediahandler')
 
@@ -132,8 +132,8 @@ async function handleMedia (opts, newPlaying) {
           return acc
         }, {})
       }
-      const { episodes, specialCount, episodeCount } = mappings
-      const mappedEpisode = ep !== null && episodes ? episodes[ep] : null
+      const { specialCount, episodeCount } = mappings
+      const mappedEpisode = ep !== null ? getMappedEpisode(media, mappings, ep) : null
       const mappingsTitle = mappedEpisode?.title?.en
       // if (episode && (!mappingsTitle || mappingsTitle.length === 0)) {
       //   const kitsuMappings = (await getKitsuMappings(media?.id))?.data?.find(ep => ep?.attributes?.number === Number(episode))?.attributes
