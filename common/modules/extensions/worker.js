@@ -16,6 +16,8 @@ function isStubModule(module) {
   return (!/(class|function|async\s+function|=>)/.test(stripped))
 }
 
+const SOURCE_TIMEOUT = 30_000
+
 class Worker {
   id
   source
@@ -33,6 +35,25 @@ class Worker {
       if (signal.aborted) return reject(new Error(`Worker ${this.id} was terminated`))
       signal.addEventListener('abort', () => reject(new Error(`Worker ${this.id} was terminated`)), { once: true })
     })
+  }
+
+  /**
+   * Runs a source request, rejecting if it throws, takes too long, or the worker is terminated.
+   *
+   * @param {function(): Promise<any>} request
+   * @returns {Promise<any>}
+   */
+  async #run(request) {
+    let timeout
+    try {
+      return await Promise.race([
+        request(),
+        this.#terminated(),
+        new Promise((_, reject) => { timeout = setTimeout(() => reject(new Error('The content source took too long to respond.')), SOURCE_TIMEOUT) })
+      ])
+    } finally {
+      clearTimeout(timeout)
+    }
   }
 
   /**
@@ -62,12 +83,12 @@ class Worker {
 
       let validated = false
       if (opts.bypassCORS) {
-        try { validated = await Promise.race([this.source.validate(), this.#terminated()]) } catch {}
+        try { validated = await this.validate() } catch {}
         if (!validated) {
           globalThis.fetch = createBridge() // hacky Android workaround for Access-Control-Allow-Origin error.
-          validated = await Promise.race([this.source.validate(), this.#terminated()])
+          validated = await this.validate()
         }
-      } else validated = await Promise.race([this.source.validate(), this.#terminated()])
+      } else validated = await this.validate()
       if (!validated) return { error: 'The content source appears to be unreachable.' }
 
       return { validated: true }
@@ -138,16 +159,16 @@ class Worker {
   async _querySource(source, options, { movie, batch } = {}) {
     const promises = []
     if (this.type === 'torrent') {
-      promises.push(source.single(options))
-      if (movie) promises.push(source.movie(options))
-      if (batch) promises.push(source.batch(options))
+      promises.push(this.#run(() => source.single(options)))
+      if (movie) promises.push(this.#run(() => source.movie(options)))
+      if (batch) promises.push(this.#run(() => source.batch(options)))
     }
 
     const results = []
     const errors = []
     for (const result of await Promise.race([Promise.allSettled(promises), this.#terminated()])) {
       if (result.status === 'fulfilled') {
-        results.push(...result.value)
+        results.push(...(result.value ?? []))
       } else {
         console.debug(result)
         errors.push('Source ' + this.id + ' failed to load results:\n' + result.reason.message)
@@ -158,7 +179,7 @@ class Worker {
   }
 
   async validate() {
-    return !!(await Promise.race([this.source.validate(), this.#terminated()]))
+    return !!(await this.#run(() => this.source.validate()))
   }
 
   terminate() {
@@ -171,7 +192,7 @@ class Worker {
  * Creates a simple fetch bridge for workers that forwards requests to the main thread.
  * Used for bypassing CORS by letting the main thread perform the request.
  *
- * @returns {function(string, RequestInit=): Promise<{ok: boolean, status: number, text: function(): Promise<string>, json: function(): Promise<any>}>}
+ * @returns {function(string | URL, RequestInit=): Promise<Response>}
  * A function that works like fetch but runs through the main thread.
  */
 function createBridge() {
@@ -183,20 +204,29 @@ function createBridge() {
    * Matches them to pending requests and resolves/rejects accordingly.
    */
   self.addEventListener('message', (event) => {
-    const { type, requestId, ok, status, text, json, error } = event.data || {}
+    const { type, requestId, status, statusText, headers, body, error } = event.data || {}
     if (type !== 'RESULT') return
     if (!pending.has(requestId)) return
     const { resolve, reject } = pending.get(requestId)
     pending.delete(requestId)
     if (error) reject(new Error(error))
-    else  resolve({ ok, status, text: async () => text, json: async () => json })
+    else resolve(new Response([204, 205, 304].includes(status) ? null : body, { status, statusText, headers }))
   })
 
   /** Sends a fetch request to the main thread and waits for the result. */
-  return async function bridge(url, options = {}) {
+  return async function bridge(url, { method, headers, body, signal } = {}) {
+    signal?.throwIfAborted()
     const requestId = `fetch-${++counter}`
-    postMessage({ type: 'FETCH', requestId, url, options })
-    return new Promise((resolve, reject) => pending.set(requestId, { resolve, reject }))
+    const requestHeaders = new Headers(headers)
+    if (body instanceof URLSearchParams) {
+      if (!requestHeaders.has('Content-Type')) requestHeaders.set('Content-Type', 'application/x-www-form-urlencoded;charset=UTF-8')
+      body = body.toString()
+    }
+    postMessage({ type: 'FETCH', requestId, url: String(url), options: { method, headers: Object.fromEntries(requestHeaders), body } })
+    return new Promise((resolve, reject) => {
+      pending.set(requestId, { resolve, reject })
+      signal?.addEventListener('abort', () => { if (pending.delete(requestId)) reject(signal.reason) }, { once: true })
+    })
   }
 }
 

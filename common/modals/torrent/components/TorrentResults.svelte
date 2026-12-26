@@ -64,7 +64,7 @@
         dualAlt: audioLang !== 'jpn' && (await getRequestedAudio(search, result.parseObject, audioLang, false)) && result.seeders > 1
       })))
     candidates.push(...checks.filter(check => check.exactBest).map(check => check.result), ...checks.filter(check => check.exactAlt).map(check => check.result), ...checks.filter(check => check.dualBest).map(check => check.result), ...checks.filter(check => check.dualAlt).map(check => check.result))
-    candidates.push(...results.filter(result => (result.type === 'best' || result.type === 'alt') && result.seeders > 9))
+    candidates.push(...results.filter(result => result.quality && (result.seeders === null || result.seeders > 9)))
     const uniqueCandidates = Array.from(new Set(candidates))
     const toConsider = uniqueCandidates.length ? uniqueCandidates : results
     if (torrentProvider?.length) {
@@ -88,13 +88,13 @@
     if (!results) return { results: [], hiddenResults: [] }
     const deduped = dedupe(results)
     return {
-      results: deduped.filter(entry => entry.seeders > 0 || entry.source?.managed).sort((a, b) => {
+      results: deduped.filter(entry => entry.seeders === null || entry.seeders > 0 || entry.source?.managed).sort((a, b) => {
         switch (sort) {
           case 'smallest': return a.size - b.size
-          case 'best': return ((b.type === 'best') - (a.type === 'best') || (b.type === 'alt') - (a.type === 'alt')) || b.seeders - a.seeders
+          case 'best': return ((b.quality === 'best') - (a.quality === 'best') || (b.quality === 'alt') - (a.quality === 'alt')) || b.seeders - a.seeders
           case 'batch': {
             if (!batch) return b.seeders - a.seeders
-            return ((b.type === 'batch') - (a.type === 'batch')) || b.seeders - a.seeders
+            return (b.batch - a.batch) || b.seeders - a.seeders
           }
           case 'new': return new Date(b.date) - new Date(a.date)
           case 'old': return new Date(a.date) - new Date(b.date)
@@ -102,7 +102,7 @@
           default: return b.seeders - a.seeders
         }
       }),
-      hiddenResults: deduped.filter(entry => !entry.seeders && !entry.source?.managed)
+      hiddenResults: deduped.filter(entry => entry.seeders !== null && !(entry.seeders > 0) && !entry.source?.managed)
     }
   }
 

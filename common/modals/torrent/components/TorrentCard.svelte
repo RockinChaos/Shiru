@@ -448,10 +448,10 @@
           <div class='ml-10'>[{countdown}]</div>
         {/if}
       </div>
-      {#if type !== 'error' && result.type === 'batch'}
+      {#if type !== 'error' && result.batch}
         <div class='d-flex ml-auto mr-10 z-1' role='img' data-toggle='tooltip' aria-label='Batch'><Database size='2.5rem'/></div>
       {/if}
-      <div class='d-flex z-1' class:ml-auto={type === 'error' || result.type !== 'batch'} data-toggle='tooltip' data-title={result.source?.name || 'Unknown Source'}>
+      <div class='d-flex z-1' class:ml-auto={type === 'error' || !result.batch} data-toggle='tooltip' data-title={result.source?.name || 'Unknown Source'}>
         {#if result.source?.icon}
           <img class='size-25' src={(!result.source.icon.startsWith('http') ? 'data:image/png;base64,' : '') + result.source.icon} alt={result.source.name}>
         {:else if result.source?.managed}
@@ -469,7 +469,7 @@
           <span class='overflow-hidden text-truncate'>{fileName}</span>
         {/await}
         <span class='ml-auto mr-5 w-30 h-10 flex-shrink-0'></span>
-        <TorrentButton class='position-absolute btn btn-square btn-highlight shadow-none border-0 bg-transparent border-hover-highlight h-40 w-40 right-0 mr--8 z-1' hash={result.hash} torrentID={result.link} search={{ media, episode: (media?.format !== 'MOVIE' && result.type !== 'batch') ? episode : undefined }} size='2.5rem' strokeWidth='2.3'/>
+        <TorrentButton class='position-absolute btn btn-square btn-highlight shadow-none border-0 bg-transparent border-hover-highlight h-40 w-40 right-0 mr--8 z-1' hash={result.hash} torrentID={result.link} search={{ media, episode: (media?.format !== 'MOVIE' && !result.batch) ? episode : undefined }} size='2.5rem' strokeWidth='2.3'/>
       {/if}
     </div>
     {#if type !== 'error'}
@@ -478,17 +478,17 @@
           <div class='text-light d-flex align-items-center text-nowrap'>{fastPrettyBytes(result.size)}</div>
           <div class='text-light d-flex align-items-center text-nowrap'>•</div>
           {#if !result.source?.managed || !result.source?.name?.match(/completed/i)}
-            <div class='text-light d-flex align-items-center text-nowrap'>{result.seeders} Seeders</div>
+            <div class='text-light d-flex align-items-center text-nowrap'>{result.seeders ?? '?'} Seeders</div>
             <div class='text-light d-flex align-items-center text-nowrap'>•</div>
           {/if}
           <div class='text-light d-flex align-items-center text-nowrap'>{since(new Date(result.date))}</div>
         </div>
         <div class='secondary-metadata d-flex flex-wrap ml-auto justify-content-end gap-5'>
-          {#if result.type === 'best'}
+          {#if result.quality === 'best'}
             <div class='rounded px-15 py-5 border text-nowrap font-weight-bold d-flex align-items-center' style='background: var(--success-color-very-dim); border-color: var(--success-color-light) !important; color: var(--success-color-light)'>
               Best Release
             </div>
-          {:else if result.type === 'alt'}
+          {:else if result.quality === 'alt'}
             <div class='rounded px-15 py-5 border text-nowrap font-weight-bold d-flex align-items-center' style='background: var(--danger-color-very-dim); border-color: var(--danger-color) !important; color: var(--danger-color)'>
               Alt Release
             </div>

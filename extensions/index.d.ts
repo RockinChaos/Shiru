@@ -70,21 +70,38 @@ export interface TorrentResult {
     title: string
     link: string
     id?: number
-    seeders: number
-    leechers: number
-    downloads: number
+    seeders?: number | null
+    leechers?: number | null
+    downloads?: number | null
     accuracy?: Accuracy
     hash: string
     size: number
     date: Date
     type?: 'batch' | 'best' | 'alt'
+    batch?: boolean
+    quality?: 'best' | 'alt'
+}
+
+export interface EpisodeMappings {
+    seasonNumber?: number
+    episodeNumber?: number
+    absoluteEpisodeNumber?: number
+    airedBeforeSeasonNumber?: number
+    airedBeforeEpisodeNumber?: number
+    airedAfterSeasonNumber?: number
+    airedAfterEpisodeNumber?: number
+    airDate?: string
+    airDateUtc?: string
+    anidbEid?: number
+    tvdbId?: number
+    [key: string]: any
 }
 
 export interface TorrentQuery {
     anilistId: number
     media: object
     mappingsA?: object
-    mappingsE?: object
+    mappingsE?: EpisodeMappings
     anidbAid?: number
     anidbEid?: number
     tvdbAid?: number
@@ -92,7 +109,13 @@ export interface TorrentQuery {
     imdbAid?: string
     mvdbAid?: number
     titles: string[]
+    season?: number
     episode?: number
+    absoluteEpisode?: number
+    beforeSeason?: number
+    afterSeason?: number
+    beforeEpisode?: number
+    afterEpisode?: number
     episodeCount?: number
     resolution: '2160' | '1080' | '720' | '540' | '480' | ''
     exclusions: string[]
@@ -107,8 +130,10 @@ export type SearchFunction = (query: TorrentQuery, options?: {
 }) => Promise<TorrentResult[]>
 
 export class TorrentSource {
+    settings?: Record<string, any>
+    anitomyscript?: (names: string | string[]) => Promise<any>
     single: SearchFunction
     batch: SearchFunction
     movie: SearchFunction
-    validate: Promise<boolean>
+    validate: () => Promise<boolean>
 }

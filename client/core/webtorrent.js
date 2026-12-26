@@ -1084,13 +1084,16 @@ export default class TorrentClient {
     debug(`Scraping ${infoHashes.length} hashes`)
     const MAX_ANNOUNCE_LENGTH = 1300 // it's likely 2048, but let's undercut it
     const RATE_LIMIT = 200 // ms
+    const TIME_LIMIT = 14_000
     const ANNOUNCE_LENGTH = this.tracker.scrapeUrl.length
     let batch = []
     let currentLength = ANNOUNCE_LENGTH // fuzz the size a little so we don't always request the same amt of hashes
     const results = []
+    let expired = false
+    const deadline = sleep(TIME_LIMIT).then(() => { expired = true; return [] })
     const scrape = async () => {
       if (results.length) await sleep(RATE_LIMIT)
-      const result = await new Promise(resolve => {
+      const result = await Promise.race([deadline, new Promise(resolve => {
         this.tracker._request(this.tracker.scrapeUrl, { info_hash: batch }, (err, data) => {
           if (err) {
             const error = errorToString(err)
@@ -1104,7 +1107,7 @@ export default class TorrentClient {
           for (const [key, data] of Object.entries(files || {})) result.push({ hash: key.length !== 40 ? arr2hex(text2arr(key)) : key, ...data })
           resolve(result)
         })
-      })
+      })])
       results.push(...result)
       batch = []
       currentLength = ANNOUNCE_LENGTH
@@ -1113,10 +1116,11 @@ export default class TorrentClient {
     for (const infoHash of infoHashes.sort(() => 0.5 - Math.random()).map(infoHash => hex2bin(infoHash))) {
       const qsLength = stringifyQuery({ info_hash: infoHash }).length + 1 // qs length + 1 for the & or ? separator
       if (currentLength + qsLength > MAX_ANNOUNCE_LENGTH) await scrape()
+      if (expired) break
       batch.push(infoHash)
       currentLength += qsLength
     }
-    if (batch.length) await scrape()
+    if (batch.length && !expired) await scrape()
     debug(`Scraped ${results.length} hashes`)
 
     return results

@@ -4,7 +4,6 @@ import { anilistClient } from '@/modules/providers/anilist/anilist.js'
 import { checkForZero, getAniMappings, getMediaMaxEp } from '@/modules/episodes.js'
 import { status } from '@/modules/networking.js'
 import { extensionManager } from '@/modules/extensions/manager.js'
-import { SUPPORTS } from '@/modules/support.js'
 import { TORRENT } from '@/modules/bridge.js'
 import AnimeResolver, { anitomyscript } from '@/modules/anime/animeresolver.js'
 import { cache, caches } from '@/modules/cache.js'
@@ -70,8 +69,7 @@ export async function getTorrentResults({ media, episode, batch, movie, resoluti
     mvdbAid,
     titles: createTitles(media),
     resolution,
-    exclusions: settings.value.enableExternal ? [] : exclusions,
-    isAndroid: SUPPORTS.isAndroid
+    exclusions: settings.value.enableExternal ? [] : exclusions
   }
 
   return queryExtensions('torrent', options, { movie, batch }, async (results) => {
@@ -120,9 +118,9 @@ async function queryExtensions(type, options, queryTypes, processResults) {
             return { results: [], errors: [{ message: `Source ${source?.name || source?.id} is currently unavailable` }] }
           }
           const { results, errors } = await worker.query(options, queryTypes, status.value !== 'offline', settings.value.extensionsNew?.[key])
-          if (errors?.length && !JSON.stringify(errors)?.match(/no anidb[ae]id provided/i)) throw new Error(errors?.map(error => (error?.message || JSON.stringify(error)).replace(/\\n/g, ' ').replace(/"/g, '')).join('\n') || 'Unknown error')
-          else if (errors?.length) throw new Error('Source ' + source.id + ' found no results.')
-          debug(`Extension ${key} found ${results?.length} results with ${errors?.length} errors`)
+          if (errors?.length && !results?.length && !JSON.stringify(errors)?.match(/no anidb[ae]id provided/i)) throw new Error(errors?.map(error => (error?.message || JSON.stringify(error)).replace(/\\n/g, ' ').replace(/"/g, '')).join('\n') || 'Unknown error')
+          else if (errors?.length && !results?.length) throw new Error('Source ' + source.id + ' found no results.')
+          debug(`Extension ${key} found ${results?.length} results with ${errors?.length} errors`, JSON.stringify(errors))
           return await processResults(results)
         } catch (error) {
           debug(`Extension ${key} failed: ${error}`)
@@ -142,7 +140,7 @@ export async function updatePeerCounts(entries, cacheOnly = false) {
     let updatedEntries = 0
     for (const entry of entries) {
       const cached = peerCache.get(entry.hash)
-      if (cached && ((now - cached.timestamp) < 600_000 || status.value === 'offline')) {
+      if (cached?.seeders != null && ((now - cached.timestamp) < 600_000 || status.value === 'offline')) {
         entry.downloads = cached.downloads
         entry.leechers = cached.leechers
         entry.seeders = cached.seeders
@@ -160,7 +158,7 @@ export async function updatePeerCounts(entries, cacheOnly = false) {
 
   for (const entry of entries) {
     const cached = peerCache.get(entry.hash)
-    if (cached) {
+    if (cached?.seeders != null) {
       entry.downloads = cached.downloads
       entry.leechers = cached.leechers
       entry.seeders = cached.seeders
@@ -175,7 +173,7 @@ export async function updatePeerCounts(entries, cacheOnly = false) {
   debug(`Updating peer counts for ${toScrape.length} entries (${entries.length - toScrape.length} served from cache)`)
 
   const updated = await Promise.race([
-    TORRENT.scrape(entries.map(entry => entry.hash)),
+    TORRENT.scrape([...new Set(toScrape.map(entry => entry.hash))]),
     sleep(15_000).then(() => { throw new Error('Scrape timed out') })
   ]).catch(error => {
     debug('Scrape failed:', error.message)
@@ -185,8 +183,7 @@ export async function updatePeerCounts(entries, cacheOnly = false) {
 
   const scrapedHashes = new Set((updated || []).map(entry => entry.hash))
   for (const { hash, complete, downloaded, incomplete } of updated || []) {
-    const entry = entries.find(e => e.hash === hash)
-    if (entry) {
+    for (const entry of entries.filter(e => e.hash === hash)) {
       entry.downloads = downloaded
       entry.leechers = incomplete
       entry.seeders = complete
@@ -195,7 +192,7 @@ export async function updatePeerCounts(entries, cacheOnly = false) {
   }
 
   for (const entry of toScrape) {
-    if (!scrapedHashes.has(entry.hash)) peerCache.set(entry.hash, { downloads: entry.downloads ?? 0, leechers: entry.leechers ?? 0, seeders: entry.seeders ?? 0, timestamp: Date.now() })
+    if (!scrapedHashes.has(entry.hash)) peerCache.set(entry.hash, { ...peerCache.get(entry.hash), timestamp: Date.now() })
   }
 
   debug(`Scraped ${(updated || []).length} entries, ${entries.length - toScrape.length} from cache`)
@@ -321,6 +318,8 @@ export function episodeByAirDate (alDate, episodes, episode) {
 function createTitles (media) {
   // group and de-duplicate
   const groupedTitles = [...new Set(Object.values(media.title).concat(media.synonyms).filter(name => name != null && name.length > 3))]
+  const mainTitles = [media.title.romaji, media.title.english].filter(Boolean)
+  if (mainTitles.every(name => name.length <= 3)) groupedTitles.push(...new Set(mainTitles))
   const titles = []
   /** @param {string} title */
   const appendTitle = title => {
@@ -345,31 +344,36 @@ function createTitles (media) {
 
 const ACCURACY = { high: 2, medium: 1, low: 0 }
 
+const knownCount = count => count >= 0 && count < 30_000 ? count : null
+
 /** @param {Result[]} entries */
 export function dedupe (entries) {
   /** @type {Record<string, Result>} */
   const deduped = {}
   for (const entry of entries) {
     const key = entry.hash?.toLowerCase()
+    entry.hash = key
+    entry.title = AnimeResolver.cleanFileName(entry.title)
+    entry.seeders = knownCount(entry.seeders)
+    entry.leechers = knownCount(entry.leechers)
+    entry.batch ??= entry.type === 'batch'
+    entry.quality ??= ['best', 'alt'].includes(entry.type) ? entry.type : undefined
     if (deduped[key] && !deduped[key]?.source?.managed) {
       const entryAccuracy = ACCURACY[entry.accuracy] ?? -1
       const dupeAccuracy = ACCURACY[deduped[key].accuracy] ?? -1
-      const dupe = entryAccuracy > dupeAccuracy ? entry : deduped[key]
-      dupe.title = AnimeResolver.cleanFileName(entry.title)
-      dupe.link = entry.link
-      dupe.id ??= entry.id
-      dupe.seeders ||= entry.seeders >= 30_000 ? 0 : entry.seeders
-      dupe.leechers ||= entry.leechers >= 30_000 ? 0 : entry.leechers
-      dupe.downloads ||= entry.downloads
-      dupe.accuracy ??= entry.accuracy
-      dupe.size ||= entry.size
-      dupe.date ||= entry.date
-      dupe.type ??= entry.type
+      const [dupe, other] = entryAccuracy > dupeAccuracy ? [entry, deduped[key]] : [deduped[key], entry]
+      dupe.link ||= other.link
+      dupe.id ??= other.id
+      dupe.seeders ||= other.seeders ?? dupe.seeders
+      dupe.leechers ||= other.leechers ?? dupe.leechers
+      dupe.downloads ||= other.downloads
+      dupe.accuracy ??= other.accuracy
+      dupe.size ||= other.size
+      dupe.date ||= other.date
+      dupe.batch ||= other.batch
+      dupe.quality ??= other.quality
       deduped[key] = dupe
     } else {
-      entry.title = AnimeResolver.cleanFileName(entry.title)
-      entry.seeders = entry.seeders && entry.seeders < 30_000 ? entry.seeders : 0
-      entry.leechers = entry.leechers && entry.leechers < 30_000 ? entry.leechers : 0
       entry.downloads ||= 0
       entry.date ||= new Date(Date.now() - 1_000).toUTCString()
       deduped[key] = entry

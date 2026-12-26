@@ -1,4 +1,4 @@
-import { getRandomInt, createDeferred } from '@/modules/util.js'
+import { getRandomInt, createDeferred, sleep } from '@/modules/util.js'
 import { status, printError } from '@/modules/networking.js'
 import is_ip_private from '@rockinchaos/private-ip'
 import { cache, caches } from '@/modules/cache.js'
@@ -326,6 +326,8 @@ class ExtensionManager {
   pending = new Map()
   /** @type {Map<string, Worker>} */
   #pendingWorkers = new Map()
+  /** @type {Map<string, number>} */
+  #lastRetry = new Map()
   /** @type {import('simple-store-svelte').Writable<Record<string, import('comlink').Remote<import('@/modules/extensions/worker.js').Worker>>>} */
   activeWorkers = writable({})
   /** @type {import('simple-store-svelte').Writable<Record<string, import('comlink').Remote<import('@/modules/extensions/worker.js').Worker>>>} */
@@ -467,9 +469,10 @@ class ExtensionManager {
    * Validates and activates an inactive extension worker by key.
    *
    * @param {string} key The identifier for the extension worker to validate.
+   * @param {boolean} [silent] If a failure should only be logged instead of shown to the user.
    * @returns {Promise<void>}
    */
-  async validateExtension(key) {
+  async validateExtension(key, silent = false) {
     if (!settings.value.extensionsNew[key]?.enabled) return
     const inactiveWorker = this.inactiveWorkers.value[key]
     if (!inactiveWorker) return
@@ -498,7 +501,8 @@ class ExtensionManager {
       if (!this.activeWorkers.value[key]) {
         this.inactiveWorkers.update(value => ({ ...value, [key]: inactiveWorker }))
       }
-      await printError(`Failed to load extension ${key}`, 'Validation has failed', error)
+      if (silent) debug(`Extension ${key} is still unavailable:`, error)
+      else await printError(`Failed to load extension ${key}`, 'Validation has failed', error)
     } finally {
       this.#pendingWorkers.delete(key)
     }
@@ -733,13 +737,19 @@ class ExtensionManager {
 
   /**
    * Gets a promise that resolves when a specific extension is ready (or rejects if it fails)
+   * Inactive extensions are validated again at most once a minute, without waiting long for a source that is still down.
    *
    * @param {string} key The extension key
    * @returns {Promise<import('comlink').Remote<import('@/modules/extensions/worker.js').Worker>|null>}
    */
   async whenExtensionReady(key) {
     if (this.activeWorkers.value[key]) return this.activeWorkers.value[key]
-    if (this.inactiveWorkers.value[key]) return null
+    if (this.inactiveWorkers.value[key]) {
+      if (status.value === 'offline' || Date.now() - (this.#lastRetry.get(key) ?? 0) < 60_000) return null
+      this.#lastRetry.set(key, Date.now())
+      await Promise.race([this.validateExtension(key, true), sleep(5_000)])
+      return this.activeWorkers.value[key] || null
+    }
     if (this.loadingExtensions.has(key)) {
       await this.loadingExtensions.get(key)
       return this.activeWorkers.value[key] || null
@@ -1183,10 +1193,14 @@ class ExtensionManager {
         return
       }
 
-      const text = await response.text()
-      let json
-      try { json = JSON.parse(text) } catch { json = {} }
-      worker.postMessage({ type: 'RESULT', requestId, ok: response.ok, status: response.status, text, json })
+      worker.postMessage({
+        type: 'RESULT',
+        requestId,
+        status: response.status,
+        statusText: response.statusText,
+        headers: Object.fromEntries(response.headers),
+        body: await response.arrayBuffer()
+      })
     } catch (error) {
       worker.postMessage({ type: 'RESULT', requestId, error: error.message || 'unknown error' })
     }
