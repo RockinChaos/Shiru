@@ -22,7 +22,11 @@ fileAssociations:
     role: Viewer
 files:
   - build/**/*
-  - "!node_modules/**/*.{mk,a,o,h}"
+  - "!**/*.map"
+  - "!node_modules/**/*.{mk,a,o,h,c,cpp,gyp,props,py,vcxproj,filters}"
+  - "!node_modules/utp-native/build{,/**/*}"
+  - "!node_modules/**/prebuilds/!(${platform}-*)/**/*"
+  - "!node_modules/**/prebuilds/win32-{ia32,arm64}/**/*"
 directories:
   buildResources: buildResources
 asarUnpack: "**/*.node"
@@ -85,8 +89,6 @@ flatpak:
     - --talk-name=org.kde.StatusNotifierWatcher
 mac:
   artifactName: ${os}-${productName}-v${version}.${ext}
-  files:
-    - "!node_modules/utp-native/build{,/**/*}"
   singleArchFiles: node_modules/+(register-scheme|utp-native|fs-native-extensions)/**
   entitlements: buildResources/entitlements.mac.plist
   category: public.app-category.video

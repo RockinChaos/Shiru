@@ -29,11 +29,12 @@ module.exports = defineConfig(async () => {
     filename: 'index.js',
     async copyRuntimeFiles(development) {
       if (development) await cp(join(common, 'index.html'), join(outDir, 'index.html'))
-      const excluded = new Set(['Dockerfile', 'setup-deps.sh', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', '.bin', '.modules.yaml', '.pnpm'])
+      const excluded = new Set(['Dockerfile', 'setup-deps.sh', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', '.bin', '.modules.yaml', '.pnpm', 'test'])
+      const unused = /[\\/]prebuilds[\\/](?!android-)|\.(c|cc|cpp|h|gyp|md|props|py|vcxproj|filters)$/
       await cp(join(platform, 'public/nodejs'), nativeDir, {
         recursive: true,
         dereference: true,
-        filter: path => !excluded.has(basename(path))
+        filter: path => !excluded.has(basename(path)) && !unused.test(path)
       })
     }
   }))
