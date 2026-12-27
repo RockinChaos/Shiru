@@ -37,9 +37,10 @@
     resolvedImages[index] = image
     loading = false
   }
+  let candidates = []
   function handleError() {
     if (loading) return
-    if (index < filteredImages.filter(Boolean).length - 1) index += 1
+    if (index < candidates.filter(Boolean).length - 1) index += 1
     else failed = true
   }
   function validate(event) {
@@ -57,7 +58,7 @@
   const filteredImages = $derived(sourceImages.filter(Boolean))
   $effect(() => {
     const position = index
-    const candidates = filteredImages
+    candidates = filteredImages
     untrack(() => loadNextImage(position, candidates))
   })
 </script>
