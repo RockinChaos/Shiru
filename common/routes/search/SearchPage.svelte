@@ -1,4 +1,6 @@
 <script>
+  import AarDiscovery from '@/routes/search/components/AarDiscovery.svelte'
+  import { handleAnime } from '@/modules/anime/anime.js'
   import SearchBar, { searchCleanup } from '@/routes/search/components/SearchBar.svelte'
   import { debounce, resizeObserver, mutationObserver } from '@/modules/util.js'
   import Card, { cardsMounted } from '@/components/cards/Card.svelte'
@@ -189,6 +191,7 @@
 
 <div bind:this={container} class='bg-dark h-full w-full overflow-y-scroll d-flex flex-wrap flex-row root overflow-x-hidden justify-content-center align-content-start' class:search-safe-area={!$search.fileEdit && $status === 'online'} class:bg-dark-dim={$search.fileEdit} use:trackResize use:trackMutations onscroll={handleScroll}>
   <SearchBar bind:search={$search} oninput={update} />
+  {#if !$search.fileEdit}<AarDiscovery onselect={id => handleAnime({ id })} />{/if}
   <div bind:this={keyContainer} class='w-full d-grid d-md-flex flex-wrap flex-row px-20 px-md-40 justify-content-center align-content-start pt-10' class:small-grid={gridType === 'small'} class:full-grid={gridType === 'full'}>
     {#key $key}
       {#each $items as card, cardIndex (cardIndex)}

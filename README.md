@@ -259,3 +259,7 @@ Credit to [NoCrypt](https://github.com/NoCrypt) for doing the legwork on this.
 ## 📜 License
 
 This project follows the [GPLv3 License](LICENSE).
+
+### Optional AAR discovery
+
+The Search page includes opt-in [story-based search and recommendations](docs/aar-discovery.md) using your own AAR API key. A free tier with daily quotas is available.
