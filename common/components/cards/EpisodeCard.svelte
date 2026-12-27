@@ -124,6 +124,7 @@
   const episodeThumbnail = $derived(((data.similarity || ((!hasSpoiler || (media?.mediaListEntry?.progress >= lastEpisode || !['minimal', 'moderate', 'strict', 'hermit'].includes($settings.spoilers))))) && data.episodeData?.image) || media?.bannerImage || media?.coverImage.extraLarge || ' ')
   const watched = $derived(media?.mediaListEntry?.status === 'COMPLETED')
   const completed = $derived(!watched && media?.mediaListEntry?.progress >= lastEpisode)
+  const fullProgress = $derived(watched || completed)
   const progress = $derived(liveAnimeEpisodeProgress(media?.id, data?.episode, completed))
   const duration = $derived(range && media?.duration ? media.duration * (range.last - range.first + 1) : data.episodeData?.length || media?.duration)
   const accent = $derived(coverAccent(media?.coverImage?.color))
@@ -184,7 +185,7 @@
 
 <div bind:this={container} data-card-key={cardKey} class='d-flex p-20 pb-10 position-relative episode-card' class:mb-100={section} class:no-feedback={!$reactive} use:hoverClick={[setClickState, setHoverState, viewMedia]} onfocus={handleFocus}>
   {#if preview}
-    <EpisodePreviewCard {data} {media} {zeroEpisode} episodeRange={range} {episodeLabel} {episodeTotal} {isSpoiler} {completed} {duration} {accent} thumbnail={episodeThumbnail} progress={$progress} episodeTitle={hideTitle ? null : episodeTitle} bind:element={previewCard} />
+    <EpisodePreviewCard {data} {media} {zeroEpisode} episodeRange={range} {episodeLabel} {episodeTotal} {isSpoiler} completed={fullProgress} {duration} {accent} thumbnail={episodeThumbnail} progress={$progress} episodeTitle={hideTitle ? null : episodeTitle} bind:element={previewCard} />
   {/if}
   <div class='item w-360 max-w-full mx-auto load-in d-flex flex-column h-full cursor-pointer content-visibility-auto' class:update-in={animation === 'update'} class:no-animation={animation === 'none'} class:episode-watched={completed} class:episode-watched-delay={celebrate} style:--accent-hsl={accent?.hsl}>
     <div class='image h-200 w-full position-relative overflow-hidden text-white card-img' class:episode-celebrate={celebrate} style:--fill-from='{fillFrom}%'>
@@ -207,9 +208,9 @@
       {#if duration && !(isSpoiler && ['hermit'].includes($settings.spoilers))}
         <span class='episode-length position-absolute z-10 h-22 d-flex align-items-center font-size-13 font-weight-bold line-height-1'>{range ? countdown(duration * 60) : `${duration}m`}</span>
       {/if}
-      {#if completed || $progress > 0}
+      {#if fullProgress || $progress > 0}
         <div class='progress card-progress z-10'>
-          <div class='progress-bar progress-grow' style='width: {completed ? 100 : $progress}%'></div>
+          <div class='progress-bar progress-grow' style='width: {fullProgress ? 100 : $progress}%'></div>
         </div>
       {/if}
     </div>
