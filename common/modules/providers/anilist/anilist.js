@@ -628,7 +628,7 @@ class AnilistClient {
     const pendingBefore = this.mutationQueue.getPending(variables.id, variables)
     const res = await this.alRequest(query, variables)
     const listEntry = res?.data?.SaveMediaListEntry
-    if (res?.errors?.length || !listEntry) return
+    if (res?.errors?.length || !listEntry) return { errors: res?.errors?.length ? res.errors : [res] }
     if (!variables.token) {
       this.mutationQueue.enqueue('entry', variables.id, variables, listEntry, progressBefore, true, pendingBefore)
       await this.updateListEntry(variables.id, listEntry)
@@ -655,7 +655,7 @@ class AnilistClient {
       }`
     const pendingBefore = this.mutationQueue.getPending(variables.idAni, variables)
     const res = await this.alRequest(query, variables)
-    if (res?.errors?.length || res?.data?.DeleteMediaListEntry?.deleted !== true) return
+    if (res?.errors?.length || res?.data?.DeleteMediaListEntry?.deleted !== true) return { errors: res?.errors?.length ? res.errors : [res] }
     if (!variables.token) {
       this.mutationQueue.enqueue('delete', variables.idAni, variables, null, null, true, pendingBefore)
       await this.deleteListEntry(variables.idAni)

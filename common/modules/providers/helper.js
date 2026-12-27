@@ -104,7 +104,7 @@ export default class Helper {
     let res
     if (!variables.token) {
       res = await this.getClient().delete(variables)
-      if (res) mediaCache.update((currentCache) => ({ ...currentCache, [media.id]: { ...currentCache[media.id], mediaListEntry: undefined } }))
+      if (!res.errors) mediaCache.update((currentCache) => ({ ...currentCache, [media.id]: { ...currentCache[media.id], mediaListEntry: undefined } }))
     } else {
       if (variables.anilist) {
         res = await anilistClient.delete(variables)
@@ -209,6 +209,11 @@ export default class Helper {
     }
   }
 
+  static getErrorReason(res) {
+    const error = res?.errors?.[0]
+    return [error?.status, error?.message || codes[error?.status]].filter(Boolean).join(' - ') || 'Unknown error'
+  }
+
   static listToast(res, description, profile)  {
     const who = (profile ? ' for ' + profile.viewer.data.Viewer.name + (profile.viewer?.data?.Viewer?.avatar ? ' (AniList)' : ' (MyAnimeList)')  : '')
     if (res?.data?.mediaListEntry || res?.data?.SaveMediaListEntry) {
@@ -221,7 +226,7 @@ export default class Helper {
         })
       }
     } else {
-      const error = `\n${429} - ${codes[429]}`
+      const error = `\n${this.getErrorReason(res)}`
       debug(`Error: Failed to update user list${who} with: ${description.replace(/\n/g, ', ')} ${error}`)
       toast.error('Failed to Update List' + who, {
         description: description + error,

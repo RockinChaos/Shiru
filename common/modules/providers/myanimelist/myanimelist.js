@@ -37,6 +37,8 @@ const queryFields =  [
   'rating'
 ]
 
+const sessionExpired = { errors: [{ status: 401, message: 'MyAnimeList session has expired. Please go to Profiles and log in again to continue syncing.' }] }
+
 class MALClient {
   limiter = new Bottleneck({
     reservoir: 20,
@@ -149,7 +151,7 @@ class MALClient {
     trace(`[${this.numberOfQueries}] requesting`, `query: ${JSON.stringify({ ...query, token: query.token ? '[redacted]' : undefined, eToken: query.eToken ? '[redacted]' : undefined })}`, `options: ${JSON.stringify({ ...options, headers: { ...options.headers, Authorization: options.headers?.Authorization ? '[redacted]' : undefined } })}`)
     this.numberOfQueries++
     let res = {}
-    if (!query.eToken && (this.failedRefresh.includes(query.token ? query.token : this.userID.token) || (!query.token && this.userID.reauth))) return {}
+    if (!query.eToken && (this.failedRefresh.includes(query.token ? query.token : this.userID.token) || (!query.token && this.userID.reauth))) return sessionExpired
     if (!query.eToken && !query.token) options.headers.Authorization = `Bearer ${this.userID.token}`
     try {
       if (!query.eToken && (Math.floor(Date.now() / 1_000) >= ((query.token ? query.refresh_in : this.userID.refresh_in) || 0))) {
@@ -159,7 +161,7 @@ class MALClient {
             'Authorization': `Bearer ${oauth.access_token}`,
             'Content-Type': 'application/x-www-form-urlencoded'
           }
-        } else return {}
+        } else return sessionExpired
       }
       res = await fetch(`https://api.myanimelist.net/v2/${query.path}`, options)
     } catch (e) {
@@ -191,7 +193,7 @@ class MALClient {
                   'Content-Type': 'application/x-www-form-urlencoded'
                 }
                 return this.#sendRequest({ ...query, eToken: oauth.access_token }, options)
-              } else return {}
+              } else return sessionExpired
             }
             case 'invalid_content':
               code = 422
@@ -199,13 +201,13 @@ class MALClient {
             default:
               code = res?.status
           }
-          printError('Search Failed', 'Failed making request to MyAnimeList! Try again in a minute.', code)
+          printError('Search Failed', 'Failed making request to MyAnimeList! Try again in a minute.', { status: code, message: json?.message })
         }
       } else {
         printError('Search Failed', 'Failed making request to MyAnimeList! Try again in a minute.', res)
       }
     }
-    if (query.type !== 'GET' && !res?.ok) return null
+    if (query.type !== 'GET' && !res?.ok) return { errors: [{ status: res?.status, message: json?.message || res?.message }] }
     return json
   }
 
@@ -346,6 +348,7 @@ class MALClient {
 
   async entry (variables) {
     debug(`Updating entry for ${variables.idMal}`)
+    if (!variables.idMal) return { errors: [{ message: 'This title is not on MyAnimeList yet.' }] }
 
     const query = {
       type: 'PUT',
@@ -393,8 +396,11 @@ class MALClient {
       return entryData
     }
     const result = this.#listPromise.then(async () => {
-      const res = await this.malRequest(query, updateData).catch(error => debug(`Failed to update entry for ${variables.idMal}:`, error))
-      if (res?.error || res?.errors?.length || typeof res?.status !== 'string') return
+      const res = await this.malRequest(query, updateData).catch(error => {
+        debug(`Failed to update entry for ${variables.idMal}:`, error)
+        return { errors: [error] }
+      })
+      if (res?.error || res?.errors?.length || typeof res?.status !== 'string') return { errors: res?.errors ?? [] }
       if (Number.isFinite(res.num_episodes_watched)) entryData.data.SaveMediaListEntry.progress = res.num_episodes_watched
       setTimeout(() => {
         if (!variables.token) {
@@ -425,8 +431,11 @@ class MALClient {
       refresh_in: variables.refresh_in
     }
     const result = this.#listPromise.then(async () => {
-      const res = await this.malRequest(query).catch(error => debug(`Failed to delete entry for ${variables.idMal}:`, error))
-      if (res !== true) return
+      const res = await this.malRequest(query).catch(error => {
+        debug(`Failed to delete entry for ${variables.idMal}:`, error)
+        return { errors: [error] }
+      })
+      if (res !== true) return { errors: res?.errors ?? [] }
       setTimeout(() => {
         if (!variables.token) {
           this.getUserLists({ sort: 'list_updated_at' }, true).then(updatedLists => {
@@ -460,7 +469,7 @@ class MALClient {
             return res.data.SaveMediaListEntry
           } else if (mutation.type === 'delete') {
             const res = await this.delete(mutation.variables)
-            if (!res) throw new Error('MyAnimeList entry deletion failed')
+            if (res.errors) throw new Error('MyAnimeList entry deletion failed')
           }
         }
       )

@@ -2,7 +2,7 @@
   import { anilistClient } from '@/modules/providers/anilist/anilist.js'
   import { profiles, sync, getProfileKey, isAuthorized, alToken } from '@/modules/settings.js'
   import { getMediaMaxEp } from '@/modules/episodes.js'
-  import { codes, createListener, getFuzzyDate } from '@/modules/util.js'
+  import { createListener, getFuzzyDate } from '@/modules/util.js'
   import { SUPPORTS } from '@/modules/support.js'
   import { click } from '@/modules/lib/click.js'
   import { writable } from 'simple-store-svelte'
@@ -143,7 +143,7 @@
 
   function printToast(res, description, save, profile) {
     const who = (profile ? ' for ' + profile.viewer.data.Viewer.name + (profile.viewer?.data?.Viewer?.avatar ? ' (AniList)' : ' (MyAnimeList)')  : '')
-    if ((save && res?.data?.SaveMediaListEntry) || (!save && res)) {
+    if ((save && res?.data?.SaveMediaListEntry) || (!save && !res.errors)) {
       debug(`List Updated${who}: ${description.replace(/\n/g, ', ')}`)
       if (!profile) {
         if (save) {
@@ -161,7 +161,7 @@
         }
       }
     } else {
-      const error = `\n${429} - ${codes[429]}`
+      const error = `\n${Helper.getErrorReason(res)}`
       debug(`Error: Failed to ${(save ? 'update' : 'delete title from')} user list${who} with: ${description.replace(/\n/g, ', ')} ${error}`)
       toast.error('Failed to ' + (save ? 'Update' : 'Delete') + ' List' + who, {
         description: description + error,
