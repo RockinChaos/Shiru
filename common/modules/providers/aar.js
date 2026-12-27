@@ -1,7 +1,7 @@
 export class AarClient {
   constructor(key, fetcher = fetch) {
     this.key = key.trim()
-    this.fetcher = fetcher
+    this.fetcher = fetcher.bind(globalThis)
     this.finishedAt = 0
   }
 

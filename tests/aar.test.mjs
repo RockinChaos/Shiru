@@ -129,3 +129,11 @@ test('pacing starts when the preceding response body finishes', async () => {
   await client.search('second')
   assert.ok(second - end >= 1000)
 })
+
+test('browser fetch retains its global receiver', async () => {
+  const fetcher = async function () {
+    assert.equal(this, globalThis)
+    return { ok: true, status: 200, json: async () => ({ results: [anime] }) }
+  }
+  assert.equal((await new AarClient('test-only-key', fetcher).search('story')).length, 1)
+})
