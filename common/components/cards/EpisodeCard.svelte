@@ -118,7 +118,7 @@
   $effect(() => resolveZeroEpisode(media))
   const episodeRange = $derived(episodesList.handleArray(data?.episode, data?.parseObject?.file_name))
   const range = $derived(data?.episodeRange || data?.parseObject?.episodeRange || episodeRange)
-  const lastEpisode = $derived(range?.last || (isValidNumber(data?.episode) && (data?.episode + (zeroEpisode ? 1 : 0))) || (media?.episodes === 1 && media?.episodes))
+  const lastEpisode = $derived(range?.last || (isValidNumber(data?.episode) && (data?.episode + (zeroEpisode ? 1 : 0))) || media?.episodes || undefined)
   const hasSpoiler = $derived($settings.spoilerStatus.includes(media?.mediaListEntry?.status ?? 'NOTONLIST'))
   const isSpoiler = $derived(hasSpoiler && (media?.mediaListEntry?.progress ?? 0) < lastEpisode)
   const episodeThumbnail = $derived(((data.similarity || ((!hasSpoiler || (media?.mediaListEntry?.progress >= lastEpisode || !['minimal', 'moderate', 'strict', 'hermit'].includes($settings.spoilers))))) && data.episodeData?.image) || media?.bannerImage || media?.coverImage.extraLarge || ' ')
