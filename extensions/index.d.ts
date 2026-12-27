@@ -70,7 +70,7 @@ export interface TorrentResult {
     title: string
     link: string
     id?: number
-    seeders?: number | null
+    seeders?: number | null // Use null if the count is unknown, this shows as '?'. A count of 0 hides the result.
     leechers?: number | null
     downloads?: number | null
     accuracy?: Accuracy
@@ -98,7 +98,8 @@ export interface EpisodeMappings {
 }
 
 export interface TorrentQuery {
-    anilistId: number
+    anilistId?: number | null
+    malId?: number | null
     media: object
     mappingsA?: object
     mappingsE?: EpisodeMappings

@@ -50,6 +50,7 @@ export async function getTorrentResults({ media, episode, batch, movie, resoluti
   /** @type {Options} */
   const options = {
     anilistId: media.id,
+    malId: media.idMal,
     episodeCount: getMediaMaxEp(media),
     media,
     mappingsA: aniDBMeta?.mappings || {},
