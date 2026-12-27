@@ -67,7 +67,7 @@ Want to contribute code? Great! Here's how:
 
 ### 📋 Prerequisites
 
-- **pnpm 12.17.0**
+- **pnpm 12.30.1**
 - **Node.js 24.24.0**
 - **Visual Studio 2022** (if on Windows)
 - **Docker 23 or newer** (with WSL if on Windows)

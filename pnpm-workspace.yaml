@@ -6,7 +6,6 @@ blockExoticSubdeps: false
 minimumReleaseAge: 10080
 minimumReleaseAgeExclude:
   - 'svelte@5.63.0'
-  - electron@45.8.2
 
 overrides:
   '@electron/universal': '3.0.4'

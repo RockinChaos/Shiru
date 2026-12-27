@@ -2,11 +2,11 @@ ext {
     minSdkVersion = 24
     compileSdkVersion = 36
     targetSdkVersion = 36
-    androidxActivityVersion = '1.13.0'
+    androidxActivityVersion = '1.13.1'
     androidxAppCompatVersion = '1.8.0'
     androidxCoordinatorLayoutVersion = '1.3.0'
     androidxCoreVersion = '1.18.0'
-    androidxFragmentVersion = '1.9.1'
+    androidxFragmentVersion = '1.9.2'
     coreSplashScreenVersion = '1.2.0'
     androidxDocumentFileVersion = '1.1.0'
     androidxWebkitVersion = '1.18.0'

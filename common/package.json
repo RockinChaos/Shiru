@@ -1,6 +1,6 @@
 {
   "name": "common",
-  "packageManager": "pnpm@12.17.0",
+  "packageManager": "pnpm@12.30.1",
   "private": true,
   "scripts": {
     "start": "vite --config vite.config.cjs --port 5002",
@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@fontsource-variable/nunito": "^5.3.1",
-    "@lucide/svelte": "^1.92.0",
+    "@lucide/svelte": "^1.94.0",
     "@rockinchaos/private-ip": "^3.2.0",
     "anitomyscript": "github:RockinChaos/anitomyscript#42290c4b3f256893be08a4e89051f448ff5e9d00",
     "bottleneck": "^2.19.5",
@@ -31,7 +31,7 @@
     "svelte": "^5.63.0",
     "svelte-keybinds": "^1.0.9",
     "svelte-persisted-store": "^0.12.0",
-    "video-deband": "^1.0.9"
+    "video-deband": "1.0.9"
   },
   "devDependencies": {
     "@sveltejs/vite-devtools-svelte": "^0.11.1",

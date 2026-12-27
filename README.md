@@ -195,7 +195,7 @@ winget install shiru
 Credit to [NoCrypt](https://github.com/NoCrypt) for doing the legwork on this.
 
 ### 📋 Requirements:
-- pnpm 12.17.0
+- pnpm 12.30.1
 - NodeJS 24.24.0
 - Visual Studio 2022 (if on Windows)
 - Docker 23 or newer (with WSL on Windows)
